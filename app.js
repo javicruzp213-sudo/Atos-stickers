@@ -1,6 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, defaults, WHATSAPP, money, esc } from './config.js';
+import { initCompras, startPayment } from './compras.js';
 
 const db = getFirestore(initializeApp(firebaseConfig));
 const $ = id => document.getElementById(id);
@@ -92,7 +93,7 @@ async function getShipping(e) {
     console.error('Envío:', err);
     button.disabled = false;
     button.textContent = 'Ver total a pagar';
-    $('shipError').innerHTML = `<div class="notice error">No pudimos calcular tu envío. <a href="${wa(`Hola ATOS, quiero ${pieces} stickers con envío al CP ${address.zip_to}`)}" target="_blank" rel="noopener"><u>Pide tu total por WhatsApp</u></a>.</div>`;
+    $('shipError').innerHTML = `<div class="notice error">No pudimos calcular tu envío. <a href="${wa(`Hola ASTOZ, quiero ${pieces} stickers con envío al CP ${address.zip_to}`)}" target="_blank" rel="noopener"><u>Pide tu total por WhatsApp</u></a>.</div>`;
   }
 }
 
@@ -135,7 +136,7 @@ async function placeOrder(e) {
   button.disabled = true;
   const t = totals();
   const ref = doc(collection(db, 'orders'));
-  const folio = 'ATOS' + ref.id.slice(0, 6).toUpperCase();
+  const folio = 'ASTOZ' + ref.id.slice(0, 5).toUpperCase();
   const plan = f.get('plan') || 'total';
   const due = Math.round((plan === 'anticipo' ? t.total * settings.depositPercent / 100 : t.total) * 100) / 100;
   try {
@@ -148,20 +149,12 @@ async function placeOrder(e) {
   } catch (err) {
     console.error(err);
     button.disabled = false;
-    $('orderError').innerHTML = `<div class="notice error">No pudimos registrar tu pedido. <a href="${wa('Hola ATOS, no pude registrar mi pedido')}" target="_blank" rel="noopener"><u>Escríbenos por WhatsApp</u></a>.</div>`;
+    $('orderError').innerHTML = `<div class="notice error">No pudimos registrar tu pedido. <a href="${wa('Hola ASTOZ, no pude registrar mi pedido')}" target="_blank" rel="noopener"><u>Escríbenos por WhatsApp</u></a>.</div>`;
     return;
   }
   cart = [];
   save();
-  try { localStorage.setItem('atos_order', JSON.stringify({ id: ref.id, folio })); } catch {}
-  showOrderStatus();
-  modal(`<h2>✅ Pedido ${folio}</h2>
-    <p>Transfiere <strong>${money(due)}</strong> por SPEI:</p>
-    <div class="notice">Beneficiario: <strong>${esc(settings.beneficiary)}</strong><br>Banco: <strong>${esc(settings.bank)}</strong><br>CLABE: <strong>${esc(settings.clabe)}</strong><br>Concepto: <strong>${folio}</strong></div>
-    <button type="button" class="rate-select-btn" id="copyClabe" style="margin:10px 0">Copiar CLABE</button>
-    <a class="action" style="width:100%" target="_blank" rel="noopener" href="${wa(`Hola ATOS, envío el comprobante del pedido ${folio} por ${money(due)}`)}">Enviar comprobante por WhatsApp</a>
-    <p class="muted">Tu pedido se prepara cuando confirmemos la transferencia.${plan === 'anticipo' ? ' El saldo se liquida antes del envío.' : ''}</p>`);
-  $('copyClabe').onclick = () => navigator.clipboard.writeText(settings.clabe).then(() => { $('copyClabe').textContent = 'Copiada ✓'; });
+  startPayment({ id: ref.id, due, total: Math.round(t.total * 100) / 100, items: t.lines.map(({ name, qty }) => ({ name, qty })) });
 }
 
 window.openWholesale = () => {
@@ -173,34 +166,12 @@ window.openWholesale = () => {
   $('wsForm').onsubmit = e => {
     e.preventDefault();
     const f = new FormData(e.target);
-    window.open(wa(`Cotización mayoreo ATOS\nMedida: ${f.get('size')} cm\nCantidad: ${f.get('qty')}\nDetalles: ${f.get('notes')}`), '_blank');
+    window.open(wa(`Cotización mayoreo ASTOZ\nMedida: ${f.get('size')} cm\nCantidad: ${f.get('qty')}\nDetalles: ${f.get('notes')}`), '_blank');
   };
 };
 
-// El estado solo aparece cuando este cliente ya hizo un pedido
-async function showOrderStatus() {
-  let order = null;
-  try { order = JSON.parse(localStorage.getItem('atos_order')); } catch {}
-  if (!order) return;
-  let status = 'pendiente';
-  try {
-    const snap = await getDoc(doc(db, 'settings', 'estado_' + order.id));
-    if (snap.exists()) status = snap.data().status;
-  } catch (err) { console.error('Estado:', err); }
-  const info = {
-    pendiente: [1, 'esperando confirmación de pago'],
-    'en preparación': [2, 'pago confirmado, en preparación'],
-    enviado: [3, 'enviado'],
-    entregado: [5, 'entregado']
-  }[status];
-  $('orderStatus').hidden = !info;
-  if (!info) return;
-  $('orderStatusText').textContent = `Pedido ${order.folio}: ${info[1]}.`;
-  document.querySelectorAll('#trackingSteps .step').forEach((el, i) => el.classList.toggle('done', i < info[0]));
-}
-
 badge();
-showOrderStatus();
+initCompras(db, () => settings);
 try {
   const [list, config] = await Promise.all([getDocs(collection(db, 'products')), getDoc(doc(db, 'settings', 'store'))]);
   settings = { ...defaults, ...(config.exists() ? config.data() : {}) };
