@@ -5,6 +5,49 @@ const CORREOS_AUTORIZADOS = [
   'mxdinocruz@gmail.com'
 ];
 
+// Extrae guía, rastreo y PDF desde cualquier estructura de Skydropx Pro (JSON:API o plana)
+function extractShipmentInfo(s) {
+  const attrs = s?.data?.attributes || s || {};
+  const included = Array.isArray(s?.included) ? s.included : [];
+
+  const pkgItem = included.find(
+    x => x?.type === 'package' || x?.type === 'packages' || x?.attributes?.label_url || x?.attributes?.tracking_number
+  );
+  const labelItem = included.find(x => x?.type === 'label' || x?.attributes?.url);
+
+  const incAttrs = pkgItem?.attributes || {};
+  const lblAttrs = labelItem?.attributes || {};
+  const flatPkg = (attrs.packages && attrs.packages[0]) || (s?.packages && s.packages[0]) || {};
+
+  return {
+    status: attrs.workflow_status || attrs.status || '',
+    trackingNumber:
+      incAttrs.tracking_number ||
+      flatPkg.tracking_number ||
+      attrs.master_tracking_number ||
+      attrs.tracking_number ||
+      '',
+    labelUrl:
+      incAttrs.label_url ||
+      lblAttrs.label_url ||
+      lblAttrs.url ||
+      flatPkg.label_url ||
+      attrs.label_url ||
+      '',
+    trackingUrl:
+      incAttrs.tracking_url_provider ||
+      flatPkg.tracking_url_provider ||
+      attrs.tracking_url_provider ||
+      '',
+    carrier:
+      attrs.carrier_name ||
+      attrs.provider_display_name ||
+      attrs.provider ||
+      '',
+    cost: Number(attrs.total || attrs.amount_local || 0)
+  };
+}
+
 // Completa estado y colonia automáticamente desde el CP si el pedido no los trae separados
 async function lookupZipMX(zip) {
   try {
@@ -58,8 +101,23 @@ module.exports = async (req, res) => {
       return res.status(403).json({ error: `Correo no autorizado (${email || 'desconocido'})` });
     }
 
+    const { order, box, shipmentId: existingShipmentId } = req.body || {};
+
+    // Modo consulta: si ya se compró la guía, solo recupera el PDF sin volver a cobrar
+    if (existingShipmentId) {
+      const existing = await skydropx(`/api/v1/shipments/${encodeURIComponent(existingShipmentId)}`);
+      const info = extractShipmentInfo(existing);
+      return res.status(200).json({
+        shipmentId: existingShipmentId,
+        trackingNumber: info.trackingNumber,
+        labelUrl: info.labelUrl,
+        trackingUrl: info.trackingUrl,
+        carrier: info.carrier,
+        cost: info.cost
+      });
+    }
+
     // 2. Validar pedido, paquete y CP de destino
-    const { order, box } = req.body || {};
     if (!order || !box) {
       return res.status(400).json({ error: 'Faltan datos del pedido o del paquete' });
     }
@@ -88,7 +146,7 @@ module.exports = async (req, res) => {
       weight: Number(box.weight || 0.3)
     };
 
-    // 3. Cotizar tarifas en Skydropx Pro (mismo flujo que quote.js)
+    // 3. Cotizar tarifas en Skydropx Pro
     let quote = await skydropx('/api/v1/quotations', {
       method: 'POST',
       body: JSON.stringify({
@@ -181,23 +239,13 @@ module.exports = async (req, res) => {
     });
 
     const shipmentId = shipment.id || shipment.data?.id;
-    const extractInfo = s => {
-      const attrs = s?.data?.attributes || s || {};
-      const pkg = (attrs.packages && attrs.packages[0]) || (s?.packages && s.packages[0]) || {};
-      return {
-        trackingNumber: pkg.tracking_number || attrs.tracking_number || '',
-        labelUrl: pkg.label_url || attrs.label_url || '',
-        trackingUrl: pkg.tracking_url_provider || attrs.tracking_url_provider || ''
-      };
-    };
+    let info = extractShipmentInfo(shipment);
 
-    let info = extractInfo(shipment);
-
-    // Esperar hasta que Skydropx genere el PDF si viene en proceso
-    for (let i = 0; i < 6 && shipmentId && (!info.labelUrl || !info.trackingNumber); i++) {
+    // Esperar hasta que Skydropx Pro termine de generar el PDF en included
+    for (let i = 0; i < 8 && shipmentId && (!info.labelUrl || !info.trackingNumber); i++) {
       await new Promise(r => setTimeout(r, 1200));
       shipment = await skydropx(`/api/v1/shipments/${encodeURIComponent(shipmentId)}`);
-      info = extractInfo(shipment);
+      info = extractShipmentInfo(shipment);
     }
 
     return res.status(200).json({
@@ -205,8 +253,8 @@ module.exports = async (req, res) => {
       trackingNumber: info.trackingNumber,
       labelUrl: info.labelUrl,
       trackingUrl: info.trackingUrl,
-      carrier: chosen.provider_display_name || chosen.provider_name || order.carrier || '',
-      cost: Number(chosen.total || 0)
+      carrier: chosen.provider_display_name || chosen.provider_name || info.carrier || order.carrier || '',
+      cost: Number(chosen.total || info.cost || 0)
     });
   } catch (err) {
     console.error('Error en /api/skydropx/ship:', err);
