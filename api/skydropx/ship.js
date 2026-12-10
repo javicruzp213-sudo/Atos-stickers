@@ -1,156 +1,217 @@
-// api/skydropx/ship.js
+const { skydropx } = require('./_client');
+
 const CORREOS_AUTORIZADOS = [
-  "cruzpablojavier552@gmail.com",
-  "mxdinocruz@gmail.com"
+  'cruzpablojavier552@gmail.com',
+  'mxdinocruz@gmail.com'
 ];
 
-const REMITENTE = {
-  province: process.env.ORIGIN_STATE || "Tabasco",
-  city: process.env.ORIGIN_CITY || "Huimanguillo",
-  name: process.env.ORIGIN_NAME || "ASTOZ Stickers",
-  zip: String(process.env.ORIGIN_CP || "86400"),
-  country: "MX",
-  address1: process.env.ORIGIN_STREET || "Calle Principal 1",
-  company: "ASTOZ",
-  address2: process.env.ORIGIN_NEIGHBORHOOD || "Centro",
-  phone: String(process.env.ORIGIN_PHONE || "9170000000"),
-  email: process.env.ORIGIN_EMAIL || "cruzpablojavier552@gmail.com"
-};
+// Completa estado y colonia automáticamente desde el CP si el pedido no los trae separados
+async function lookupZipMX(zip) {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    const res = await fetch(`https://api.zippopotam.us/mx/${zip}`, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const place = data?.places?.[0];
+    if (!place) return null;
+    return {
+      state: place.state || '',
+      city: place['place name'] || '',
+      neighborhood: place['place name'] || ''
+    };
+  } catch {
+    return null;
+  }
+}
 
-export default async function handler(req, res) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Método no permitido" });
+module.exports = async (req, res) => {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Método no permitido' });
   }
 
   try {
     // 1. Verificar sesión de administrador en Firebase
-    const idToken = (req.headers.authorization || "").replace("Bearer ", "").trim();
+    const idToken = (req.headers.authorization || '').replace('Bearer ', '').trim();
     if (!idToken) {
-      return res.status(401).json({ error: "Token de autenticación requerido" });
+      return res.status(401).json({ error: 'Token de autenticación requerido' });
     }
 
     const firebaseKey = process.env.FIREBASE_WEB_API_KEY;
+    if (!firebaseKey) {
+      return res.status(500).json({ error: 'Falta FIREBASE_WEB_API_KEY en Vercel' });
+    }
+
     const authRes = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${firebaseKey}`,
       {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ idToken })
       }
     );
     const authData = await authRes.json();
-    const email = (authData?.users?.[0]?.email || "").toLowerCase();
+    const email = (authData?.users?.[0]?.email || '').toLowerCase();
 
     if (!email || !CORREOS_AUTORIZADOS.includes(email)) {
-      return res.status(403).json({ error: `Correo no autorizado (${email || "desconocido"})` });
+      return res.status(403).json({ error: `Correo no autorizado (${email || 'desconocido'})` });
     }
 
-    // 2. Preparar paquete y dirección del cliente desde los campos de admin.js
-    const { order, box } = req.body;
+    // 2. Validar pedido, paquete y CP de destino
+    const { order, box } = req.body || {};
     if (!order || !box) {
-      return res.status(400).json({ error: "Faltan datos del pedido o del paquete" });
+      return res.status(400).json({ error: 'Faltan datos del pedido o del paquete' });
     }
 
-    const rawAddress = String(order.address || "");
-    const cpMatch = rawAddress.match(/\b(\d{5})\b/);
-    const destZip = String(order.zip || order.cp || (cpMatch ? cpMatch[1] : ""));
+    const rawAddress = String(order.address || '').trim();
+    const cpMatch = String(order.zip || order.cp || rawAddress).match(/\b(\d{5})\b/);
+    const destZip = cpMatch ? cpMatch[1] : '';
 
-    if (!destZip || destZip.length !== 5) {
-      return res.status(400).json({
-        error: "No se encontró un código postal de 5 dígitos en la dirección del pedido."
-      });
+    if (!/^\d{5}$/.test(destZip)) {
+      return res.status(400).json({ error: 'Código postal de destino inválido o faltante' });
     }
 
-    const baseUrl = (process.env.SKYDROPX_BASE_URL || "https://api.skydropx.com/v1").replace(/\/$/, "");
-    const skydropxHeaders = {
-      "Content-Type": "application/json",
-      "Authorization": `Token token=${process.env.SKYDROPX_API_KEY}`
-    };
+    const env = process.env;
+    const zipInfo = (!order.state || !order.city) ? await lookupZipMX(destZip) : null;
+
+    const destState = (order.state || zipInfo?.state || 'Tabasco').slice(0, 60);
+    const destCity = (order.city || zipInfo?.city || 'Centro').slice(0, 60);
+    const destNeighborhood = (order.neighborhood || zipInfo?.neighborhood || 'Centro').slice(0, 60);
+    const destStreet = (order.street || rawAddress || 'Domicilio conocido').slice(0, 80);
+    const destPhone = String(order.phone || '').replace(/\D/g, '').slice(-10) || '9990000000';
 
     const parcel = {
-      weight: Number(box.weight || 0.2),
-      distance_unit: "CM",
-      mass_unit: "KG",
+      length: Number(box.length || 23),
+      width: Number(box.width || 16),
       height: Number(box.height || 2),
-      width: Number(box.width || 15),
-      length: Number(box.length || 20)
+      weight: Number(box.weight || 0.3)
     };
 
-    const addressTo = {
-      province: order.state || "México",
-      city: order.city || "Ciudad",
-      name: order.name || order.customerName || "Cliente ASTOZ",
-      zip: destZip,
-      country: "MX",
-      address1: (order.street || rawAddress).slice(0, 80),
-      company: "Particular",
-      address2: order.neighborhood || "Centro",
-      phone: String(order.phone || "").replace(/\D/g, "").slice(-10) || "5500000000",
-      email: order.email || "cliente@astoz.mx",
-      reference: order.reference || "Sin referencias"
-    };
-
-    // 3. Cotizar si el pedido no trae rateId
-    let rateId = order.rateId;
-    if (!rateId) {
-      const quoteRes = await fetch(`${baseUrl}/quotations`, {
-        method: "POST",
-        headers: skydropxHeaders,
-        body: JSON.stringify({
-          zip_from: REMITENTE.zip,
-          zip_to: addressTo.zip,
-          parcel
-        })
-      });
-      const rates = await quoteRes.json();
-
-      if (!Array.isArray(rates) || rates.length === 0) {
-        return res.status(400).json({ error: `Sin cobertura de paquetería para el CP ${destZip}` });
-      }
-
-      const wanted = String(order.carrier || "").toLowerCase();
-      const matching = wanted
-        ? rates.filter(r => String(r.provider || "").toLowerCase().includes(wanted))
-        : [];
-      const pool = matching.length ? matching : rates;
-
-      pool.sort((a, b) => Number(a.total_pricing) - Number(b.total_pricing));
-      rateId = pool[0].id;
-    }
-
-    // 4. Comprar la guía en Skydropx
-    const shipRes = await fetch(`${baseUrl}/shipments`, {
-      method: "POST",
-      headers: skydropxHeaders,
+    // 3. Cotizar tarifas en Skydropx Pro (mismo flujo que quote.js)
+    let quote = await skydropx('/api/v1/quotations', {
+      method: 'POST',
       body: JSON.stringify({
-        address_from: REMITENTE,
-        address_to: addressTo,
-        parcels: [parcel],
-        rate_id: rateId,
-        consignment_note_class_code: "53131600",
-        consignment_note_packaging_code: "4G"
+        quotation: {
+          address_from: {
+            country_code: 'MX',
+            postal_code: String(env.ORIGIN_CP || '86400'),
+            area_level1: env.ORIGIN_STATE || 'Tabasco',
+            area_level2: env.ORIGIN_CITY || 'Huimanguillo',
+            area_level3: env.ORIGIN_NEIGHBORHOOD || 'Centro'
+          },
+          address_to: {
+            country_code: 'MX',
+            postal_code: destZip,
+            area_level1: destState,
+            area_level2: destCity,
+            area_level3: destNeighborhood
+          },
+          parcels: [parcel]
+        }
       })
     });
 
-    const shipment = await shipRes.json();
-    if (!shipRes.ok) {
-      return res.status(400).json({
-        error: shipment?.message || "Skydropx rechazó la compra de la guía",
-        details: shipment
-      });
+    for (let i = 0; i < 7 && !quote.is_completed; i++) {
+      await new Promise(r => setTimeout(r, 1000));
+      quote = await skydropx(`/api/v1/quotations/${encodeURIComponent(quote.id)}`);
     }
 
-    const attrs = shipment.data?.attributes || shipment;
-    return res.status(200).json({
-      shipmentId: shipment.data?.id || shipment.id,
-      trackingNumber: attrs.tracking_number,
-      labelUrl: attrs.label_url,
-      trackingUrl: attrs.tracking_url_provider || "",
-      carrier: attrs.provider || order.carrier || "",
-      cost: attrs.amount_local || 0
+    const validRates = (quote.rates || []).filter(r => r.success && Number(r.total) > 0);
+    if (!validRates.length) {
+      return res.status(400).json({ error: `Sin tarifas disponibles para el CP ${destZip}` });
+    }
+
+    const wanted = String(order.carrier || '').toLowerCase();
+    const ignoreFilter = !wanted || wanted.includes('gratis') || wanted.includes('económica');
+    const matching = ignoreFilter
+      ? []
+      : validRates.filter(r =>
+          String(r.provider_display_name || r.provider_name || '').toLowerCase().includes(wanted)
+        );
+
+    const pool = matching.length ? matching : validRates;
+    pool.sort((a, b) => Number(a.total) - Number(b.total));
+    const chosen = pool[0];
+
+    // 4. Comprar la guía en Skydropx Pro
+    let shipment = await skydropx('/api/v1/shipments', {
+      method: 'POST',
+      body: JSON.stringify({
+        shipment: {
+          rate_id: chosen.id,
+          printing_format: 'standard',
+          address_from: {
+            country_code: 'MX',
+            postal_code: String(env.ORIGIN_CP || '86400'),
+            area_level1: env.ORIGIN_STATE || 'Tabasco',
+            area_level2: env.ORIGIN_CITY || 'Huimanguillo',
+            area_level3: env.ORIGIN_NEIGHBORHOOD || 'Centro',
+            street1: env.ORIGIN_STREET || 'Calle Principal 1',
+            name: env.ORIGIN_NAME || 'ASTOZ Stickers',
+            company: 'ASTOZ',
+            phone: String(env.ORIGIN_PHONE || '9170000000').replace(/\D/g, '').slice(-10),
+            email: env.ORIGIN_EMAIL || 'cruzpablojavier552@gmail.com',
+            reference: 'Tienda ASTOZ'
+          },
+          address_to: {
+            country_code: 'MX',
+            postal_code: destZip,
+            area_level1: destState,
+            area_level2: destCity,
+            area_level3: destNeighborhood,
+            street1: destStreet,
+            name: (order.name || 'Cliente ASTOZ').slice(0, 60),
+            company: 'Particular',
+            phone: destPhone,
+            email: order.email || 'cliente@astoz.mx',
+            reference: 'Entrega domicilio'
+          },
+          packages: [
+            {
+              package_number: '1',
+              package_protected: false,
+              declared_value: Math.max(10, Math.round(Number(order.total || 100))),
+              consignment_note: '53131600',
+              package_type: '4G'
+            }
+          ]
+        }
+      })
     });
 
-  } catch (error) {
-    return res.status(500).json({ error: error.message });
+    const shipmentId = shipment.id || shipment.data?.id;
+    const extractInfo = s => {
+      const attrs = s?.data?.attributes || s || {};
+      const pkg = (attrs.packages && attrs.packages[0]) || (s?.packages && s.packages[0]) || {};
+      return {
+        trackingNumber: pkg.tracking_number || attrs.tracking_number || '',
+        labelUrl: pkg.label_url || attrs.label_url || '',
+        trackingUrl: pkg.tracking_url_provider || attrs.tracking_url_provider || ''
+      };
+    };
+
+    let info = extractInfo(shipment);
+
+    // Esperar hasta que Skydropx genere el PDF si viene en proceso
+    for (let i = 0; i < 6 && shipmentId && (!info.labelUrl || !info.trackingNumber); i++) {
+      await new Promise(r => setTimeout(r, 1200));
+      shipment = await skydropx(`/api/v1/shipments/${encodeURIComponent(shipmentId)}`);
+      info = extractInfo(shipment);
+    }
+
+    return res.status(200).json({
+      shipmentId,
+      trackingNumber: info.trackingNumber,
+      labelUrl: info.labelUrl,
+      trackingUrl: info.trackingUrl,
+      carrier: chosen.provider_display_name || chosen.provider_name || order.carrier || '',
+      cost: Number(chosen.total || 0)
+    });
+  } catch (err) {
+    console.error('Error en /api/skydropx/ship:', err);
+    return res.status(err.status || 500).json({
+      error: err.message || 'No se pudo generar la guía en Skydropx'
+    });
   }
-}
+};
