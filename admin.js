@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, orderBy, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, defaults, money, esc } from './config.js';
 
@@ -9,7 +9,12 @@ const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 let products = [], orders = [], moves = [], settings = { ...defaults };
 
-const fail = err => { console.error(err); $('msg').textContent = 'No se pudo completar: ' + (err.code || err.message); };
+const ERRORS = {
+  'permission-denied': 'Esta cuenta no tiene permiso de administrador.',
+  'auth/email-already-in-use': 'Ese correo ya tiene cuenta. Toca "Entrar".',
+  'auth/invalid-credential': 'Correo o contraseña incorrectos.'
+};
+const fail = err => { console.error(err); $('msg').textContent = ERRORS[err.code] || 'No se pudo completar: ' + (err.code || err.message); };
 
 $('login').onsubmit = e => {
   e.preventDefault();
@@ -19,14 +24,31 @@ $('login').onsubmit = e => {
 };
 $('logout').onclick = () => signOut(auth);
 
+$('signup').onclick = () => {
+  const f = $('login').elements;
+  $('msg').textContent = '';
+  if (!f.email.checkValidity() || !f.email.value || f.password.value.length < 8) {
+    $('msg').textContent = 'Escribe tu correo y una contraseña de al menos 8 caracteres, y vuelve a tocar "Crear mi cuenta".';
+    return;
+  }
+  createUserWithEmailAndPassword(auth, f.email.value, f.password.value).catch(fail);
+};
+$('reset').onclick = () => {
+  const email = $('login').elements.email.value;
+  if (!email) { $('msg').textContent = 'Escribe tu correo primero.'; return; }
+  sendPasswordResetEmail(auth, email).then(() => { $('msg').textContent = 'Revisa tu correo para cambiar la contraseña.'; }).catch(fail);
+};
+
 onAuthStateChanged(auth, async user => {
   $('panel').hidden = true;
   $('login').hidden = !!user;
   $('logout').hidden = !user;
   if (!user) return;
   try {
-    if (!(await getDoc(doc(db, 'admins', user.uid))).exists()) {
-      $('msg').textContent = 'Esta cuenta no es administradora. UID: ' + user.uid;
+    if (!user.emailVerified) {
+      await sendEmailVerification(user);
+      await signOut(auth);
+      $('msg').textContent = 'Te enviamos un correo de confirmación (revisa también spam). Abre el enlace y después toca "Entrar".';
       return;
     }
     await load();
