@@ -28,6 +28,7 @@ import {
   serverTimestamp
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, defaults, money, esc } from './config.js';
+import { reference } from './compras.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -41,7 +42,7 @@ const CORREOS_AUTORIZADOS = [
 ];
 
 const $ = id => document.getElementById(id);
-let products = [], orders = [], moves = [], boxes = [], settings = { ...defaults };
+let products = [], orders = [], moves = [], boxes = [], ratings = {}, settings = { ...defaults };
 
 const ERRORS = {
   'permission-denied': 'Esta cuenta no tiene permiso de administrador en las reglas de Firestore.',
@@ -148,6 +149,9 @@ async function load() {
   moves = m.docs.map(d => ({ id: d.id, ...d.data() }));
   boxes = b.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, z) => a.maxPieces - z.maxPieces);
   settings = { ...defaults, ...(s.exists() ? s.data() : {}) };
+  try {
+    ratings = Object.fromEntries((await getDocs(collection(db, 'ratings'))).docs.map(d => [d.id, d.data()]));
+  } catch (err) { console.warn('Calificaciones (revisa las reglas):', err); }
   render();
 }
 
@@ -192,6 +196,8 @@ function render() {
 
     return `<div class="card">
       <strong>${esc(o.folio)}</strong> · ${date(o.createdAt)}<br>
+      Concepto SPEI: <strong>${reference(o.id)}</strong><br>
+      ${ratings[o.id] ? `${'★'.repeat(Number(ratings[o.id].stars))} ${esc(ratings[o.id].comment)}<br>` : ''}
       ${esc(o.name)} · ${esc(o.phone)}<br>
       ${esc(o.address)}<br>
       ${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)} (${money(i.price)})`).join('<br>')}<br>
@@ -203,6 +209,7 @@ function render() {
       <div class="row">
         <select data-status="${o.id}" style="width:auto">${['pendiente', 'en preparación', 'enviado', 'entregado', 'cancelado'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
         ${envioBtn}
+        <button class="alt" data-receipt="${o.id}">Ver comprobante</button>
         <button data-pay="${o.id}">Registrar pago</button>
         <button class="alt" data-wa="${o.id}">WhatsApp al cliente</button>
       </div>
@@ -308,6 +315,12 @@ async function registerPayment(o) {
     tx.update(ref, { paid: Math.round((current.paid + amount) * 100) / 100 });
     tx.set(doc(collection(db, 'movements')), { orderId: o.id, folio: o.folio, amount, date: serverTimestamp() });
   });
+  // Pago completo (o anticipo completo): el cliente ya puede ver su folio
+  if (o.paid + amount >= o.due - 0.01) {
+    const status = o.status === 'pendiente' ? 'en preparación' : o.status;
+    await updateDoc(doc(db, 'orders', o.id), { status });
+    await setDoc(doc(db, 'settings', 'estado_' + o.id), { status, folio: o.folio }, { merge: true });
+  }
   await load();
 }
 
@@ -379,6 +392,7 @@ async function buyLabel(o, btn) {
 
     await setDoc(doc(db, 'settings', 'estado_' + o.id), {
       status: 'enviado',
+      folio: o.folio,
       trackingNumber: data.trackingNumber || '',
       trackingUrl: data.trackingUrl || '',
       carrier: newCarrier
@@ -478,6 +492,15 @@ document.addEventListener('click', async e => {
       await buyLabel(orders.find(o => o.id === d.ship), b);
     } else if (d.fetchLabel) {
       await fetchLabel(orders.find(o => o.id === d.fetchLabel), b);
+    } else if (d.receipt) {
+      const snap = await getDoc(doc(db, 'receipts', d.receipt));
+      const image = snap.exists() ? String(snap.data().image) : '';
+      if (!image.startsWith('data:image/jpeg;base64,')) return alert('Este pedido todavía no tiene comprobante.');
+      const img = new Image();
+      img.src = image;
+      img.style.cssText = 'display:block;max-width:100%;margin-top:10px';
+      b.closest('.card').appendChild(img);
+      b.disabled = true;
     } else if (d.pay) {
       await registerPayment(orders.find(o => o.id === d.pay));
     } else if (d.wa) {
@@ -489,7 +512,7 @@ document.addEventListener('click', async e => {
       if (o.trackingNumber) {
         text = `Hola ${o.name}, tu pedido ${o.folio} ya fue enviado por ${o.carrier || 'paquetería'}. Tu guía de rastreo es: ${o.trackingNumber}${o.trackingUrl ? ` (${o.trackingUrl})` : ''}. ¡Gracias por comprar en ASTOZ!`;
       } else if (rest > 0) {
-        text = `Hola ${o.name}, del pedido ${o.folio} restan ${money(rest)}. SPEI a ${settings.beneficiary}, ${settings.bank}, CLABE ${settings.clabe}, concepto ${o.folio}.`;
+        text = `Hola ${o.name}, del pedido ${o.folio} restan ${money(rest)}. SPEI a ${settings.beneficiary}, ${settings.bank}, CLABE ${settings.clabe}, concepto ${o.paid ? o.folio : reference(o.id)}.`;
       } else {
         text = `Hola ${o.name}, recibimos el pago de tu pedido ${o.folio}. ¡Gracias!`;
       }
@@ -501,7 +524,10 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => {
   const id = e.target.dataset.status;
   const status = e.target.value;
+  const extra = {};
+  if (id && !['pendiente', 'cancelado'].includes(status)) extra.folio = orders.find(o => o.id === id).folio;
+  if (id && status === 'entregado') extra.deliveredAt = serverTimestamp();
   if (id) updateDoc(doc(db, 'orders', id), { status })
-    .then(() => setDoc(doc(db, 'settings', 'estado_' + id), { status }, { merge: true }))
+    .then(() => setDoc(doc(db, 'settings', 'estado_' + id), { status, ...extra }, { merge: true }))
     .then(load).catch(fail);
 });
