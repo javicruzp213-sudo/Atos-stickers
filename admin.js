@@ -1,27 +1,90 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, orderBy, runTransaction, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {
+  getFirestore,
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  query,
+  orderBy,
+  runTransaction,
+  serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, defaults, money, esc } from './config.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
 const $ = id => document.getElementById(id);
 let products = [], orders = [], moves = [], settings = { ...defaults };
 
 const ERRORS = {
   'permission-denied': 'Esta cuenta no tiene permiso de administrador.',
   'auth/email-already-in-use': 'Ese correo ya tiene cuenta. Toca "Entrar".',
-  'auth/invalid-credential': 'Correo o contraseña incorrectos.'
+  'auth/invalid-credential': 'Correo o contraseña incorrectos.',
+  'auth/popup-closed-by-user': 'Cerraste la ventana de Google antes de terminar.',
+  'auth/popup-blocked': 'El navegador bloqueó la ventana de Google. Permite los pop-ups.',
+  'auth/unauthorized-domain': 'Falta agregar este dominio en Firebase Console > Authentication > Dominios autorizados.',
+  'auth/account-exists-with-different-credential': 'Este correo ya está registrado con contraseña. Entra con correo y clave.'
 };
-const fail = err => { console.error(err); $('msg').textContent = ERRORS[err.code] || 'No se pudo completar: ' + (err.code || err.message); };
+const fail = err => {
+  console.error(err);
+  $('msg').textContent = ERRORS[err.code] || 'No se pudo completar: ' + (err.code || err.message);
+};
 
-$('login').onsubmit = e => {
+async function applyPersistence() {
+  const keep = $('login')?.elements?.remember?.checked ?? true;
+  await setPersistence(auth, keep ? browserLocalPersistence : browserSessionPersistence);
+}
+
+// Inicio de sesión con correo y contraseña
+$('login').onsubmit = async e => {
   e.preventDefault();
   const f = e.target.elements;
   $('msg').textContent = '';
-  signInWithEmailAndPassword(auth, f.email.value, f.password.value).catch(fail);
+  try {
+    await applyPersistence();
+    await signInWithEmailAndPassword(auth, f.email.value, f.password.value);
+  } catch (err) {
+    fail(err);
+  }
 };
+
+// Inicio de sesión con Google
+if ($('googleLogin')) {$('googleLogin').onclick = async () => {
+    const btn = $('googleLogin');$('msg').textContent = '';
+    btn.disabled = true;
+    try {
+      await applyPersistence();
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      fail(err);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
+
 $('logout').onclick = () => signOut(auth);
 
 $('signup').onclick = () => {
@@ -33,10 +96,13 @@ $('signup').onclick = () => {
   }
   createUserWithEmailAndPassword(auth, f.email.value, f.password.value).catch(fail);
 };
+
 $('reset').onclick = () => {
   const email = $('login').elements.email.value;
   if (!email) { $('msg').textContent = 'Escribe tu correo primero.'; return; }
-  sendPasswordResetEmail(auth, email).then(() => { $('msg').textContent = 'Revisa tu correo para cambiar la contraseña.'; }).catch(fail);
+  sendPasswordResetEmail(auth, email)
+    .then(() => { $('msg').textContent = 'Revisa tu correo para cambiar la contraseña.'; })
+    .catch(fail);
 };
 
 onAuthStateChanged(auth, async user => {
@@ -53,7 +119,9 @@ onAuthStateChanged(auth, async user => {
     }
     await load();
     $('panel').hidden = false;
-  } catch (err) { fail(err); }
+  } catch (err) {
+    fail(err);
+  }
 });
 
 async function load() {
@@ -91,9 +159,7 @@ function render() {
     <div><strong>${esc(p.name)}</strong><br>${money(p.price)} · ${p.available ? 'Disponible' : 'Agotado'}</div></div>
     <div class="row"><button data-edit="${p.id}">Editar</button><button class="alt" data-del="${p.id}">Eliminar</button></div></div>`).join('') || '<p>Sin stickers todavía.</p>';
 
-  $('orderList').innerHTML = orders.map(o => `<div class="card">
-    <strong>${esc(o.folio)}</strong> · ${date(o.createdAt)}<br>${esc(o.name)} · ${esc(o.phone)}<br>${esc(o.address)}<br>
-    ${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)} (${money(i.price)})`).join('<br>')}<br>
+  $('orderList').innerHTML = orders.map(o => `<div class="card"> <strong>${esc(o.folio)}</strong> · ${date(o.createdAt)}<br>${esc(o.name)} · ${esc(o.phone)}<br>${esc(o.address)}<br> ${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)} (${money(i.price)})`).join('<br>')}<br>
     Envío: ${money(o.shipping)} · ${esc(o.carrier)}<br>
     <strong>Total ${money(o.total)} · Pagado ${money(o.paid)} · Resta ${money(o.total - o.paid)}</strong><br>
     ${o.plan === 'anticipo' ? 'Eligió anticipo de ' : 'Eligió pagar '}${money(o.due)}
@@ -110,7 +176,9 @@ function render() {
     <div class="card">Pedidos sin pago<strong>${open.filter(o => !o.paid).length}</strong></div>`;
   $('moveList').innerHTML = moves.map(m => `<div class="card">${date(m.date)}<br><strong>${money(m.amount)}</strong> · pedido ${esc(m.folio)}</div>`).join('') || '<p>Sin movimientos.</p>';
 
-  for (const k of ['beneficiary', 'bank', 'clabe', 'depositPercent', 'wholesaleMin', 'freeShippingMin']) $('payForm').elements[k].value = settings[k];
+  for (const k of ['beneficiary', 'bank', 'clabe', 'depositPercent', 'wholesaleMin', 'freeShippingMin']) {
+    $('payForm').elements[k].value = settings[k];
+  }
 }
 
 // Reduce la imagen para guardarla en Firestore (sin plan de pago de Storage)
@@ -207,6 +275,6 @@ document.addEventListener('change', e => {
   const id = e.target.dataset.status;
   const status = e.target.value;
   if (id) updateDoc(doc(db, 'orders', id), { status })
-    .then(() => setDoc(doc(db, 'settings', 'estado_' + id), { status })) // lo que ve el cliente
+    .then(() => setDoc(doc(db, 'settings', 'estado_' + id), { status }))
     .then(load).catch(fail);
 });
