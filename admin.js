@@ -35,11 +35,16 @@ const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
+const CORREOS_AUTORIZADOS = [
+  'cruzpablojavier552@gmail.com',
+  'mxdinocruz@gmail.com'
+];
+
 const $ = id => document.getElementById(id);
 let products = [], orders = [], moves = [], boxes = [], settings = { ...defaults };
 
 const ERRORS = {
-  'permission-denied': 'Esta cuenta no tiene permiso de administrador.',
+  'permission-denied': 'Esta cuenta no tiene permiso de administrador en las reglas de Firestore.',
   'auth/email-already-in-use': 'Ese correo ya tiene cuenta. Toca "Entrar".',
   'auth/invalid-credential': 'Correo o contraseña incorrectos.',
   'auth/popup-closed-by-user': 'Cerraste la ventana de Google antes de terminar.',
@@ -113,6 +118,12 @@ onAuthStateChanged(auth, async user => {
   $('logout').hidden = !user;
   if (!user) return;
   try {
+    const userEmail = (user.email || '').toLowerCase();
+    if (!CORREOS_AUTORIZADOS.includes(userEmail)) {
+      await signOut(auth);
+      $('msg').textContent = `Acceso denegado: ${user.email} no está autorizado en ASTOZ.`;
+      return;
+    }
     if (!user.emailVerified) {
       await sendEmailVerification(user);
       await signOut(auth);
