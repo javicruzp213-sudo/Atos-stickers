@@ -8,6 +8,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script type="importmap">
+{
+  "imports": {
+    "firebase/app": "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js",
+    "firebase/auth": "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"
+  }
+}
+</script>
 <style>
   :root {
     --bg: #f3f4f8;
@@ -48,7 +56,7 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Cuando el login está visible, oculta el header del panel y usa pantalla completa */
+  /* Modo pantalla completa mientras el login está activo */
   body:has(#login:not([hidden])) {
     background: var(--dark-bg);
     color: #f4f4f6;
@@ -177,7 +185,6 @@
     box-shadow: none;
   }
 
-  /* Lado izquierdo: Branding ASTOZ */
   .login-brand-side {
     position: relative;
     display: flex;
@@ -294,7 +301,6 @@
     flex-shrink: 0;
   }
 
-  /* Lado derecho: Formulario de validación */
   .login-form-side {
     display: flex;
     align-items: center;
@@ -353,7 +359,6 @@
     color: #8e909e;
   }
 
-  /* Botón Google */
   .google-btn {
     width: 100%;
     display: inline-flex;
@@ -370,8 +375,13 @@
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
   }
 
-  .google-btn:hover {
+  .google-btn:hover:not(:disabled) {
     background: #f4f4f5;
+  }
+
+  .google-btn:disabled {
+    opacity: 0.65;
+    cursor: wait;
   }
 
   .google-note {
@@ -970,7 +980,6 @@
   <form id="login" class="login-shell" novalidate>
     <div class="login-brand-side">
       <div class="astoz-logo-box">
-        <!-- Guarda tu imagen del logo como logo-astoz.png en la misma carpeta -->
         <img
           src="./logo-astoz.png"
           alt="Logo oficial ASTOZ"
@@ -1207,7 +1216,7 @@
   </div>
 </main>
 
-<!-- Validación visual en tiempo real y ver/ocultar contraseña (no interfiere con admin.js) -->
+<!-- Validación visual en tiempo real y ver/ocultar contraseña -->
 <script>
   const emailInput = document.getElementById('loginEmail');
   const emailHint = document.getElementById('emailHint');
@@ -1261,6 +1270,89 @@
   });
 </script>
 
+<!-- Lógica principal existente del panel -->
 <script type="module" src="./admin.js"></script>
+
+<!-- Inicio de sesión con Google + control de correos autorizados -->
+<script type="module">
+  import {
+    getAuth,
+    signInWithPopup,
+    GoogleAuthProvider,
+    setPersistence,
+    browserLocalPersistence,
+    browserSessionPersistence,
+    onAuthStateChanged,
+    signOut
+  } from "firebase/auth";
+
+  const auth = getAuth();
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+
+  // Agrega aquí los correos autorizados para entrar al panel ASTOZ
+  const CORREOS_AUTORIZADOS = [
+    "admin@astoz.mx"
+  ];
+
+  const msgEl = document.getElementById("msg");
+  const googleBtn = document.getElementById("googleLogin");
+
+  function mostrarError(error) {
+    const mensajes = {
+      "auth/popup-closed-by-user": "Cerraste la ventana de Google antes de completar el inicio de sesión.",
+      "auth/popup-blocked": "Tu navegador bloqueó la ventana emergente. Habilita los pop-ups e intenta de nuevo.",
+      "auth/account-exists-with-different-credential": "Este correo ya existe con contraseña. Entra usando tu correo y clave.",
+      "auth/unauthorized-domain": "Agrega este dominio en Firebase Console > Authentication > Settings > Dominios autorizados."
+    };
+    msgEl.textContent = mensajes[error.code] || `Error al iniciar sesión: ${error.message}`;
+  }
+
+  async function iniciarSesionConGoogle() {
+    msgEl.textContent = "";
+    googleBtn.disabled = true;
+
+    try {
+      const mantener = document.querySelector('#login input[name="remember"]')?.checked ?? true;
+      await setPersistence(auth, mantener ? browserLocalPersistence : browserSessionPersistence);
+
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      if (CORREOS_AUTORIZADOS.length && !CORREOS_AUTORIZADOS.includes(user.email)) {
+        await signOut(auth);
+        msgEl.textContent = `Acceso denegado: ${user.email} no está autorizado en ASTOZ.`;
+        return;
+      }
+
+      console.log("Usuario conectado:", user.displayName, user.email);
+    } catch (error) {
+      console.error("Error al iniciar sesión:", error);
+      mostrarError(error);
+    } finally {
+      googleBtn.disabled = false;
+    }
+  }
+
+  googleBtn?.addEventListener("click", iniciarSesionConGoogle);
+
+  onAuthStateChanged(auth, async (user) => {
+    const loginForm = document.getElementById("login");
+    const panel = document.getElementById("panel");
+    const logoutBtn = document.getElementById("logout");
+
+    if (user && (!CORREOS_AUTORIZADOS.length || CORREOS_AUTORIZADOS.includes(user.email))) {
+      msgEl.textContent = "";
+      loginForm.hidden = true;
+      panel.hidden = false;
+      logoutBtn.hidden = false;
+    } else {
+      if (user) await signOut(auth);
+      loginForm.hidden = false;
+      panel.hidden = true;
+      logoutBtn.hidden = true;
+    }
+  });
+</script>
 </body>
 </html>
