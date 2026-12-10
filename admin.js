@@ -36,7 +36,7 @@ const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 const $ = id => document.getElementById(id);
-let products = [], orders = [], moves = [], settings = { ...defaults };
+let products = [], orders = [], moves = [], boxes = [], settings = { ...defaults };
 
 const ERRORS = {
   'permission-denied': 'Esta cuenta no tiene permiso de administrador.',
@@ -71,8 +71,10 @@ $('login').onsubmit = async e => {
 };
 
 // Inicio de sesión con Google
-if ($('googleLogin')) {$('googleLogin').onclick = async () => {
-    const btn = $('googleLogin');$('msg').textContent = '';
+if ($('googleLogin')) {
+  $('googleLogin').onclick = async () => {
+    const btn = $('googleLogin');
+    $('msg').textContent = '';
     btn.disabled = true;
     try {
       await applyPersistence();
@@ -125,20 +127,28 @@ onAuthStateChanged(auth, async user => {
 });
 
 async function load() {
-  const [p, o, m, s] = await Promise.all([
+  const [p, o, m, b, s] = await Promise.all([
     getDocs(collection(db, 'products')),
     getDocs(query(collection(db, 'orders'), orderBy('createdAt', 'desc'))),
     getDocs(query(collection(db, 'movements'), orderBy('date', 'desc'))),
+    getDocs(collection(db, 'boxes')),
     getDoc(doc(db, 'settings', 'store'))
   ]);
   products = p.docs.map(d => ({ id: d.id, ...d.data() }));
   orders = o.docs.map(d => ({ id: d.id, ...d.data() }));
   moves = m.docs.map(d => ({ id: d.id, ...d.data() }));
+  boxes = b.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, z) => a.maxPieces - z.maxPieces);
   settings = { ...defaults, ...(s.exists() ? s.data() : {}) };
   render();
 }
 
 const date = t => t?.toDate ? t.toDate().toLocaleString('es-MX') : '';
+
+// Elige el paquete más pequeño donde quepan todos los stickers del pedido
+function pickBox(totalPieces) {
+  if (!boxes.length) return null;
+  return boxes.find(b => Number(b.maxPieces) >= totalPieces) || boxes[boxes.length - 1];
+}
 
 // Avisa si el total del pedido no cuadra con los precios del catálogo
 function suspicious(o) {
@@ -159,22 +169,49 @@ function render() {
     <div><strong>${esc(p.name)}</strong><br>${money(p.price)} · ${p.available ? 'Disponible' : 'Agotado'}</div></div>
     <div class="row"><button data-edit="${p.id}">Editar</button><button class="alt" data-del="${p.id}">Eliminar</button></div></div>`).join('') || '<p>Sin stickers todavía.</p>';
 
-  $('orderList').innerHTML = orders.map(o => `<div class="card"> <strong>${esc(o.folio)}</strong> · ${date(o.createdAt)}<br>${esc(o.name)} · ${esc(o.phone)}<br>${esc(o.address)}<br> ${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)} (${money(i.price)})`).join('<br>')}<br>
-    Envío: ${money(o.shipping)} · ${esc(o.carrier)}<br>
-    <strong>Total ${money(o.total)} · Pagado ${money(o.paid)} · Resta ${money(o.total - o.paid)}</strong><br>
-    ${o.plan === 'anticipo' ? 'Eligió anticipo de ' : 'Eligió pagar '}${money(o.due)}
-    ${suspicious(o) ? '<div class="warn">⚠ El total no coincide con tus precios actuales. Revisa antes de aceptar.</div>' : ''}
-    <div class="row"><select data-status="${o.id}" style="width:auto">${['pendiente', 'en preparación', 'enviado', 'entregado', 'cancelado'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
-    <button data-pay="${o.id}">Registrar pago</button>
-    <button class="alt" data-wa="${o.id}">WhatsApp al cliente</button></div></div>`).join('') || '<p>Sin pedidos todavía.</p>';
+  $('orderList').innerHTML = orders.map(o => {
+    const envioBtn = o.labelUrl
+      ? `<a href="${esc(o.labelUrl)}" target="_blank" rel="noopener"><button type="button">Descargar etiqueta PDF</button></a>`
+      : `<button type="button" data-ship="${o.id}">Generar y comprar guía</button>`;
+
+    const guiaInfo = o.trackingNumber
+      ? `<br><strong>Guía (${esc(o.carrier || 'Paquetería')}):</strong> ${esc(o.trackingNumber)}${o.trackingUrl ? ` · <a href="${esc(o.trackingUrl)}" target="_blank" rel="noopener">Rastrear</a>` : ''}`
+      : '';
+
+    return `<div class="card">
+      <strong>${esc(o.folio)}</strong> · ${date(o.createdAt)}<br>
+      ${esc(o.name)} · ${esc(o.phone)}<br>
+      ${esc(o.address)}<br>
+      ${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)} (${money(i.price)})`).join('<br>')}<br>
+      Envío: ${money(o.shipping)} · ${esc(o.carrier)}
+      ${guiaInfo}<br>
+      <strong>Total ${money(o.total)} · Pagado ${money(o.paid)} · Resta ${money(o.total - o.paid)}</strong><br>
+      ${o.plan === 'anticipo' ? 'Eligió anticipo de ' : 'Eligió pagar '}${money(o.due)}
+      ${suspicious(o) ? '<div class="warn">⚠ El total no coincide con tus precios actuales. Revisa antes de aceptar.</div>' : ''}
+      <div class="row">
+        <select data-status="${o.id}" style="width:auto">${['pendiente', 'en preparación', 'enviado', 'entregado', 'cancelado'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+        ${envioBtn}
+        <button data-pay="${o.id}">Registrar pago</button>
+        <button class="alt" data-wa="${o.id}">WhatsApp al cliente</button>
+      </div>
+    </div>`;
+  }).join('') || '<p>Sin pedidos todavía.</p>';
 
   const month = new Date().toISOString().slice(0, 7);
   const paidMonth = moves.filter(m => m.date?.toDate?.().toISOString().startsWith(month)).reduce((n, m) => n + m.amount, 0);
   const open = orders.filter(o => o.status !== 'cancelado');
-  $('stats').innerHTML = `<div class="card">Cobrado este mes<strong>${money(paidMonth)}</strong></div>
+  $('stats').innerHTML = `<div class="card">Balance del mes<strong>${money(paidMonth)}</strong></div>
     <div class="card">Por cobrar<strong>${money(open.reduce((n, o) => n + Math.max(0, o.total - o.paid), 0))}</strong></div>
     <div class="card">Pedidos sin pago<strong>${open.filter(o => !o.paid).length}</strong></div>`;
-  $('moveList').innerHTML = moves.map(m => `<div class="card">${date(m.date)}<br><strong>${money(m.amount)}</strong> · pedido ${esc(m.folio)}</div>`).join('') || '<p>Sin movimientos.</p>';
+  $('moveList').innerHTML = moves.map(m => `<div class="card">${date(m.date)}<br><strong>${money(m.amount)}</strong> · ${m.concept ? esc(m.concept) : 'pedido ' + esc(m.folio)}</div>`).join('') || '<p>Sin movimientos.</p>';
+
+  if ($('boxList')) {
+    $('boxList').innerHTML = boxes.map(b => `<div class="card">
+      <strong>${esc(b.name)}</strong> · Hasta ${Number(b.maxPieces)} stickers<br>
+      ${Number(b.length)} × ${Number(b.width)} × ${Number(b.height)} cm · ${Number(b.weight)} kg
+      <div class="row"><button class="alt" data-del-box="${b.id}">Eliminar</button></div>
+    </div>`).join('') || '<p>Sin paquetes registrados. Agrega al menos uno para generar guías.</p>';
+  }
 
   for (const k of ['beneficiary', 'bank', 'clabe', 'depositPercent', 'wholesaleMin', 'freeShippingMin']) {
     $('payForm').elements[k].value = settings[k];
@@ -218,6 +255,29 @@ $('productForm').onsubmit = async e => {
 };
 $('productForm').onreset = e => { e.target.elements.id.value = ''; };
 
+if ($('boxForm')) {
+  $('boxForm').onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target.elements;
+    const btn = e.target.querySelector('button');
+    btn.disabled = true;
+    $('msg').textContent = '';
+    try {
+      await setDoc(doc(collection(db, 'boxes')), {
+        name: f.name.value.trim(),
+        maxPieces: Number(f.maxPieces.value),
+        weight: Number(f.weight.value),
+        length: Number(f.length.value),
+        width: Number(f.width.value),
+        height: Number(f.height.value)
+      });
+      e.target.reset();
+      await load();
+    } catch (err) { fail(err); }
+    btn.disabled = false;
+  };
+}
+
 $('payForm').onsubmit = async e => {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(e.target));
@@ -240,6 +300,81 @@ async function registerPayment(o) {
   await load();
 }
 
+async function buyLabel(o, btn) {
+  const totalPieces = (o.items || []).reduce((sum, i) => sum + Number(i.qty || 0), 0) || 1;
+  const box = pickBox(totalPieces);
+  if (!box) {
+    alert('Primero registra al menos un paquete en la pestaña "Paquetes".');
+    return;
+  }
+
+  const ok = confirm(
+    `¿Generar y comprar guía para el pedido ${o.folio} (${o.name})?\n` +
+    `Paquete: ${box.name} (${box.length}x${box.width}x${box.height} cm · ${box.weight} kg)\n` +
+    `Paquetería solicitada: ${o.carrier || 'Más económica'}\n\n` +
+    `El costo de la guía se descontará de tu saldo de Skydropx.`
+  );
+  if (!ok) return;
+
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Comprando guía...';
+  $('msg').textContent = '';
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+    const res = await fetch('/api/skydropx/ship', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ order: o, box })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'No se pudo comprar la guía');
+
+    const newCarrier = data.carrier || o.carrier || '';
+    const cost = Number(data.cost || 0);
+
+    await updateDoc(doc(db, 'orders', o.id), {
+      status: 'enviado',
+      trackingNumber: data.trackingNumber || '',
+      labelUrl: data.labelUrl || '',
+      trackingUrl: data.trackingUrl || '',
+      carrier: newCarrier,
+      shippingCost: cost,
+      shippedAt: serverTimestamp()
+    });
+
+    await setDoc(doc(db, 'settings', 'estado_' + o.id), {
+      status: 'enviado',
+      trackingNumber: data.trackingNumber || '',
+      trackingUrl: data.trackingUrl || '',
+      carrier: newCarrier
+    }, { merge: true });
+
+    if (cost > 0) {
+      await setDoc(doc(collection(db, 'movements')), {
+        orderId: o.id,
+        folio: o.folio,
+        concept: `Guía ${newCarrier} · pedido ${o.folio}`,
+        amount: -Math.abs(cost),
+        date: serverTimestamp()
+      });
+    }
+
+    await load();
+    if (data.labelUrl) window.open(data.labelUrl, '_blank', 'noopener');
+  } catch (err) {
+    fail(err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+}
+
 document.addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -256,6 +391,10 @@ document.addEventListener('click', async e => {
       scrollTo(0, 0);
     } else if (d.del && confirm('¿Eliminar este sticker?')) {
       await deleteDoc(doc(db, 'products', d.del)); await load();
+    } else if (d.delBox && confirm('¿Eliminar este paquete?')) {
+      await deleteDoc(doc(db, 'boxes', d.delBox)); await load();
+    } else if (d.ship) {
+      await buyLabel(orders.find(o => o.id === d.ship), b);
     } else if (d.pay) {
       await registerPayment(orders.find(o => o.id === d.pay));
     } else if (d.wa) {
@@ -263,9 +402,14 @@ document.addEventListener('click', async e => {
       let phone = o.phone.replace(/\D/g, '');
       if (phone.length === 10) phone = '52' + phone;
       const rest = o.total - o.paid;
-      const text = rest > 0
-        ? `Hola ${o.name}, del pedido ${o.folio} restan ${money(rest)}. SPEI a ${settings.beneficiary}, ${settings.bank}, CLABE ${settings.clabe}, concepto ${o.folio}.`
-        : `Hola ${o.name}, recibimos el pago de tu pedido ${o.folio}. ¡Gracias!`;
+      let text;
+      if (o.trackingNumber) {
+        text = `Hola ${o.name}, tu pedido ${o.folio} ya fue enviado por ${o.carrier || 'paquetería'}. Tu guía de rastreo es: ${o.trackingNumber}${o.trackingUrl ? ` (${o.trackingUrl})` : ''}. ¡Gracias por comprar en ASTOZ!`;
+      } else if (rest > 0) {
+        text = `Hola ${o.name}, del pedido ${o.folio} restan ${money(rest)}. SPEI a ${settings.beneficiary}, ${settings.bank}, CLABE ${settings.clabe}, concepto ${o.folio}.`;
+      } else {
+        text = `Hola ${o.name}, recibimos el pago de tu pedido ${o.folio}. ¡Gracias!`;
+      }
       window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
     }
   } catch (err) { fail(err); }
@@ -275,6 +419,6 @@ document.addEventListener('change', e => {
   const id = e.target.dataset.status;
   const status = e.target.value;
   if (id) updateDoc(doc(db, 'orders', id), { status })
-    .then(() => setDoc(doc(db, 'settings', 'estado_' + id), { status }))
+    .then(() => setDoc(doc(db, 'settings', 'estado_' + id), { status }, { merge: true }))
     .then(load).catch(fail);
 });
