@@ -319,8 +319,25 @@ async function buyLabel(o, btn) {
     return;
   }
 
+  // Si el pedido no tiene CP de 5 dígitos, lo pide antes de enviar
+  const cpMatch = String(o.zip || o.cp || o.address || '').match(/\b(\d{5})\b/);
+  let destZip = cpMatch ? cpMatch[1] : '';
+
+  if (!destZip) {
+    const inputCp = prompt(
+      `El pedido ${o.folio} no tiene código postal en su dirección:\n"${o.address}"\n\nEscribe el código postal de 5 dígitos del cliente:`
+    );
+    if (!inputCp) return;
+    destZip = inputCp.trim();
+    if (!/^\d{5}$/.test(destZip)) {
+      alert('El código postal debe tener exactamente 5 números (ej. 86440).');
+      return;
+    }
+  }
+
   const ok = confirm(
     `¿Generar y comprar guía para el pedido ${o.folio} (${o.name})?\n` +
+    `Destino CP: ${destZip}\n` +
     `Paquete: ${box.name} (${box.length}x${box.width}x${box.height} cm · ${box.weight} kg)\n` +
     `Paquetería solicitada: ${o.carrier || 'Más económica'}\n\n` +
     `El costo de la guía se descontará de tu saldo de Skydropx.`
@@ -340,7 +357,7 @@ async function buyLabel(o, btn) {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
       },
-      body: JSON.stringify({ order: o, box })
+      body: JSON.stringify({ order: { ...o, zip: destZip }, box })
     });
 
     const data = await res.json();
@@ -351,6 +368,7 @@ async function buyLabel(o, btn) {
 
     await updateDoc(doc(db, 'orders', o.id), {
       status: 'enviado',
+      zip: destZip,
       trackingNumber: data.trackingNumber || '',
       labelUrl: data.labelUrl || '',
       trackingUrl: data.trackingUrl || '',
