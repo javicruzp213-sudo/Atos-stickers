@@ -62,7 +62,6 @@ async function applyPersistence() {
   await setPersistence(auth, keep ? browserLocalPersistence : browserSessionPersistence);
 }
 
-// Inicio de sesión con correo y contraseña
 $('login').onsubmit = async e => {
   e.preventDefault();
   const f = e.target.elements;
@@ -75,7 +74,6 @@ $('login').onsubmit = async e => {
   }
 };
 
-// Inicio de sesión con Google
 if ($('googleLogin')) {
   $('googleLogin').onclick = async () => {
     const btn = $('googleLogin');
@@ -155,13 +153,11 @@ async function load() {
 
 const date = t => t?.toDate ? t.toDate().toLocaleString('es-MX') : '';
 
-// Elige el paquete más pequeño donde quepan todos los stickers del pedido
 function pickBox(totalPieces) {
   if (!boxes.length) return null;
   return boxes.find(b => Number(b.maxPieces) >= totalPieces) || boxes[boxes.length - 1];
 }
 
-// Avisa si el total del pedido no cuadra con los precios del catálogo
 function suspicious(o) {
   let sum = 0;
   for (const i of o.items) {
@@ -181,9 +177,14 @@ function render() {
     <div class="row"><button data-edit="${p.id}">Editar</button><button class="alt" data-del="${p.id}">Eliminar</button></div></div>`).join('') || '<p>Sin stickers todavía.</p>';
 
   $('orderList').innerHTML = orders.map(o => {
-    const envioBtn = o.labelUrl
-      ? `<a href="${esc(o.labelUrl)}" target="_blank" rel="noopener"><button type="button">Descargar etiqueta PDF</button></a>`
-      : `<button type="button" data-ship="${o.id}">Generar y comprar guía</button>`;
+    let envioBtn;
+    if (o.labelUrl) {
+      envioBtn = `<a href="${esc(o.labelUrl)}" target="_blank" rel="noopener"><button type="button">Descargar etiqueta PDF</button></a>`;
+    } else if (o.shipmentId) {
+      envioBtn = `<button type="button" data-fetch-label="${o.id}">Descargar etiqueta PDF</button>`;
+    } else {
+      envioBtn = `<button type="button" data-ship="${o.id}">Generar y comprar guía</button>`;
+    }
 
     const guiaInfo = o.trackingNumber
       ? `<br><strong>Guía (${esc(o.carrier || 'Paquetería')}):</strong> ${esc(o.trackingNumber)}${o.trackingUrl ? ` · <a href="${esc(o.trackingUrl)}" target="_blank" rel="noopener">Rastrear</a>` : ''}`
@@ -229,7 +230,6 @@ function render() {
   }
 }
 
-// Reduce la imagen para guardarla en Firestore (sin plan de pago de Storage)
 async function compress(file) {
   const img = await createImageBitmap(file);
   for (let size = 800; size >= 200; size -= 150) {
@@ -319,7 +319,6 @@ async function buyLabel(o, btn) {
     return;
   }
 
-  // Si el pedido no tiene CP de 5 dígitos, lo pide antes de enviar
   const cpMatch = String(o.zip || o.cp || o.address || '').match(/\b(\d{5})\b/);
   let destZip = cpMatch ? cpMatch[1] : '';
 
@@ -369,6 +368,7 @@ async function buyLabel(o, btn) {
     await updateDoc(doc(db, 'orders', o.id), {
       status: 'enviado',
       zip: destZip,
+      shipmentId: data.shipmentId || '',
       trackingNumber: data.trackingNumber || '',
       labelUrl: data.labelUrl || '',
       trackingUrl: data.trackingUrl || '',
@@ -395,7 +395,59 @@ async function buyLabel(o, btn) {
     }
 
     await load();
-    if (data.labelUrl) window.open(data.labelUrl, '_blank', 'noopener');
+    if (data.labelUrl) {
+      window.open(data.labelUrl, '_blank', 'noopener');
+    } else if (data.shipmentId) {
+      alert('La guía ya se compró. Toca "Descargar etiqueta PDF" en unos segundos si aún está generando el archivo.');
+    }
+  } catch (err) {
+    fail(err);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalText;
+  }
+}
+
+async function fetchLabel(o, btn) {
+  const originalText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Buscando PDF...';
+  $('msg').textContent = '';
+
+  try {
+    const token = await auth.currentUser.getIdToken();
+    const res = await fetch('/api/skydropx/ship', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ shipmentId: o.shipmentId })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'No se pudo obtener la etiqueta');
+
+    if (!data.labelUrl) {
+      alert('La paquetería aún está procesando el PDF. Espera unos segundos y vuelve a tocar "Descargar etiqueta PDF".');
+      return;
+    }
+
+    await updateDoc(doc(db, 'orders', o.id), {
+      trackingNumber: data.trackingNumber || o.trackingNumber || '',
+      labelUrl: data.labelUrl,
+      trackingUrl: data.trackingUrl || o.trackingUrl || ''
+    });
+
+    await setDoc(doc(db, 'settings', 'estado_' + o.id), {
+      status: 'enviado',
+      trackingNumber: data.trackingNumber || o.trackingNumber || '',
+      trackingUrl: data.trackingUrl || o.trackingUrl || '',
+      carrier: o.carrier || ''
+    }, { merge: true });
+
+    await load();
+    window.open(data.labelUrl, '_blank', 'noopener');
   } catch (err) {
     fail(err);
   } finally {
@@ -424,6 +476,8 @@ document.addEventListener('click', async e => {
       await deleteDoc(doc(db, 'boxes', d.delBox)); await load();
     } else if (d.ship) {
       await buyLabel(orders.find(o => o.id === d.ship), b);
+    } else if (d.fetchLabel) {
+      await fetchLabel(orders.find(o => o.id === d.fetchLabel), b);
     } else if (d.pay) {
       await registerPayment(orders.find(o => o.id === d.pay));
     } else if (d.wa) {
