@@ -401,11 +401,11 @@
       height: 170px;
       border-radius: 13px;
       background: linear-gradient(145deg, #f3f3f5, #fff);
-      display: grid;
-      place-items: center;
       overflow: hidden;
       margin-bottom: 10px;
     }
+    .product-image img { cursor: zoom-in; }
+    .zoom-image { display: block; width: 100%; max-height: 70vh; object-fit: contain; margin-top: 24px; }
     .product-image img {
       width: 100%;
       height: 100%;
@@ -1249,7 +1249,7 @@
                 </svg>
               </span>
             </div>
-            <button type="button" class="quote-link" onclick="openShippingQuote()">Cotizar envío real con Skydropx →</button>
+            <button type="button" class="quote-link" onclick="openShippingQuote()">Calcular costo de envío →</button>
             <div id="selectedShippingBadge"></div>
           </div>
         </div>
@@ -1265,11 +1265,11 @@
       </div>
     </section>
 
-    <section class="section-tight">
+    <section class="section-tight" id="orderStatus" hidden>
       <div class="wrap tracking">
         <div class="tracking-title">
           <h2>Estado de tu pedido</h2>
-          <p>Da seguimiento en tiempo real con tu guía Skydropx.</p>
+          <p id="orderStatusText"></p>
           <button type="button" class="action" onclick="openRealTracking()">Rastrear guía Skydropx</button>
         </div>
         <div class="steps" id="trackingSteps">
@@ -1337,6 +1337,7 @@
           <a href="#catalogo">Catálogo</a>
           <a href="#personaliza">Personaliza</a>
           <a href="mailto:hola@atosvinyl.com">Contacto</a>
+          <a href="#inicio" onclick="event.preventDefault(); openRealTracking()">Rastrear envío</a>
         </div>
         <div class="social">
           <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" aria-label="TikTok">♪</a>
@@ -1478,8 +1479,8 @@
       const modal = document.getElementById('modal');
       const content = document.getElementById('modalContent');
       content.innerHTML = `
-        <h2>📦 Cotizar envío nacional con Skydropx</h2>
-        <p class="muted">Ingresa tu Código Postal destino para consultar tarifas reales a todo México mediante Skydropx.</p>
+        <h2>📦 Calcula tu envío</h2>
+        <p class="muted">Escribe tu dirección para ver el costo y los días de entrega.</p>
         <form onsubmit="calculateSkydropxRate(event)">
           <div class="field">
             <label for="zipInput">Código Postal destino (5 dígitos)</label>
@@ -1488,26 +1489,18 @@
           <div class="field"><label for="stateInput">Estado</label><input id="stateInput" required maxlength="80"></div>
           <div class="field"><label for="cityInput">Municipio o alcaldía</label><input id="cityInput" required maxlength="80"></div>
           <div class="field"><label for="hoodInput">Colonia</label><input id="hoodInput" required maxlength="80"></div>
-          <div class="field">
-            <label for="packSize">Tipo de paquete</label>
-            <select id="packSize">
-              <option value="sobre">Sobre / Menudeo (1 a 20 stickers - 0.3 kg)</option>
-              <option value="caja">Caja chica / Mayoreo (21 a 100 stickers - 1.0 kg)</option>
-            </select>
-          </div>
-          <button type="submit" class="action" style="width:100%">Obtener tarifas en vivo</button>
+          <button type="submit" class="action" style="width:100%">Ver costo de envío</button>
         </form>
         <div id="skydropxResult"></div>
       `;
-      const pieces = Number(document.getElementById('cartCount').textContent);
-      document.getElementById('packSize').value = pieces > 20 ? 'caja' : 'sobre';
       modal.classList.add('open');
     }
 
     async function calculateSkydropxRate(e) {
       e.preventDefault();
       const zip = document.getElementById('zipInput').value.trim();
-      const size = document.getElementById('packSize').value;
+      // El paquete se calcula solo según la cantidad del carrito
+      const size = Number(document.getElementById('cartCount').textContent) > 20 ? 'caja' : 'sobre';
       const resultBox = document.getElementById('skydropxResult');
 
       resultBox.innerHTML = '<div class="notice">Conectando con Skydropx para CP <strong>' + zip + '</strong>...</div>';
@@ -1694,7 +1687,7 @@
       if (q.includes('mayoreo') || q.includes('50%') || q.includes('volumen')) {
         reply = 'El <strong>mayoreo aplica desde 10 piezas</strong> del mismo diseño o paquete. Se inicia producción con un <strong>anticipo del 50%</strong> y el resto se liquida antes del envío.';
       } else if (q.includes('envio') || q.includes('envío') || q.includes('skydropx') || q.includes('cp')) {
-        reply = 'Enviamos a todo México mediante <strong>Skydropx</strong> (DHL y FedEx). Haz clic en <em>Cotizar envío real con Skydropx</em> para consultar tarifas exactas con tu Código Postal.';
+        reply = 'Enviamos a todo México mediante <strong>Skydropx</strong> (DHL y FedEx). Haz clic en <em>Calcular costo de envío</em> para consultar tarifas exactas con tu Código Postal.';
       } else if (q.includes('acabado') || q.includes('material') || q.includes('agua')) {
         reply = 'Nuestros stickers se imprimen en <strong>vinilo de alta adherencia</strong> con laminado protector resistente a salpicaduras y rayos UV.';
       } else if (q.includes('cotiz') || q.includes('personaliz') || q.includes('diseño')) {
