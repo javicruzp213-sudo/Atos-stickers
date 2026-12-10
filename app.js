@@ -41,6 +41,9 @@ $('products').addEventListener('click', e => {
   window.openCart();
 });
 
+// Envío calculado para la dirección y cantidad actuales
+let quote = null;
+
 // Calcula siempre con los precios actuales del catálogo
 function totals() {
   const lines = cart.map(i => {
@@ -53,10 +56,44 @@ function totals() {
   const pieces = lines.reduce((n, l) => n + l.qty, 0);
   const subtotal = lines.reduce((n, l) => n + l.amount, 0);
   const free = subtotal >= settings.freeShippingMin;
-  const pack = pieces > 20 ? 'caja' : 'sobre';
-  const rate = window.selectedShipping && window.selectedShipping.package === pack ? window.selectedShipping : null;
-  const shipping = free ? 0 : rate ? Number(rate.price) : null;
-  return { lines, subtotal, free, rate, shipping, total: subtotal + (shipping || 0), wholesale: lines.some(l => l.wholesale) };
+  const rate = quote && quote.pieces === pieces ? quote : null;
+  const shipping = free ? 0 : rate ? rate.price : null;
+  return { lines, pieces, subtotal, free, rate, shipping, total: subtotal + (shipping || 0), wholesale: lines.some(l => l.wholesale) };
+}
+
+const shippingForm = () => `<form id="shipForm">
+  <p class="muted">Escribe a dónde enviamos para ver tu total.</p>
+  <div class="field"><label>Código postal</label><input name="zip_to" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required></div>
+  <div class="field"><label>Estado</label><input name="state" required maxlength="80"></div>
+  <div class="field"><label>Municipio o alcaldía</label><input name="city" required maxlength="80"></div>
+  <div class="field"><label>Colonia</label><input name="neighborhood" required maxlength="80"></div>
+  <button type="submit" class="action" style="width:100%">Ver total a pagar</button>
+  <div id="shipError"></div>
+</form>`;
+
+async function getShipping(e) {
+  e.preventDefault();
+  const address = Object.fromEntries(new FormData(e.target));
+  const button = e.target.querySelector('[type=submit]');
+  button.disabled = true;
+  button.textContent = 'Calculando...';
+  const { pieces } = totals();
+  try {
+    const res = await fetch('/api/skydropx/quote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...address, pieces })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.rates?.length) throw new Error(data.error || 'Sin cobertura');
+    quote = { ...data.rates[0], ...address, pieces }; // la tarifa más económica
+    window.openCart();
+  } catch (err) {
+    console.error('Envío:', err);
+    button.disabled = false;
+    button.textContent = 'Ver total a pagar';
+    $('shipError').innerHTML = `<div class="notice error">No pudimos calcular tu envío. <a href="${wa(`Hola ATOS, quiero ${pieces} stickers con envío al CP ${address.zip_to}`)}" target="_blank" rel="noopener"><u>Pide tu total por WhatsApp</u></a>.</div>`;
+  }
 }
 
 window.openCart = () => {
@@ -65,19 +102,21 @@ window.openCart = () => {
   modal(`<h2>🛒 Tu carrito</h2>
     ${t.lines.map(l => `<div class="cart-line"><span>${esc(l.name)}<br><small class="muted">${money(l.price)} c/u${l.wholesale ? ' · mayoreo' : ''}</small></span>
       <span><input type="number" min="0" max="1000" value="${l.qty}" data-qty="${esc(l.id)}" aria-label="Cantidad" style="width:70px"> <strong>${money(l.amount)}</strong></span></div>`).join('')}
-    <div class="cart-line"><span>Envío</span><span>${t.free ? 'Gratis' : t.rate ? `${money(t.shipping)} (${esc(t.rate.carrier)})` : 'Por cotizar'}</span></div>
-    <div class="cart-line"><strong>Total</strong><strong>${money(t.total)}</strong></div>
+    <div class="cart-line"><span>Envío</span><span>${t.free ? 'Gratis' : t.rate ? money(t.shipping) : 'Según tu dirección'}</span></div>
+    ${t.shipping === null ? '' : `<div class="cart-line"><strong>Total a pagar</strong><strong>${money(t.total)}</strong></div>`}
     ${t.shipping === null
-      ? '<button type="button" class="action" style="width:100%;margin-top:12px" onclick="openShippingQuote()">Cotizar envío para continuar</button>'
+      ? shippingForm()
       : `<form id="orderForm">
           <div class="field"><label>Nombre completo</label><input name="name" required maxlength="80"></div>
           <div class="field"><label>WhatsApp</label><input name="phone" type="tel" required pattern="[0-9 +]{10,16}" maxlength="16"></div>
-          <div class="field"><label>Dirección completa y C.P.</label><textarea name="address" required maxlength="300"></textarea></div>
+          <div class="field"><label>Calle, número y referencias</label><textarea name="address" required maxlength="150"></textarea></div>
+          ${t.free ? '<div class="field"><label>Colonia, municipio, estado y C.P.</label><input name="area" required maxlength="140"></div>' : ''}
           ${t.wholesale ? `<div class="field"><label>¿Cuánto pagas ahora?</label><select name="plan"><option value="anticipo">Anticipo ${settings.depositPercent}%: ${money(t.total * settings.depositPercent / 100)}</option><option value="total">Total: ${money(t.total)}</option></select></div>` : ''}
           <button type="submit" class="action" style="width:100%">Hacer pedido y ver datos de transferencia</button>
           <div id="orderError"></div>
         </form>`}`);
   $('orderForm')?.addEventListener('submit', placeOrder);
+  $('shipForm')?.addEventListener('submit', getShipping);
 };
 
 $('modalContent').addEventListener('change', e => {
@@ -101,9 +140,9 @@ async function placeOrder(e) {
   const due = Math.round((plan === 'anticipo' ? t.total * settings.depositPercent / 100 : t.total) * 100) / 100;
   try {
     await setDoc(ref, {
-      folio, plan, due, name: f.get('name').trim(), phone: f.get('phone').trim(), address: f.get('address').trim(),
+      folio, plan, due, name: f.get('name').trim(), phone: f.get('phone').trim(), address: [f.get('address').trim(), t.rate ? `${t.rate.neighborhood}, ${t.rate.city}, ${t.rate.state}, CP ${t.rate.zip_to}` : f.get('area')].join(', ').slice(0, 300),
       items: t.lines.map(({ id, name, qty, price }) => ({ id, name, qty, price })),
-      shipping: t.shipping, carrier: t.rate ? `${t.rate.carrier} ${t.rate.service} CP ${t.rate.zip}` : 'Envío gratis',
+      shipping: t.shipping, carrier: t.rate && !t.free ? `${t.rate.carrier} ${t.rate.service} · ${t.rate.package}` : 'Envío gratis',
       total: Math.round(t.total * 100) / 100, paid: 0, status: 'pendiente', createdAt: serverTimestamp()
     });
   } catch (err) {
@@ -160,13 +199,6 @@ async function showOrderStatus() {
   document.querySelectorAll('#trackingSteps .step').forEach((el, i) => el.classList.toggle('done', i < info[0]));
 }
 
-// Al elegir envío, regresa al carrito para terminar la compra
-const selectRate = window.selectSkydropxRate;
-window.selectSkydropxRate = (index, zip) => {
-  selectRate(index, zip);
-  if (cart.length) window.openCart();
-};
-
 badge();
 showOrderStatus();
 try {
@@ -177,3 +209,4 @@ try {
 } catch (err) {
   console.error('Catálogo:', err);
 }
+
