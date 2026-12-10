@@ -69,6 +69,19 @@ async function lookupZipMX(zip) {
   }
 }
 
+// Skydropx admite máximo 45 caracteres en la calle: lo que sobra pasa a la referencia
+function splitStreet(address) {
+  // quita "colonia, municipio, estado, CP 00000" que agrega la tienda al final
+  const street = String(address || '')
+    .replace(/(,[^,]*){3},\s*CP\s*\d{5}\s*$/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (street.length <= 45) return { street1: street, rest: '' };
+  const space = street.lastIndexOf(' ', 45);
+  const cut = space > 20 ? space : 45;
+  return { street1: street.slice(0, cut).trim(), rest: street.slice(cut).trim() };
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Método no permitido' });
@@ -136,7 +149,7 @@ module.exports = async (req, res) => {
     const destState = (order.state || zipInfo?.state || 'Tabasco').slice(0, 60);
     const destCity = (order.city || zipInfo?.city || 'Centro').slice(0, 60);
     const destNeighborhood = (order.neighborhood || zipInfo?.neighborhood || 'Centro').slice(0, 60);
-    const destStreet = (order.street || rawAddress || 'Domicilio conocido').slice(0, 80);
+    const { street1: destStreet, rest: destReference } = splitStreet(order.street || rawAddress || 'Domicilio conocido');
     const destPhone = String(order.phone || '').replace(/\D/g, '').slice(-10) || '9990000000';
 
     const parcel = {
@@ -205,7 +218,7 @@ module.exports = async (req, res) => {
             area_level1: env.ORIGIN_STATE || 'Tabasco',
             area_level2: env.ORIGIN_CITY || 'Huimanguillo',
             area_level3: env.ORIGIN_NEIGHBORHOOD || 'Centro',
-            street1: env.ORIGIN_STREET || 'Calle Principal 1',
+            street1: (env.ORIGIN_STREET || 'Calle Principal 1').slice(0, 45),
             name: env.ORIGIN_NAME || 'ASTOZ Stickers',
             company: 'ASTOZ',
             phone: String(env.ORIGIN_PHONE || '9170000000').replace(/\D/g, '').slice(-10),
@@ -223,7 +236,7 @@ module.exports = async (req, res) => {
             company: 'Particular',
             phone: destPhone,
             email: order.email || 'cliente@astoz.mx',
-            reference: 'Entrega domicilio'
+            reference: destReference.slice(0, 30) || 'Entrega domicilio'
           },
           packages: [
             {
