@@ -1,5 +1,8 @@
 // api/skydropx/ship.js
-const CORREOS_AUTORIZADOS = ["admin@astoz.mx"]; // Cambia por tu correo real
+const CORREOS_AUTORIZADOS = [
+  "cruzpablojavier552@gmail.com",
+  "mxdinocruz@gmail.com"
+];
 
 const REMITENTE = {
   province: process.env.ORIGIN_STATE || "Tabasco",
@@ -11,7 +14,7 @@ const REMITENTE = {
   company: "ASTOZ",
   address2: process.env.ORIGIN_NEIGHBORHOOD || "Centro",
   phone: String(process.env.ORIGIN_PHONE || "9170000000"),
-  email: process.env.ORIGIN_EMAIL || "admin@astoz.mx"
+  email: process.env.ORIGIN_EMAIL || "cruzpablojavier552@gmail.com"
 };
 
 export default async function handler(req, res) {
@@ -36,7 +39,7 @@ export default async function handler(req, res) {
       }
     );
     const authData = await authRes.json();
-    const email = authData?.users?.[0]?.email;
+    const email = (authData?.users?.[0]?.email || "").toLowerCase();
 
     if (!email || !CORREOS_AUTORIZADOS.includes(email)) {
       return res.status(403).json({ error: `Correo no autorizado (${email || "desconocido"})` });
@@ -105,7 +108,6 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: `Sin cobertura de paquetería para el CP ${destZip}` });
       }
 
-      // Intentar respetar la paquetería elegida por el cliente (ej. DHL, FedEx, Estafeta)
       const wanted = String(order.carrier || "").toLowerCase();
       const matching = wanted
         ? rates.filter(r => String(r.provider || "").toLowerCase().includes(wanted))
