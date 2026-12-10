@@ -52,6 +52,7 @@ module.exports = async (req, res) => {
     res.status(200).json({
       step: STEPS[last.status] || 3,
       status_label: LABELS[last.status] || last.status,
+      date: last.date || last.created_at || null,
       last_event: [last.event_description || last.description, last.location].filter(Boolean).join(' · ')
     });
   } catch (err) {
