@@ -4,86 +4,1263 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Panel ATOS</title>
+<title>ASTOZ · Panel de Administración</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
+  :root {
+    --bg: #f3f4f8;
+    --surface: #ffffff;
+    --surface-subtle: #f8f9fb;
+    --ink: #111116;
+    --ink-muted: #5e606e;
+    --border: #e4e5ec;
+    --border-strong: #d0d2dd;
+    --brand: #8700ef;
+    --brand-hover: #7100c9;
+    --brand-glow: rgba(135, 0, 239, 0.45);
+    --brand-soft: rgba(135, 0, 239, 0.09);
+    --brand-ring: rgba(135, 0, 239, 0.24);
+    --dark-bg: #09090d;
+    --dark-card: #121218;
+    --dark-input: #191922;
+    --dark-border: rgba(255, 255, 255, 0.09);
+    --ok: #10b981;
+    --ok-soft: rgba(16, 185, 129, 0.14);
+    --danger: #be123c;
+    --danger-bg: #fff1f2;
+    --danger-border: #fecdd3;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --shadow-sm: 0 1px 2px rgba(17, 17, 22, 0.04);
+    --shadow-md: 0 4px 16px -2px rgba(17, 17, 22, 0.06), 0 1px 3px rgba(17, 17, 22, 0.04);
+  }
+
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, sans-serif; background: #f7f7f9; color: #111114; }
-  header { background: #070707; color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
-  main { max-width: 900px; margin: auto; padding: 16px; }
-  nav { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
-  button { border: 0; border-radius: 999px; padding: 10px 16px; background: #8700ef; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-  button.alt { background: #222; }
-  nav button { background: #ddd; color: #111; }
-  nav button.on { background: #8700ef; color: #fff; }
-  input, textarea, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 10px; font: inherit; }
-  label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 4px; }
-  .card { background: #fff; border: 1px solid #dedee3; border-radius: 16px; padding: 16px; margin-bottom: 12px; overflow-wrap: anywhere; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
-  .thumb { width: 64px; height: 64px; object-fit: contain; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .stats .card { font-size: 13px; padding: 12px; } .stats strong { display: block; font-size: 18px; }
-  .warn { color: #9f1239; font-weight: 700; }
-  #msg { color: #9f1239; }
+
+  body {
+    margin: 0;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Cuando el login está visible, oculta el header del panel y usa pantalla completa */
+  body:has(#login:not([hidden])) {
+    background: var(--dark-bg);
+    color: #f4f4f6;
+  }
+  body:has(#login:not([hidden])) header {
+    display: none;
+  }
+  body:has(#login:not([hidden])) main {
+    max-width: 100%;
+    padding: 0;
+  }
+  body:has(#login:not([hidden])) #msg {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 50;
+    max-width: 420px;
+    margin: 0;
+    background: #2a0d16;
+    border-color: rgba(244, 63, 94, 0.45);
+    color: #fda4af;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Header del panel autenticado */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(9, 9, 13, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    color: #fff;
+    padding: 12px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .header-logo {
+    height: 32px;
+    width: auto;
+    object-fit: contain;
+    border-radius: 6px;
+  }
+
+  header strong {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  header strong span {
+    color: #a1a1aa;
+    font-weight: 500;
+  }
+
+  /* Contenedor principal */
+  main {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 24px 20px 48px;
+  }
+
+  /* Alertas (#msg) */
+  #msg {
+    margin: 0 0 18px;
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    background: var(--danger-bg);
+    border: 1px solid var(--danger-border);
+    color: var(--danger);
+    font-size: 14px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--shadow-sm);
+    animation: slideDown 0.2s ease-out;
+  }
+
+  #msg::before {
+    content: "!";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--danger);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  #msg:empty { display: none; }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* =========================================================
+     LOGIN SPLIT-SCREEN ASTOZ
+     ========================================================= */
+  #login.login-shell {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    background: var(--dark-bg);
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  /* Lado izquierdo: Branding ASTOZ */
+  .login-brand-side {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 36px;
+    text-align: center;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(135, 0, 239, 0.24), transparent 62%),
+      linear-gradient(160deg, #12081f 0%, #09090d 65%);
+    border-right: 1px solid var(--dark-border);
+  }
+
+  .login-brand-side::before {
+    content: "ASTOZ  ASTOZ\A ASTOZ  ASTOZ\A ASTOZ  ASTOZ";
+    white-space: pre;
+    position: absolute;
+    inset: -20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 96px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.022);
+    transform: rotate(-8deg);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .astoz-logo-box {
+    position: relative;
+    z-index: 1;
+    max-width: 340px;
+    width: 100%;
+    margin-bottom: 18px;
+  }
+
+  .astoz-logo-img {
+    width: 100%;
+    height: auto;
+    display: block;
+    mix-blend-mode: lighten;
+    filter: drop-shadow(0 0 22px rgba(168, 85, 247, 0.45));
+  }
+
+  .astoz-logo-fallback {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    color: #fff;
+    text-shadow: 0 0 18px #9333ea, 0 0 36px #7e22ce;
+  }
+
+  .astoz-logo-fallback span {
+    font-size: 56px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    font-style: italic;
+  }
+
+  .login-brand-title {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+    text-shadow: 0 2px 24px rgba(135, 0, 239, 0.4);
+  }
+
+  .login-brand-sub {
+    position: relative;
+    z-index: 1;
+    margin: 6px 0 14px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #c4b5fd;
+  }
+
+  .login-brand-desc {
+    position: relative;
+    z-index: 1;
+    margin: 0 0 32px;
+    max-width: 380px;
+    font-size: 14px;
+    color: #9ca3af;
+  }
+
+  .ssl-pill {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #a1a1aa;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .ssl-pill svg {
+    color: var(--ok);
+    flex-shrink: 0;
+  }
+
+  /* Lado derecho: Formulario de validación */
+  .login-form-side {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 36px 24px;
+    background: var(--dark-bg);
+  }
+
+  .auth-box {
+    width: 100%;
+    max-width: 410px;
+    background: var(--dark-card);
+    border: 1px solid var(--dark-border);
+    border-radius: 22px;
+    padding: 32px 28px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+
+  .auth-header {
+    text-align: center;
+    margin-bottom: 22px;
+  }
+
+  .crown-badge {
+    width: 44px;
+    height: 44px;
+    margin: 0 auto 10px;
+    border-radius: 14px;
+    background: rgba(135, 0, 239, 0.14);
+    border: 1px solid rgba(168, 85, 247, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #e9d5ff;
+    box-shadow: 0 0 20px rgba(135, 0, 239, 0.3);
+  }
+
+  .auth-kicker {
+    font-size: 12px;
+    font-weight: 600;
+    color: #a1a1aa;
+    margin-bottom: 4px;
+  }
+
+  .auth-header h1 {
+    margin: 0 0 4px;
+    font-size: 23px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.02em;
+  }
+
+  .auth-header p {
+    margin: 0;
+    font-size: 13.5px;
+    color: #8e909e;
+  }
+
+  /* Botón Google */
+  .google-btn {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #ffffff;
+    color: #111116;
+    border: 1px solid #e4e4e7;
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-size: 14.5px;
+    font-weight: 700;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  }
+
+  .google-btn:hover {
+    background: #f4f4f5;
+  }
+
+  .google-note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 8px 0 18px;
+    font-size: 12px;
+    color: #8e909e;
+  }
+
+  .auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 16px;
+    color: #71717a;
+    font-size: 12px;
+  }
+
+  .auth-divider::before,
+  .auth-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--dark-border);
+  }
+
+  .auth-box label {
+    color: #d4d4d8;
+    font-size: 12.5px;
+    margin: 12px 0 6px;
+  }
+
+  .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .auth-box input[type="email"],
+  .auth-box input[type="password"],
+  .auth-box input[type="text"] {
+    background: var(--dark-input);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    padding: 11px 40px 11px 13px;
+    border-radius: 11px;
+    font-size: 14px;
+  }
+
+  .auth-box input::placeholder {
+    color: #636574;
+  }
+
+  .auth-box input:focus {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px rgba(135, 0, 239, 0.28);
+  }
+
+  .auth-box input.is-valid {
+    border-color: rgba(16, 185, 129, 0.65);
+  }
+
+  .auth-box input.is-invalid {
+    border-color: rgba(244, 63, 94, 0.65);
+  }
+
+  .input-icon-btn {
+    position: absolute;
+    right: 10px;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 4px !important;
+    color: #8e909e;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .input-icon-btn:hover {
+    color: #ffffff;
+  }
+
+  .field-hint {
+    margin: 5px 0 0;
+    font-size: 12px;
+    min-height: 17px;
+    color: #71717a;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .field-hint.ok { color: #34d399; }
+  .field-hint.err { color: #fb7185; }
+
+  .strength-bars {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-top: 7px;
+  }
+
+  .strength-bars span {
+    height: 3.5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.1);
+    transition: background 0.2s ease;
+  }
+
+  .strength-bars[data-level="1"] span:nth-child(1) { background: #f43f5e; }
+  .strength-bars[data-level="2"] span:nth-child(-n+2) { background: #f59e0b; }
+  .strength-bars[data-level="3"] span:nth-child(-n+3) { background: #10b981; }
+  .strength-bars[data-level="4"] span { background: #10b981; }
+
+  .auth-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 12.5px;
+  }
+
+  .remember-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #a1a1aa;
+    cursor: pointer;
+    margin: 0;
+    font-weight: 500;
+  }
+
+  .remember-wrap input[type="checkbox"] {
+    width: 15px !important;
+    height: 15px !important;
+    border-radius: 4px !important;
+    accent-color: var(--brand);
+    appearance: auto;
+    -webkit-appearance: auto;
+  }
+
+  .remember-wrap input[type="checkbox"]::after {
+    display: none;
+  }
+
+  .link-btn {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    color: #c084fc !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+  }
+
+  .link-btn:hover {
+    color: #e9d5ff !important;
+    text-decoration: underline;
+  }
+
+  .submit-login-btn {
+    width: 100%;
+    margin-top: 16px;
+    padding: 12px 18px;
+    font-size: 14.5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #9333ea 0%, #7e22ce 100%);
+    box-shadow: 0 6px 20px rgba(135, 0, 239, 0.38);
+  }
+
+  .submit-login-btn:hover {
+    background: linear-gradient(135deg, #a855f7 0%, #8700ef 100%);
+  }
+
+  .signup-row {
+    margin-top: 12px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .signup-row button {
+    width: 100%;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #d4d4d8 !important;
+    font-size: 13px;
+    padding: 9px 14px;
+  }
+
+  .signup-row button:hover {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: #ffffff !important;
+  }
+
+  .security-box {
+    margin-top: 18px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(16, 185, 129, 0.06);
+    border: 1px solid rgba(16, 185, 129, 0.18);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11.5px;
+    color: #9ca3af;
+  }
+
+  .security-box svg {
+    color: var(--ok);
+    flex-shrink: 0;
+  }
+
+  .security-box strong {
+    display: block;
+    color: #34d399;
+    font-size: 12px;
+  }
+
+  /* =========================================================
+     NAVEGACIÓN Y TARJETAS DEL PANEL
+     ========================================================= */
+  nav {
+    display: flex;
+    gap: 6px;
+    padding: 6px;
+    background: #e7e8ef;
+    border-radius: 14px;
+    margin-bottom: 22px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  nav::-webkit-scrollbar { display: none; }
+
+  nav button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    color: var(--ink-muted);
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: all 0.18s ease;
+    box-shadow: none;
+  }
+
+  nav button:hover {
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.55);
+  }
+
+  nav button.on {
+    background: var(--surface);
+    color: var(--brand);
+    font-weight: 700;
+    box-shadow: 0 2px 8px rgba(17, 17, 22, 0.08);
+  }
+
+  nav button svg {
+    width: 16px;
+    height: 16px;
+    opacity: 0.75;
+  }
+
+  nav button.on svg { opacity: 1; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-md);
+    overflow-wrap: anywhere;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .card-title {
+    margin: 0 0 14px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .split-layout {
+    display: grid;
+    grid-template-columns: 370px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .split-layout > form.card {
+    position: sticky;
+    top: 76px;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #32343e;
+    margin: 12px 0 6px;
+  }
+
+  .grid-2 label, .grid-3 label { margin-top: 8px; }
+
+  input, textarea, select {
+    width: 100%;
+    padding: 10px 13px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  textarea {
+    min-height: 76px;
+    resize: vertical;
+  }
+
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3.5px var(--brand-ring);
+  }
+
+  input[type="file"] {
+    padding: 8px;
+    background: var(--surface-subtle);
+    border-style: dashed;
+    font-size: 13px;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+
+  input[type="file"]::file-selector-button {
+    border: 0;
+    background: var(--brand-soft);
+    color: var(--brand);
+    font: inherit;
+    font-weight: 700;
+    font-size: 12.5px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    margin-right: 10px;
+    cursor: pointer;
+  }
+
+  .check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    cursor: pointer;
+    user-select: none;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+
+  .check-label input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 40px !important;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: #d0d2dd;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  .check-label input[type="checkbox"]::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    transition: transform 0.2s ease;
+  }
+
+  .check-label input[type="checkbox"]:checked { background: var(--brand); }
+  .check-label input[type="checkbox"]:checked::after { transform: translateX(18px); }
+
+  button {
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 18px;
+    background: var(--brand);
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.16s ease, transform 0.1s ease;
+    box-shadow: 0 2px 6px rgba(135, 0, 239, 0.24);
+  }
+
+  button:hover { background: var(--brand-hover); }
+  button:active { transform: scale(0.98); }
+
+  button.alt {
+    background: var(--surface-subtle);
+    color: var(--ink);
+    border: 1px solid var(--border-strong);
+    box-shadow: none;
+  }
+
+  button.alt:hover { background: #ebedf3; }
+
+  header button.alt {
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 7px 14px;
+    font-size: 13px;
+  }
+
+  header button.alt:hover { background: rgba(255, 255, 255, 0.16); }
+
+  .row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 16px;
+  }
+
+  #productList .card,
+  #orderList .card,
+  #moveList .card,
+  #boxList .card {
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  #productList .card:hover,
+  #orderList .card:hover,
+  #boxList .card:hover {
+    border-color: var(--border-strong);
+  }
+
+  #productList .row,
+  #orderList .row,
+  #moveList .row,
+  #boxList .row {
+    margin-top: 10px;
+  }
+
+  #productList button,
+  #orderList button,
+  #moveList button,
+  #boxList button {
+    padding: 7px 13px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+
+  .thumb {
+    width: 68px;
+    height: 68px;
+    object-fit: contain;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px;
+    flex-shrink: 0;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .stats .card {
+    position: relative;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    padding: 16px 18px;
+    margin-bottom: 0;
+  }
+
+  .stats .card::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--brand);
+  }
+
+  .stats strong {
+    display: block;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--ink);
+    margin-top: 4px;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .warn {
+    display: inline-block;
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid var(--danger-border);
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  #payForm { max-width: 640px; }
+
+  @media (max-width: 900px) {
+    #login.login-shell {
+      grid-template-columns: 1fr;
+    }
+    .login-brand-side {
+      padding: 36px 20px 28px;
+      border-right: 0;
+      border-bottom: 1px solid var(--dark-border);
+    }
+    .astoz-logo-box { max-width: 240px; }
+    .login-brand-title { font-size: 24px; }
+    .login-brand-desc { display: none; }
+    .split-layout { grid-template-columns: 1fr; }
+    .split-layout > form.card { position: static; }
+  }
+
+  @media (max-width: 540px) {
+    main { padding: 16px 14px 36px; }
+    header { padding: 12px 16px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; gap: 0; }
+    .auth-box { padding: 24px 18px; }
+  }
+
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<header><strong>ATOS · Panel</strong><button id="logout" class="alt" hidden>Salir</button></header>
+
+<header>
+  <div class="brand-wrap">
+    <img src="./logo-astoz.png" alt="ASTOZ" class="header-logo" onerror="this.style.display='none'">
+    <strong>ASTOZ <span>· Panel</span></strong>
+  </div>
+  <button id="logout" class="alt" hidden>Salir</button>
+</header>
+
 <main>
   <p id="msg" role="alert"></p>
-  <form id="login" class="card">
-    <label>Correo</label><input name="email" type="email" required>
-    <label>Contraseña</label><input name="password" type="password" required>
-    <div class="row"><button>Entrar</button><button type="button" id="signup" class="alt">Crear mi cuenta</button><button type="button" id="reset" class="alt">Olvidé mi contraseña</button></div>
+
+  <!-- LOGIN SPLIT-SCREEN ASTOZ -->
+  <form id="login" class="login-shell" novalidate>
+    <div class="login-brand-side">
+      <div class="astoz-logo-box">
+        <!-- Guarda tu imagen del logo como logo-astoz.png en la misma carpeta -->
+        <img
+          src="./logo-astoz.png"
+          alt="Logo oficial ASTOZ"
+          class="astoz-logo-img"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+        >
+        <div class="astoz-logo-fallback" aria-hidden="true">
+          <svg width="54" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+          <span>"ASTOZ"</span>
+        </div>
+      </div>
+      <h2 class="login-brand-title">ASTOZ PANEL</h2>
+      <p class="login-brand-sub">Sistema de Gestión y Validación</p>
+      <p class="login-brand-desc">Control total de inventario, pedidos, finanzas y logística de stickers.</p>
+      <div class="ssl-pill">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>Servidor Seguro SSL · Acceso Administrativo Autenticado</span>
+      </div>
+    </div>
+
+    <div class="login-form-side">
+      <div class="auth-box">
+        <div class="auth-header">
+          <div class="crown-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+          </div>
+          <div class="auth-kicker">ASTOZ · Control de Acceso</div>
+          <h1>Validación de Identidad</h1>
+          <p>Ingresa tus credenciales autorizadas</p>
+        </div>
+
+        <button type="button" id="googleLogin" class="google-btn">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          Continuar con Google
+        </button>
+        <div class="google-note">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Inicia sesión seguro con tu cuenta de Google
+        </div>
+
+        <div class="auth-divider">o valida con tu correo administrativo</div>
+
+        <label for="loginEmail">Correo electrónico</label>
+        <div class="input-wrap">
+          <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="admin@astoz.mx" required>
+        </div>
+        <p id="emailHint" class="field-hint"></p>
+
+        <label for="loginPass">Contraseña</label>
+        <div class="input-wrap">
+          <input id="loginPass" name="password" type="password" autocomplete="current-password" minlength="6" placeholder="••••••••••••" required>
+          <button type="button" id="togglePass" class="input-icon-btn" aria-label="Mostrar u ocultar contraseña">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div id="strengthBars" class="strength-bars" data-level="0" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <p id="passHint" class="field-hint"></p>
+
+        <div class="auth-meta-row">
+          <label class="remember-wrap">
+            <input type="checkbox" name="remember" checked>
+            Mantener sesión activa
+          </label>
+          <button type="button" id="reset" class="link-btn">¿Olvidaste tu contraseña?</button>
+        </div>
+
+        <button type="submit" class="submit-login-btn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          Verificar y Entrar al Panel
+        </button>
+
+        <div class="signup-row">
+          <button type="button" id="signup" class="alt">Crear mi cuenta administrativa</button>
+        </div>
+
+        <div class="security-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <div>
+            <strong>Conexión encriptada de extremo a extremo</strong>
+            Autenticación protegida por Firebase / Google OAuth
+          </div>
+        </div>
+      </div>
+    </div>
   </form>
+
+  <!-- PANEL PRINCIPAL -->
   <div id="panel" hidden>
     <nav>
-      <button data-tab="products" class="on">Productos</button>
-      <button data-tab="orders">Pedidos</button>
-      <button data-tab="moves">Movimientos</button>
-      <button data-tab="pay">Pagos y anticipo</button>
-      <button data-tab="boxes">Paquetes</button>
+      <button data-tab="products" class="on">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        Productos
+      </button>
+      <button data-tab="orders">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        Pedidos
+      </button>
+      <button data-tab="moves">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Movimientos
+      </button>
+      <button data-tab="pay">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+        Pagos y anticipo
+      </button>
+      <button data-tab="boxes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        Paquetes
+      </button>
     </nav>
+
     <section id="products">
-      <form id="productForm" class="card">
-        <input type="hidden" name="id">
-        <label>Nombre</label><input name="name" required maxlength="60">
-        <label>Detalles (medida, acabado)</label><textarea name="details" maxlength="200"></textarea>
-        <label>Precio menudeo (MXN)</label><input name="price" type="number" min="1" step="0.01" required>
-        <label>Precio mayoreo por pieza (opcional)</label><input name="wholesalePrice" type="number" min="0" step="0.01">
-        <label>Imagen</label><input name="file" type="file" accept="image/*">
-        <label><input name="available" type="checkbox" checked style="width:auto"> Disponible</label>
-        <div class="row"><button>Guardar sticker</button><button type="reset" class="alt">Limpiar</button></div>
-      </form>
-      <div id="productList"></div>
+      <div class="split-layout">
+        <form id="productForm" class="card">
+          <h2 class="card-title">Sticker</h2>
+          <input type="hidden" name="id">
+          <label>Nombre</label>
+          <input name="name" required maxlength="60" placeholder="Ej. Calavera Holográfica">
+          <label>Detalles (medida, acabado)</label>
+          <textarea name="details" maxlength="200" placeholder="Ej. 8x8 cm · Vinil laminado mate"></textarea>
+          <div class="grid-2">
+            <div>
+              <label>Menudeo (MXN)</label>
+              <input name="price" type="number" min="1" step="0.01" required placeholder="0.00">
+            </div>
+            <div>
+              <label>Mayoreo c/u (opc.)</label>
+              <input name="wholesalePrice" type="number" min="0" step="0.01" placeholder="0.00">
+            </div>
+          </div>
+          <label>Imagen</label>
+          <input name="file" type="file" accept="image/*">
+          <label class="check-label">
+            <input name="available" type="checkbox" checked>
+            Disponible en catálogo
+          </label>
+          <div class="row">
+            <button>Guardar sticker</button>
+            <button type="reset" class="alt">Limpiar</button>
+          </div>
+        </form>
+        <div id="productList"></div>
+      </div>
     </section>
-    <section id="orders" hidden><div id="orderList"></div></section>
-    <section id="moves" hidden><div class="stats" id="stats"></div><div id="moveList"></div></section>
+
+    <section id="orders" hidden>
+      <div id="orderList"></div>
+    </section>
+
+    <section id="moves" hidden>
+      <div class="stats" id="stats"></div>
+      <div id="moveList"></div>
+    </section>
+
     <section id="pay" hidden>
       <form id="payForm" class="card">
-        <label>Beneficiario</label><input name="beneficiary" required>
-        <label>Banco</label><input name="bank" required>
-        <label>CLABE (18 dígitos)</label><input name="clabe" required pattern="[0-9]{18}" inputmode="numeric">
-        <label>Anticipo en mayoreo (%)</label><input name="depositPercent" type="number" min="1" max="100" required>
-        <label>Piezas mínimas para mayoreo</label><input name="wholesaleMin" type="number" min="2" required>
-        <label>Envío gratis desde (MXN)</label><input name="freeShippingMin" type="number" min="0" required>
-        <div class="row"><button>Guardar</button></div>
+        <h2 class="card-title">Datos bancarios y reglas de venta</h2>
+        <div class="grid-2">
+          <div>
+            <label>Beneficiario</label>
+            <input name="beneficiary" required>
+          </div>
+          <div>
+            <label>Banco</label>
+            <input name="bank" required>
+          </div>
+        </div>
+        <label>CLABE (18 dígitos)</label>
+        <input name="clabe" required pattern="[0-9]{18}" inputmode="numeric" maxlength="18" placeholder="000000000000000000">
+        <div class="grid-3">
+          <div>
+            <label>Anticipo mayoreo (%)</label>
+            <input name="depositPercent" type="number" min="1" max="100" required>
+          </div>
+          <div>
+            <label>Mín. piezas mayoreo</label>
+            <input name="wholesaleMin" type="number" min="2" required>
+          </div>
+          <div>
+            <label>Envío gratis desde ($)</label>
+            <input name="freeShippingMin" type="number" min="0" required>
+          </div>
+        </div>
+        <div class="row">
+          <button>Guardar configuración</button>
+        </div>
       </form>
     </section>
+
     <section id="boxes" hidden>
-      <form id="boxForm" class="card">
-        <label>Nombre</label><input name="name" required maxlength="40" placeholder="Ej. Sobre chico">
-        <label>Hasta cuántos stickers</label><input name="maxPieces" type="number" min="1" required>
-        <label>Largo (cm)</label><input name="length" type="number" min="1" step="1" required>
-        <label>Ancho (cm)</label><input name="width" type="number" min="1" step="1" required>
-        <label>Alto (cm)</label><input name="height" type="number" min="1" step="1" required>
-        <label>Peso ya empacado (kg)</label><input name="weight" type="number" min="0.01" step="0.01" required>
-        <div class="row"><button>Guardar paquete</button></div>
-      </form>
-      <div id="boxList"></div>
+      <div class="split-layout">
+        <form id="boxForm" class="card">
+          <h2 class="card-title">Nuevo paquete / sobre</h2>
+          <label>Nombre</label>
+          <input name="name" required maxlength="40" placeholder="Ej. Sobre chico">
+          <div class="grid-2">
+            <div>
+              <label>Hasta cuántos stickers</label>
+              <input name="maxPieces" type="number" min="1" required>
+            </div>
+            <div>
+              <label>Peso empacado (kg)</label>
+              <input name="weight" type="number" min="0.01" step="0.01" required>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label>Largo (cm)</label>
+              <input name="length" type="number" min="1" step="1" required>
+            </div>
+            <div>
+              <label>Ancho (cm)</label>
+              <input name="width" type="number" min="1" step="1" required>
+            </div>
+            <div>
+              <label>Alto (cm)</label>
+              <input name="height" type="number" min="1" step="1" required>
+            </div>
+          </div>
+          <div class="row">
+            <button>Guardar paquete</button>
+          </div>
+        </form>
+        <div id="boxList"></div>
+      </div>
     </section>
   </div>
 </main>
+
+<!-- Validación visual en tiempo real y ver/ocultar contraseña (no interfiere con admin.js) -->
+<script>
+  const emailInput = document.getElementById('loginEmail');
+  const emailHint = document.getElementById('emailHint');
+  const passInput = document.getElementById('loginPass');
+  const passHint = document.getElementById('passHint');
+  const strengthBars = document.getElementById('strengthBars');
+  const togglePass = document.getElementById('togglePass');
+
+  togglePass?.addEventListener('click', () => {
+    passInput.type = passInput.type === 'password' ? 'text' : 'password';
+  });
+
+  emailInput?.addEventListener('input', () => {
+    const val = emailInput.value.trim();
+    if (!val) {
+      emailInput.classList.remove('is-valid', 'is-invalid');
+      emailHint.textContent = '';
+      emailHint.className = 'field-hint';
+      return;
+    }
+    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+    emailInput.classList.toggle('is-valid', valid);
+    emailInput.classList.toggle('is-invalid', !valid);
+    emailHint.textContent = valid ? '✓ Formato de correo válido' : 'Ingresa un correo electrónico válido';
+    emailHint.className = 'field-hint ' + (valid ? 'ok' : 'err');
+  });
+
+  passInput?.addEventListener('input', () => {
+    const val = passInput.value;
+    if (!val) {
+      passInput.classList.remove('is-valid', 'is-invalid');
+      strengthBars.dataset.level = '0';
+      passHint.textContent = '';
+      passHint.className = 'field-hint';
+      return;
+    }
+    let score = 0;
+    if (val.length >= 6) score++;
+    if (val.length >= 10) score++;
+    if (/[A-Z]/.test(val) && /[0-9]/.test(val)) score++;
+    if (/[^A-Za-z0-9]/.test(val)) score++;
+
+    strengthBars.dataset.level = String(Math.max(1, score));
+    const ok = val.length >= 6;
+    passInput.classList.toggle('is-valid', ok);
+    passInput.classList.toggle('is-invalid', !ok);
+    passHint.textContent = ok
+      ? '✓ Cumple longitud mínima de seguridad'
+      : 'Mínimo 6 caracteres requeridos';
+    passHint.className = 'field-hint ' + (ok ? 'ok' : 'err');
+  });
+</script>
+
 <script type="module" src="./admin.js"></script>
 </body>
 </html>
