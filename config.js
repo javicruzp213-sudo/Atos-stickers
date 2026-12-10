@@ -15,7 +15,12 @@ export const defaults = {
   clabe: '646197405601552515',
   depositPercent: 50,
   wholesaleMin: 10,
-  freeShippingMin: 799
+  freeShippingMin: 799,
+  // Paquetes iniciales: cámbialos en el panel con tus medidas reales
+  packages: [
+    { name: 'Sobre', maxPieces: 20, length: 23, width: 16, height: 2, weight: 0.3 },
+    { name: 'Caja chica', maxPieces: 100, length: 25, width: 20, height: 10, weight: 1 }
+  ]
 };
 
 export const WHATSAPP = '529841343905';
