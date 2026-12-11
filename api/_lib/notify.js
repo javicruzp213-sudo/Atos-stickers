@@ -31,7 +31,7 @@ module.exports = async function notify(orderId, forced) {
   });
   if (!claim) return false;
   try {
-    await sendMail(claim.o.email, ...draft(claim.o, claim.stage));
+    await sendMail(claim.o.email, ...draft(claim.o, claim.stage), claim.stage);
     return true;
   } catch (err) {
     await ref.update({ [`notified.${claim.stage}`]: FieldValue.delete() });
