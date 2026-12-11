@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#0b0d12">
 <link rel="icon" type="image/png" href="./logo-astoz.png">
 <title>ASTOZ · Panel</title>
+<link rel="manifest" href="./admin.webmanifest">
+<link rel="apple-touch-icon" href="./logo-astoz.png">
 <style>
   :root { --bg:#0b0d12; --card:#151922; --field:#1d222e; --line:#2a3140; --ink:#f5f7fa; --muted:#98a2b5;
     --blue:#2f6bff; --green:#34d399; --amber:#fbbf24; --red:#fb7185; }
@@ -242,13 +244,14 @@
 
 <dialog id="mailDialog">
   <form id="mailForm">
-    <h2>Correo al cliente</h2>
-    <label>Para</label><input name="to" type="email" required maxlength="120">
+    <h2>Mensaje al cliente</h2>
+    <label>Correo</label><input name="to" type="email" required maxlength="120">
     <label>Asunto</label><input name="subject" required maxlength="150">
     <label>Mensaje</label><textarea name="message" required maxlength="3000"></textarea>
     <p class="warn" id="mailError"></p>
     <div class="actions">
       <button type="submit">Enviar correo</button>
+      <button type="button" class="alt" id="pushSend">🔔 Enviar como notificación</button>
       <button type="button" class="alt" id="mailCancel">Cancelar</button>
     </div>
   </form>

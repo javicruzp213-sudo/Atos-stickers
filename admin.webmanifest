@@ -1,0 +1,1 @@
+{ "name": "ASTOZ Panel", "short_name": "ASTOZ Panel", "id": "/admin.html", "start_url": "/admin.html", "display": "standalone", "background_color": "#0b0d12", "theme_color": "#0b0d12", "icons": [{ "src": "/logo-astoz.png", "sizes": "any", "type": "image/png" }] }

@@ -1,0 +1,1 @@
+{ "name": "ASTOZ", "short_name": "ASTOZ", "id": "/", "start_url": "/", "display": "standalone", "background_color": "#0b0d12", "theme_color": "#0b0d12", "icons": [{ "src": "/logo-astoz.png", "sizes": "any", "type": "image/png" }] }

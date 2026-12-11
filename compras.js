@@ -1,6 +1,7 @@
 // Pago por transferencia, Mis compras, estado de envío y calificación
 import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { WHATSAPP, money, esc } from './config.js';
+import { tellAdmin, pushButton, syncPush } from './push-client.js';
 
 const KEY = 'atos_orders';
 const $ = id => document.getElementById(id);
@@ -31,6 +32,7 @@ export function startPayment(order) {
   store();
   render();
   stepTransfer(order.id);
+  syncPush({ orderIds: orders.map(o => o.id) });
   refresh();
 }
 
@@ -94,6 +96,7 @@ async function sendReceipt(form) {
   button.textContent = 'Enviando...';
   try {
     await setDoc(doc(db, 'receipts', id), { image: await compress($('receiptFile').files[0]), createdAt: serverTimestamp() });
+    tellAdmin('receipt', id);
     find(id).receipt = true;
     store();
     render();
@@ -251,4 +254,5 @@ export function initCompras(database, settingsGetter) {
   setInterval(() => { if (!document.hidden) refresh(); }, 60000);
   render();
   refresh();
+  pushButton($('listaCompras'), '🔔 Avisarme del estado de mi pedido', () => ({ orderIds: orders.map(o => o.id) }));
 }

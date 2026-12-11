@@ -2,6 +2,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, defaults, WHATSAPP, money, esc } from './config.js';
 import { initCompras, startPayment } from './compras.js';
+import { tellAdmin } from './push-client.js';
 
 const db = getFirestore(initializeApp(firebaseConfig));
 const $ = id => document.getElementById(id);
@@ -155,6 +156,7 @@ async function placeOrder(e) {
     $('orderError').innerHTML = `<div class="notice error">No pudimos registrar tu pedido. <a href="${wa('Hola ASTOZ, no pude registrar mi pedido')}" target="_blank" rel="noopener"><u>Escríbenos por WhatsApp</u></a>.</div>`;
     return;
   }
+  tellAdmin('new-order', ref.id);
   cart = [];
   save();
   startPayment({ id: ref.id, due, total: Math.round(t.total * 100) / 100, items: t.lines.map(({ name, qty }) => ({ name, qty })) });

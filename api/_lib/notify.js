@@ -1,6 +1,7 @@
 // Envía el correo que corresponde al estado del pedido, una sola vez por etapa
 const { db, FieldValue } = require('./admin');
 const sendMail = require('./mail');
+const push = require('./push');
 
 function draft(o, stage) {
   const guide = o.trackingNumber ? `\nPaquetería: ${o.carrier || ''}\nGuía: ${o.trackingNumber}${o.trackingUrl ? `\nRastreo: ${o.trackingUrl}` : ''}` : '';
@@ -19,22 +20,39 @@ function stageOf(o) {
   return o.status === 'entregado' ? 'entregado' : null;
 }
 
-module.exports = async function notify(orderId, forced) {
-  const ref = db().collection('orders').doc(orderId);
-  // Se aparta la etapa antes de enviar para que no salgan correos repetidos
-  const claim = await db().runTransaction(async tx => {
+// Aparta la etapa antes de enviar para que no salgan avisos repetidos
+function claim(ref, forced, prefix, usable) {
+  return db().runTransaction(async tx => {
     const o = (await tx.get(ref)).data();
     const stage = o && (forced && o.status === 'enviado' ? forced : stageOf(o));
-    if (!stage || !o.email || o.notified?.[stage]) return null;
-    tx.update(ref, { [`notified.${stage}`]: FieldValue.serverTimestamp() });
+    if (!stage || !usable(o) || o.notified?.[prefix + stage]) return null;
+    tx.update(ref, { [`notified.${prefix}${stage}`]: FieldValue.serverTimestamp() });
     return { o, stage };
   });
-  if (!claim) return false;
+}
+
+async function pushStage(orderId, ref, forced) {
+  const c = await claim(ref, forced, 'push_', () => true);
+  if (!c) return;
+  const [subject, text] = draft(c.o, c.stage);
+  await push.toCustomer(orderId, subject.split(' · ')[0], text.split('\n\n')[1].split('\n')[0]);
+  if (c.stage === 'reparto' || c.stage === 'entregado') {
+    await push.toAdmins(c.stage === 'reparto' ? '🚚 En reparto' : '✅ Entregado', `${c.o.name} · ${c.o.folio}`);
+  }
+}
+
+module.exports = async function notify(orderId, forced) {
+  const ref = db().collection('orders').doc(orderId);
+  // una falla de la notificación push no debe detener el correo
+  await pushStage(orderId, ref, forced).catch(err => console.warn('Push:', err.message));
+
+  const c = await claim(ref, forced, '', o => !!o.email);
+  if (!c) return false;
   try {
-    await sendMail(claim.o.email, ...draft(claim.o, claim.stage), claim.stage);
+    await sendMail(c.o.email, ...draft(c.o, c.stage), c.stage);
     return true;
   } catch (err) {
-    await ref.update({ [`notified.${claim.stage}`]: FieldValue.delete() });
+    await ref.update({ [`notified.${c.stage}`]: FieldValue.delete() });
     throw err;
   }
 };

@@ -29,6 +29,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, defaults, money, esc } from './config.js';
 import { reference } from './compras.js';
+import { pushButton } from './push-client.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -621,12 +622,31 @@ function mailDraft(o) {
 function openMail(o) {
   const f = $('mailForm').elements;
   const draft = mailDraft(o);
+  mailOrder = o.id;
   f.to.value = o.email || '';
   f.subject.value = draft.subject;
   f.message.value = draft.message;
   $('mailError').textContent = '';
   $('mailDialog').showModal();
 }
+
+// Mismo texto, pero como notificación al celular del cliente
+let mailOrder = null;
+$('pushSend').onclick = async () => {
+  const f = $('mailForm').elements;
+  $('mailError').textContent = '';
+  try {
+    const res = await fetch('/api/push', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` },
+      body: JSON.stringify({ orderId: mailOrder, title: f.subject.value.split(' · ')[0], body: f.message.value.replace(/^Hola[^\n]*\n+/, '').slice(0, 300) })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'No se pudo enviar');
+    $('mailError').textContent = data.sent ? 'Notificación enviada ✓' : 'Este cliente no ha activado las notificaciones.';
+  } catch (err) { $('mailError').textContent = err.message; }
+};
+pushButton($('orderList'), '🔔 Activar avisos en este celular', async () => ({ token: await auth.currentUser.getIdToken() }));
 
 $('mailCancel').onclick = () => $('mailDialog').close();
 $('mailForm').onsubmit = async e => {
