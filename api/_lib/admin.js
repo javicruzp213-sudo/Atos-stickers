@@ -1,7 +1,7 @@
 // Acceso del servidor a Firebase (clave de servicio guardada solo en Vercel)
 const { initializeApp, getApps, cert } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
-const { getAuth } = require('firebase-admin/auth');
+// No se usa firebase-admin/auth: hace fallar las funciones en Vercel (ERR_REQUIRE_ESM)
 
 const CORREOS_AUTORIZADOS = ['cruzpablojavier552@gmail.com', 'mxdinocruz@gmail.com'];
 
@@ -12,12 +12,15 @@ function app() {
 }
 
 async function isAdmin(req) {
-  const token = (req.headers.authorization || '').replace('Bearer ', '').trim();
-  if (!token) return false;
-  try {
-    const user = await getAuth(app()).verifyIdToken(token);
-    return !!user.email_verified && CORREOS_AUTORIZADOS.includes(String(user.email).toLowerCase());
-  } catch { return false; }
+  const idToken = (req.headers.authorization || '').replace('Bearer ', '').trim();
+  if (!idToken) return false;
+  const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${process.env.FIREBASE_WEB_API_KEY}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idToken })
+  });
+  const user = (await res.json())?.users?.[0];
+  return !!user?.emailVerified && CORREOS_AUTORIZADOS.includes(String(user.email).toLowerCase());
 }
 
 module.exports = { db: () => getFirestore(app()), FieldValue, isAdmin };
