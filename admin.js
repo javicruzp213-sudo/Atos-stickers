@@ -216,7 +216,7 @@ function orderCard(o, isOpen) {
   if (rest > 0.01 && !['pendiente', 'cancelado'].includes(o.status)) main.push(btn('pay', `Anotar resto (${money(rest)})`, 'alt'));
   else if (o.status !== 'pendiente') extra.push(btn('pay', 'Anotar pago o reembolso', 'alt'));
   if (['entregado', 'cancelado'].includes(o.status)) extra.push(btn('remove', 'Eliminar pedido', 'danger'));
-  else extra.push(btn('cancel', 'Cancelar pedido', 'danger'));
+  else extra.push(btn('cancel', 'Cancelar pedido', 'danger'), btn('remove', 'Eliminar pedido', 'danger'));
 
   const stars = ratings[o.id];
   return `<article class="card" data-order="${o.id}">
@@ -490,6 +490,8 @@ $('payDialogForm').onsubmit = async e => {
 
 async function removeOrders(list) {
   for (const o of list) {
+    // que el cliente no lo siga viendo como pendiente
+    if (o.status !== 'entregado') await setDoc(doc(db, 'settings', 'estado_' + o.id), { status: 'cancelado' }, { merge: true });
     await deleteDoc(doc(db, 'receipts', o.id));
     await deleteDoc(doc(db, 'orders', o.id));
   }
@@ -770,6 +772,18 @@ document.addEventListener('click', async e => {
     } else if (d.remove) {
       const o = orders.find(x => x.id === d.remove);
       if (confirm(`¿Eliminar el pedido de ${o.name}? No se puede deshacer. El dinero anotado se conserva.`)) await removeOrders([o]);
+    } else if (d.clean) {
+      const money_ = d.clean === 'dinero';
+      const list = money_ ? moves : orders.filter(o => d.clean === 'todos' || o.status === d.clean);
+      if (!list.length) return alert('No hay nada que borrar.');
+      const what = money_ ? `${list.length} movimientos de dinero` : `${list.length} pedidos`;
+      const sure = ['todos', 'dinero'].includes(d.clean)
+        ? (prompt(`Vas a borrar ${what}. Escribe BORRAR para confirmar.`) || '').trim().toUpperCase() === 'BORRAR'
+        : confirm(`¿Borrar ${what}?`);
+      if (!sure) return;
+      if (money_) { for (const m of list) await deleteDoc(doc(db, 'movements', m.id)); await load(); }
+      else await removeOrders(list);
+      alert('Listo');
     } else if (d.delMove && confirm('¿Borrar este movimiento? Cambiará el balance.')) {
       await deleteDoc(doc(db, 'movements', d.delMove)); await load();
     } else if (d.mail) {

@@ -215,6 +215,16 @@
     <section id="settings" hidden>
       <h2>Ajustes</h2>
       <details class="box">
+        <summary>🧹 Borrar pedidos y pruebas</summary>
+        <p class="muted">No se puede deshacer.</p>
+        <div class="actions">
+          <button type="button" class="alt" data-clean="cancelado">Borrar cancelados</button>
+          <button type="button" class="alt" data-clean="entregado">Borrar entregados</button>
+          <button type="button" class="danger" data-clean="todos">Borrar TODOS los pedidos</button>
+          <button type="button" class="danger" data-clean="dinero">Borrar historial de dinero</button>
+        </div>
+      </details>
+      <details class="box">
         <summary>Datos para cobrar</summary>
         <form id="payForm">
           <label>Beneficiario</label><input name="beneficiary" required>

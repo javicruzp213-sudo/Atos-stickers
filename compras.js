@@ -10,7 +10,7 @@ const day = t => new Date(t).toLocaleDateString('es-MX', { day: 'numeric', month
 // El concepto de la transferencia sale del id del pedido (el panel calcula el mismo)
 export const reference = id => 'REF' + id.slice(-6).toUpperCase();
 
-let db, getSettings, chosen = null, open = null;
+let db, getSettings, chosen = null, open = null, tab = 'curso';
 const live = {}; // estado actual de cada pedido
 
 function read() {
@@ -143,6 +143,7 @@ function rating(o) {
   </form>`;
 }
 
+const finished = o => delivered(o) || live[o.id]?.status === 'cancelado';
 const canCancel = o => !delivered(o) && !live[o.id]?.trackingNumber && !['enviado', 'cancelado'].includes(live[o.id]?.status);
 
 async function cancelOrder(id, button) {
@@ -170,11 +171,11 @@ function card(o) {
   const [text, tone] = label(o);
   const folio = folioOf(o);
   const end = s.deliveredAt || s.eventDate;
-  return `<article class="order">
-    <div class="order-top">
+  return `<details class="order" data-order="${o.id}">
+    <summary><div class="order-top">
       <div><strong>${folio ? 'Folio ' + esc(folio) : 'Folio pendiente'}</strong><small>${o.createdAt ? day(o.createdAt) : ''}</small></div>
       <span class="order-state ${tone}">${esc(text)}</span>
-    </div>
+    </div></summary>
     <p>${(o.items || []).map(i => `${Number(i.qty)} × ${esc(i.name)}`).join(', ')}</p>
     ${o.total ? `<p><strong>${money(o.total)}</strong></p>` : ''}
     ${s.trackingNumber ? `<p class="muted">Guía ${esc(s.carrier)}: ${esc(s.trackingNumber)}</p>
@@ -185,7 +186,8 @@ function card(o) {
       ? `<p class="muted">Pediste cancelar. Te confirmaremos pronto. <a target="_blank" rel="noopener" href="${wa(`Hola ASTOZ, quiero cancelar mi pedido ${folio || reference(o.id)}`)}"><u>Escribir por WhatsApp</u></a></p>`
       : `<button type="button" class="quote-link" data-cancel="${o.id}">Cancelar pedido</button>`) : ''}
     ${rating(o)}
-  </article>`;
+    ${finished(o) ? `<button type="button" class="quote-link" data-hide="${o.id}">Quitar de mi lista</button>` : ''}
+  </details>`;
 }
 
 // El estado de envío aparece solo cuando ya hay una guía registrada
@@ -203,9 +205,14 @@ function renderShipment() {
 function render() {
   const list = $('listaCompras');
   // no borrar una calificación que el cliente está escribiendo
-  if (!list.contains(document.activeElement)) {
-    list.innerHTML = orders.length ? orders.map(card).join('')
-      : '<div class="empty-catalog"><strong>Aún no tienes compras.</strong>Aquí aparecerán tus pedidos y su envío.</div>';
+  if (!list.contains(document.activeElement) || document.activeElement.tagName === 'SUMMARY') {
+    const opened = new Set([...list.querySelectorAll('details[open]')].map(d => d.dataset.order));
+    const done = orders.filter(finished).length;
+    $('comprasTabs').innerHTML = `<button type="button" data-tab="curso" class="${tab === 'curso' ? 'on' : ''}">En curso (${orders.length - done})</button>
+      <button type="button" data-tab="fin" class="${tab === 'fin' ? 'on' : ''}">Terminadas (${done})</button>`;
+    list.innerHTML = orders.filter(o => finished(o) === (tab === 'fin')).map(card).join('')
+      || `<div class="empty-catalog"><strong>${tab === 'fin' ? 'Sin compras terminadas.' : 'No tienes compras en curso.'}</strong></div>`;
+    list.querySelectorAll('details').forEach(d => { d.open = opened.has(d.dataset.order); });
   }
   renderShipment();
 }
@@ -242,7 +249,7 @@ export function initCompras(database, settingsGetter) {
   getSettings = settingsGetter;
 
   document.addEventListener('click', async e => {
-    const t = e.target.closest('[data-copy],[data-receipt],[data-transfer],[data-go-orders],[data-show],[data-cancel]');
+    const t = e.target.closest('[data-copy],[data-receipt],[data-transfer],[data-go-orders],[data-show],[data-cancel],[data-tab],[data-hide]');
     if (!t) return;
     const d = t.dataset;
     if (d.copy !== undefined) {
@@ -250,8 +257,10 @@ export function initCompras(database, settingsGetter) {
     } else if (d.cancel) cancelOrder(d.cancel, t);
     else if (d.receipt) stepReceipt(d.receipt);
     else if (d.transfer) stepTransfer(d.transfer);
-    else if (d.show) { chosen = d.show; renderShipment(); $('estadoEnvio').scrollIntoView(); }
-    else { open = null; window.closeModal(); $('compras').scrollIntoView(); }
+    else if (d.show) { chosen = d.show; renderShipment(); location.hash = 'rastreo'; }
+    else if (d.tab) { tab = d.tab; document.activeElement?.blur(); render(); }
+    else if (d.hide) { orders = orders.filter(o => o.id !== d.hide); store(); document.activeElement?.blur(); render(); }
+    else { open = null; window.closeModal(); location.hash = 'compras'; }
   });
 
   document.addEventListener('submit', async e => {

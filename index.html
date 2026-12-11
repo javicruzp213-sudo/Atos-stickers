@@ -1160,6 +1160,23 @@
     .pay-data small { display: block; color: var(--muted); font-size: 11px; }
     .pay-data strong { font-size: 16px; overflow-wrap: anywhere; }
     .pay-main { width: 100%; margin-top: 14px; }
+
+    /* Una sección a la vez */
+    html { scroll-behavior: auto; }
+    [data-view]:not(.view-on) { display: none !important; }
+    main { min-height: 70vh; }
+    .quickbar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 12px; padding-bottom: 4px; }
+    .quickbar a { padding: 13px 8px; border-radius: 12px; text-align: center; font-weight: 700; text-decoration: none; color: #fff; background: #7c3aed; border: 2px solid transparent; }
+    .quickbar a + a { background: #1d4ed8; }
+    .quickbar a.active { border-color: #fff; }
+    .track-box { max-width: 520px; }
+    .orders-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .orders-tabs button { padding: 12px; border-radius: 12px; border: 1px solid #7c3aed; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+    .orders-tabs button.on { background: #7c3aed; color: #fff; }
+    details.order > summary { list-style: none; cursor: pointer; }
+    details.order > summary::-webkit-details-marker { display: none; }
+    details.order > summary::after { content: "Ver detalles ▾"; display: block; margin-top: 8px; font-size: 13px; opacity: .7; }
+    details.order[open] > summary::after { content: "Ocultar ▴"; }
   </style>
 </head>
 <body>
@@ -1175,6 +1192,7 @@
         <a href="#catalogo" onclick="closeMenu()">Catálogo</a>
         <a href="#personaliza" onclick="closeMenu()">Personaliza</a>
         <a href="#compras" onclick="closeMenu()">Mis compras</a>
+        <a href="#rastreo" onclick="closeMenu()">Rastrear envío</a>
         <a href="#contacto" onclick="closeMenu()">Contacto</a>
       </nav>
       <div class="nav-actions">
@@ -1193,8 +1211,13 @@
     </div>
   </header>
 
+  <div class="wrap quickbar">
+    <a href="#personaliza">✨ Personalizados</a>
+    <a href="#rastreo">🚚 Rastrear envío</a>
+  </div>
+
   <main>
-    <div class="hero" id="inicio">
+    <div class="hero" id="inicio" data-view="inicio">
       <div class="wrap hero-grid">
         <div>
           <div class="eyebrow">STICKERS DE VINILO</div>
@@ -1218,7 +1241,7 @@
       </div>
     </div>
 
-    <div class="features">
+    <div class="features" data-view="inicio">
       <div class="wrap feature-row">
         <div class="feature">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l7 4v6c0 5-3.5 9.5-7 10-3.5-.5-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/></svg>
@@ -1239,7 +1262,7 @@
       </div>
     </div>
 
-    <section id="catalogo">
+    <section id="catalogo" data-view="catalogo">
       <div class="wrap">
         <div class="section-head">
           <h2>Nuestros Productos</h2>
@@ -1256,7 +1279,7 @@
       </div>
     </section>
 
-    <section class="section-tight">
+    <section class="section-tight" data-view="inicio">
       <div class="wrap shipping">
         <div class="ship-item">
           <div class="ship-icon">
@@ -1300,7 +1323,19 @@
       </div>
     </section>
 
-    <section class="section-tight" id="estadoEnvio" hidden>
+    <section class="section-tight" id="rastreo" data-view="rastreo">
+      <div class="wrap track-box">
+        <div class="section-head"><h2>Rastrear envío</h2></div>
+        <form onsubmit="fetchRealTracking(event)">
+          <div class="field"><label for="trackNumber">Número de guía</label><input type="text" id="trackNumber" required></div>
+          <div class="field"><label for="trackCarrier">Paquetería</label><select id="trackCarrier"><option>DHL</option><option>FedEx</option><option>Estafeta</option></select></div>
+          <button type="submit" class="action" style="width:100%">Consultar</button>
+        </form>
+        <div id="trackingResult"></div>
+      </div>
+    </section>
+
+    <section class="section-tight" id="estadoEnvio" data-view="rastreo" hidden>
       <div class="wrap tracking">
         <div class="tracking-title">
           <h2>Estado de tu envío</h2>
@@ -1317,14 +1352,15 @@
       </div>
     </section>
 
-    <section class="section-tight" id="compras">
+    <section class="section-tight" id="compras" data-view="compras">
       <div class="wrap">
         <div class="section-head"><h2>Mis compras</h2></div>
+        <div class="orders-tabs" id="comprasTabs"></div>
         <div class="orders" id="listaCompras"></div>
       </div>
     </section>
 
-    <section id="personaliza" class="section-tight">
+    <section id="personaliza" class="section-tight" data-view="personaliza">
       <div class="wrap buy-grid">
         <div class="buy-options">
           <h2>♛ Opciones de Compra</h2>
@@ -1380,7 +1416,7 @@
           <a href="#personaliza">Personaliza</a>
           <a href="#compras">Mis compras</a>
           <a href="mailto:hola@atosvinyl.com">Contacto</a>
-          <a href="#inicio" onclick="event.preventDefault(); openRealTracking()">Rastrear envío</a>
+          <a href="#rastreo">Rastrear envío</a>
         </div>
         <div class="social">
           <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" aria-label="TikTok">♪</a>
@@ -1452,7 +1488,7 @@
     function openSearch() {
       const input = document.getElementById('searchInput');
       input.hidden = false;
-      document.getElementById('catalogo').scrollIntoView();
+      location.hash = 'catalogo';
       input.focus({ preventScroll: true });
     }
 
@@ -1489,40 +1525,12 @@
       if (isWholesale && typeof window.openWholesale === 'function') {
         window.openWholesale();
       } else if (!isWholesale) {
-        document.querySelector('#catalogo').scrollIntoView({ behavior: 'smooth' });
+        location.hash = 'catalogo';
       }
     }
 
     // Rastreo REAL de guía Skydropx
-    function openRealTracking() {
-      if (typeof window.openTracking === 'function') {
-        window.openTracking();
-        return;
-      }
-      const modal = document.getElementById('modal');
-      const content = document.getElementById('modalContent');
-      content.innerHTML = `
-        <h2>🚚 Rastrear guía Skydropx</h2>
-        <p class="muted">Ingresa tu número de guía para consultar el estatus real en paquetería.</p>
-        <form onsubmit="fetchRealTracking(event)">
-          <div class="field">
-            <label for="trackNumber">Número de guía</label>
-            <input type="text" id="trackNumber" placeholder="Ej. 794698123456" required>
-          </div>
-          <div class="field">
-            <label for="trackCarrier">Paquetería</label>
-            <select id="trackCarrier">
-              <option value="DHL">DHL</option>
-              <option value="FedEx">FedEx</option>
-              <option value="Estafeta">Estafeta</option>
-            </select>
-          </div>
-          <button type="submit" class="action" style="width:100%">Consultar estatus en vivo</button>
-        </form>
-        <div id="trackingResult"></div>
-      `;
-      modal.classList.add('open');
-    }
+    function openRealTracking() { location.hash = 'rastreo'; }
 
     async function fetchRealTracking(e) {
       e.preventDefault();
@@ -1643,6 +1651,7 @@
       }
     });
   </script>
+  <script src="./views.js"></script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
