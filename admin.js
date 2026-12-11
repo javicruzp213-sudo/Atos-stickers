@@ -260,6 +260,21 @@ function renderOrders() {
   for (const [id, img] of images) document.querySelector(`#orderList [data-order="${id}"]`)?.appendChild(img);
 }
 
+// ---------- Avisos automáticos por correo ----------
+async function autoMail(orderId) {
+  try {
+    const res = await fetch('/api/email/status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` },
+      body: JSON.stringify({ orderId })
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.status);
+  } catch (err) {
+    console.warn('Aviso por correo:', err);
+    $('msg').textContent = 'El cambio se guardó, pero no se pudo enviar el correo automático.';
+  }
+}
+
 // ---------- Automatización: revisa las guías y marca los pedidos entregados ----------
 const EVERY = 5 * 60 * 1000;
 let syncing = false;
@@ -273,7 +288,7 @@ async function markDelivered(o) {
     tx.set(doc(db, 'settings', 'estado_' + o.id), { status: 'entregado', folio: current.folio, deliveredAt: serverTimestamp() }, { merge: true });
     return true;
   });
-  if (changed) o.status = 'entregado';
+  if (changed) { o.status = 'entregado'; await autoMail(o.id); }
 }
 
 // Si la guía todavía no tenía número al comprarla, se pide de nuevo (no vuelve a cobrar)
@@ -289,6 +304,7 @@ async function recoverTracking(o) {
   await updateDoc(doc(db, 'orders', o.id), found);
   await setDoc(doc(db, 'settings', 'estado_' + o.id), { ...found, carrier: o.carrier || '' }, { merge: true });
   Object.assign(o, found);
+  await autoMail(o.id);
 }
 
 async function syncShipments(force = false) {
@@ -435,6 +451,7 @@ async function registerPayment(o) {
     const status = o.status === 'pendiente' ? 'en preparación' : o.status;
     await updateDoc(doc(db, 'orders', o.id), { status });
     await setDoc(doc(db, 'settings', 'estado_' + o.id), { status, folio: o.folio }, { merge: true });
+    await autoMail(o.id);
   }
   await load();
 }
@@ -523,6 +540,7 @@ async function buyLabel(o, btn) {
       });
     }
 
+    await autoMail(o.id);
     await load();
     if (data.labelUrl) {
       window.open(data.labelUrl, '_blank', 'noopener');
@@ -575,6 +593,7 @@ async function fetchLabel(o, btn) {
       carrier: o.carrier || ''
     }, { merge: true });
 
+    await autoMail(o.id);
     await load();
     window.open(data.labelUrl, '_blank', 'noopener');
   } catch (err) {
@@ -703,5 +722,5 @@ document.addEventListener('change', e => {
   if (id && status === 'entregado') extra.deliveredAt = serverTimestamp();
   if (id) updateDoc(doc(db, 'orders', id), { status })
     .then(() => setDoc(doc(db, 'settings', 'estado_' + id), { status, ...extra }, { merge: true }))
-    .then(load).catch(fail);
+    .then(() => autoMail(id)).then(load).catch(fail);
 });
