@@ -6,7 +6,7 @@ const push = require('./push');
 function draft(o, stage) {
   const guide = o.trackingNumber ? `\nPaquetería: ${o.carrier || ''}\nGuía: ${o.trackingNumber}${o.trackingUrl ? `\nRastreo: ${o.trackingUrl}` : ''}` : '';
   const [subject, body] = {
-    preparacion: ['Estamos preparando tu pedido', 'Recibimos tu pago y ya estamos preparando tus stickers.'],
+    preparacion: ['Estamos preparando tu pedido', `Recibimos tu pago y ya estamos preparando tus stickers.${o.total - o.paid > 0.01 ? `\nSaldo pendiente: $${(o.total - o.paid).toFixed(2)}` : ''}`],
     enviado: ['Tu guía de envío está lista', `Ya registramos el envío de tus stickers.${guide}`],
     reparto: ['Tu pedido está en reparto', `La paquetería ya lo lleva a tu domicilio.${guide}`],
     entregado: ['Tu pedido fue entregado', 'La paquetería reporta que tu pedido ya fue entregado. ¡Que disfrutes tus stickers!']

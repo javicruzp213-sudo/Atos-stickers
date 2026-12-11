@@ -177,9 +177,10 @@ function suspicious(o) {
 }
 
 const GROUPS = [
-  ['pendiente', 'Por cobrar'], ['en preparación', 'Por enviar'], ['enviado', 'En camino'],
-  ['entregado', 'Entregados'], ['todos', 'Todos']
+  ['pendiente', 'Por cobrar'], ['en preparación', 'Por enviar'], ['enviado', 'En camino'], ['terminados', 'Terminados']
 ];
+const inGroup = (o, key) => key === 'terminados' ? ['entregado', 'cancelado'].includes(o.status) : o.status === key;
+let search = '';
 const CHIPS = {
   'pendiente': ['Por cobrar', 'wait'], 'en preparación': ['Por enviar', 'go'], 'enviado': ['En camino', 'go'],
   'entregado': ['Entregado', 'ok'], 'cancelado': ['Cancelado', 'bad']
@@ -196,26 +197,26 @@ function orderCard(o, isOpen) {
     : o.shipmentId ? btn('fetch-label', 'Descargar etiqueta', cls)
     : btn('ship', 'Generar y comprar guía', cls);
 
-  // Solo se muestran las acciones del paso en el que va el pedido; las demás quedan en "Ver detalles"
-  let main = [], extra = [];
+  // Cada pedido dice qué hacer y muestra solo los botones de ese paso
+  let step = '', main = [], extra = [btn('wa', 'WhatsApp al cliente', 'alt'), btn('mail', 'Enviar mensaje', 'alt')];
   if (o.status === 'pendiente') {
-    main = [btn('receipt', 'Ver comprobante', 'alt'), btn('pay', 'Registrar pago')];
-    extra = [label('alt'), btn('wa', 'WhatsApp al cliente', 'alt')];
-
+    step = o.paid > 0 ? `Ya dio ${money(o.paid)}. Si aceptas ese anticipo, pásalo a envío.` : 'Mira el comprobante, revisa tu banco y anota cuánto llegó.';
+    main = [btn('receipt', '1. Ver comprobante', 'alt'), btn('pay', '2. Anotar pago')];
+    if (o.paid > 0) main.push(btn('advance', 'Aceptar anticipo y preparar'));
   } else if (o.status === 'en preparación') {
+    step = 'Empaca los stickers y genera la guía.';
     main = [label('')];
-    extra = [btn('receipt', 'Ver comprobante', 'alt'), btn('pay', 'Registrar pago', 'alt'), btn('wa', 'WhatsApp al cliente', 'alt')];
+    extra.unshift(btn('receipt', 'Ver comprobante', 'alt'));
   } else if (o.status === 'enviado') {
-    main = [btn('wa', 'Avisar por WhatsApp')];
-    extra = [label('alt'), btn('receipt', 'Ver comprobante', 'alt'), btn('pay', 'Registrar pago', 'alt')];
-  } else {
-    if (o.status === 'entregado' && rest > 0.01) main = [btn('pay', 'Registrar pago')];
-    extra = [btn('receipt', 'Ver comprobante', 'alt'), btn('wa', 'WhatsApp al cliente', 'alt')];
-    if (!main.length) extra.push(btn('pay', 'Registrar pago', 'alt'));
-    if (o.shipmentId) extra.push(label('alt'));
+    step = 'Nada que hacer: cambia a entregado solo.';
+    extra.unshift(label('alt'));
+  } else if (o.shipmentId) {
+    extra.unshift(label('alt'));
   }
-
-  extra.push(btn('mail', 'Enviar correo', 'alt'));
+  if (rest > 0.01 && !['pendiente', 'cancelado'].includes(o.status)) main.push(btn('pay', `Anotar resto (${money(rest)})`, 'alt'));
+  else if (o.status !== 'pendiente') extra.push(btn('pay', 'Anotar pago o reembolso', 'alt'));
+  if (['entregado', 'cancelado'].includes(o.status)) extra.push(btn('remove', 'Eliminar pedido', 'danger'));
+  else extra.push(btn('cancel', 'Cancelar pedido', 'danger'));
 
   const stars = ratings[o.id];
   return `<article class="card" data-order="${o.id}">
@@ -229,9 +230,11 @@ function orderCard(o, isOpen) {
     ${tracking[o.id]?.text ? `<p class="muted">🚚 ${esc(tracking[o.id].text)}</p>` : ''}
     ${suspicious(o) ? '<p class="warn">⚠ El total no coincide con tus precios actuales. Revisa antes de aceptar.</p>' : ''}
     ${stars ? `<p>${'★'.repeat(Number(stars.stars))} ${esc(stars.comment)}</p>` : ''}
+    ${o.cancelRequested && !['entregado', 'cancelado'].includes(o.status) ? `<p class="warn">⚠ El cliente pide cancelar.</p><div class="actions two">${btn('cancel', 'Sí, cancelar', 'danger')}${btn('keep', 'No cancelar', 'alt')}</div>` : ''}
+    ${step ? `<p class="next">👉 ${step}</p>` : ''}
     <div class="actions">${main.join('')}</div>
     <details ${isOpen ? 'open' : ''}>
-      <summary>Ver detalles</summary>
+      <summary>Más opciones y datos</summary>
       <p>📞 ${esc(o.phone)}</p>
       ${o.email ? `<p>✉️ ${esc(o.email)}</p>` : ''}
       <p>📍 ${esc(o.address)}</p>
@@ -247,16 +250,19 @@ function orderCard(o, isOpen) {
 }
 
 function renderOrders() {
-  const count = key => key === 'todos' ? orders.length : orders.filter(o => o.status === key).length;
-  filter ||= GROUPS.map(g => g[0]).find(count) || 'todos';
+  const count = key => orders.filter(o => inGroup(o, key)).length;
+  filter ||= GROUPS.map(g => g[0]).find(count) || 'pendiente';
   $('filters').innerHTML = GROUPS.map(([key, name]) =>
-    `<button type="button" class="${key === filter ? 'on' : ''}" data-filter="${key}">${name} (${count(key)})</button>`).join('');
+    `<button type="button" class="${key === filter ? 'on' : ''}" data-filter="${key}">${name}<strong>${count(key)}</strong></button>`).join('');
   $('orderBadge').textContent = count('pendiente') + count('en preparación') || '';
+  $('clearCancelled').hidden = filter !== 'terminados' || !orders.some(o => o.status === 'cancelado');
 
   // conservar los detalles abiertos y el comprobante visible al actualizar solo
   const opened = new Set([...document.querySelectorAll('#orderList details[open]')].map(d => d.closest('.card').dataset.order));
   const images = [...document.querySelectorAll('#orderList .receipt')].map(img => [img.closest('.card').dataset.order, img]);
-  $('orderList').innerHTML = orders.filter(o => filter === 'todos' || o.status === filter)
+  const found = o => `${o.name} ${o.folio} ${o.phone}`.toLowerCase().includes(search);
+  // al buscar se revisan todos los pedidos
+  $('orderList').innerHTML = orders.filter(o => search ? found(o) : inGroup(o, filter))
     .map(o => orderCard(o, opened.has(o.id))).join('') || '<p class="empty">No hay pedidos aquí.</p>';
   for (const [id, img] of images) document.querySelector(`#orderList [data-order="${id}"]`)?.appendChild(img);
 }
@@ -354,7 +360,7 @@ function render() {
   $('stats').innerHTML = `<div class="card">Balance del mes<strong>${money(paidMonth)}</strong></div>
     <div class="card">Por cobrar<strong>${money(open.reduce((n, o) => n + Math.max(0, o.total - o.paid), 0))}</strong></div>
     <div class="card">Pedidos sin pago<strong>${open.filter(o => !o.paid).length}</strong></div>`;
-  $('moveList').innerHTML = moves.map(m => `<div class="card">${date(m.date)}<br><strong>${money(m.amount)}</strong> · ${m.concept ? esc(m.concept) : 'pedido ' + esc(m.folio)}</div>`).join('') || '<p>Sin movimientos.</p>';
+  $('moveList').innerHTML = moves.map(m => `<div class="card">${date(m.date)}<br><strong>${money(m.amount)}</strong> · ${m.concept ? esc(m.concept) : 'pedido ' + esc(m.folio)}<div class="actions"><button type="button" class="danger" data-del-move="${m.id}">Borrar</button></div></div>`).join('') || '<p class="empty">Sin movimientos.</p>';
 
   if ($('boxList')) {
     $('boxList').innerHTML = boxes.map(b => `<div class="card">
@@ -436,26 +442,65 @@ $('payForm').onsubmit = async e => {
   try { await setDoc(doc(db, 'settings', 'store'), d); await load(); alert('Guardado'); } catch (err) { fail(err); }
 };
 
-async function registerPayment(o) {
-  const raw = prompt(`Monto recibido para ${o.folio} (negativo si es reembolso). Confirma antes en tu banco.`, o.paid ? o.total - o.paid : o.due);
-  if (raw === null) return;
-  const amount = Math.round(Number(raw) * 100) / 100;
-  if (!Number.isFinite(amount) || amount === 0) return alert('Monto no válido');
-  await runTransaction(db, async tx => {
-    const ref = doc(db, 'orders', o.id);
-    const current = (await tx.get(ref)).data();
-    tx.update(ref, { paid: Math.round((current.paid + amount) * 100) / 100 });
-    tx.set(doc(collection(db, 'movements')), { orderId: o.id, folio: o.folio, amount, date: serverTimestamp() });
-  });
-  // Pago completo (o anticipo completo): el cliente ya puede ver su folio
-  if (o.paid + amount >= o.due - 0.01) {
-    const status = o.status === 'pendiente' ? 'en preparación' : o.status;
-    await updateDoc(doc(db, 'orders', o.id), { status });
-    await setDoc(doc(db, 'settings', 'estado_' + o.id), { status, folio: o.folio }, { merge: true });
-    await autoMail(o.id);
+async function setStatus(o, status) {
+  await updateDoc(doc(db, 'orders', o.id), { status });
+  const done = !['pendiente', 'cancelado'].includes(status);
+  await setDoc(doc(db, 'settings', 'estado_' + o.id), { status, ...(done && { folio: o.folio }) }, { merge: true });
+  await autoMail(o.id);
+}
+
+// Ventana para anotar cualquier cantidad: 50 %, todo o lo que haya llegado
+let payOrder = null;
+function registerPayment(o) {
+  payOrder = o;
+  const f = $('payDialogForm').elements;
+  const rest = Math.max(0, Math.round((o.total - o.paid) * 100) / 100);
+  $('payInfo').textContent = `${o.name} · Total ${money(o.total)} · Ya pagado ${money(o.paid)}`;
+  $('payHalf').dataset.amount = Math.round(o.total * 50) / 100;
+  $('payHalf').textContent = `50 %: ${money(o.total / 2)}`;
+  $('payRest').dataset.amount = rest;
+  $('payRest').textContent = `Todo: ${money(rest)}`;
+  f.amount.value = '';
+  f.ready.checked = o.status === 'pendiente';
+  $('payReady').hidden = o.status !== 'pendiente';
+  $('payDialog').showModal();
+}
+$('payCancel').onclick = () => $('payDialog').close();
+$('payHalf').onclick = $('payRest').onclick = e => { $('payDialogForm').elements.amount.value = e.target.dataset.amount; };
+$('payDialogForm').onsubmit = async e => {
+  e.preventDefault();
+  const o = payOrder, f = e.target.elements;
+  const amount = Math.round(Number(f.amount.value.replace(/[$\s]/g, '').replace(',', '.')) * 100) / 100;
+  if (!Number.isFinite(amount) || amount === 0) return alert('Escribe una cantidad, por ejemplo 125 o 125.50');
+  const button = e.target.querySelector('[type=submit]');
+  button.disabled = true;
+  try {
+    await runTransaction(db, async tx => {
+      const ref = doc(db, 'orders', o.id);
+      const current = (await tx.get(ref)).data();
+      tx.update(ref, { paid: Math.round((current.paid + amount) * 100) / 100 });
+      tx.set(doc(collection(db, 'movements')), { orderId: o.id, folio: o.folio, amount, date: serverTimestamp() });
+    });
+    $('payDialog').close();
+    if (o.status === 'pendiente' && amount > 0 && f.ready.checked) await setStatus(o, 'en preparación');
+    await load();
+  } catch (err) { $('payDialog').close(); fail(err); }
+  finally { button.disabled = false; }
+};
+
+async function removeOrders(list) {
+  for (const o of list) {
+    await deleteDoc(doc(db, 'receipts', o.id));
+    await deleteDoc(doc(db, 'orders', o.id));
   }
   await load();
 }
+
+$('search').oninput = e => { search = e.target.value.trim().toLowerCase(); renderOrders(); };
+$('clearCancelled').onclick = () => {
+  const list = orders.filter(o => o.status === 'cancelado');
+  if (confirm(`¿Eliminar ${list.length} pedidos cancelados? No se puede deshacer.`)) removeOrders(list).catch(fail);
+};
 
 async function buyLabel(o, btn) {
   const totalPieces = (o.items || []).reduce((sum, i) => sum + Number(i.qty || 0), 0) || 1;
@@ -713,7 +758,20 @@ document.addEventListener('click', async e => {
       card.appendChild(img);
       img.scrollIntoView({ block: 'nearest' });
     } else if (d.pay) {
-      await registerPayment(orders.find(o => o.id === d.pay));
+      registerPayment(orders.find(o => o.id === d.pay));
+    } else if (d.advance && confirm('¿Pasar a envío con este anticipo? Quedará un saldo por cobrar.')) {
+      await setStatus(orders.find(o => o.id === d.advance), 'en preparación'); await load();
+    } else if (d.cancel) {
+      const o = orders.find(x => x.id === d.cancel);
+      const notes = (o.paid > 0 ? ` Ya pagó ${money(o.paid)}: devuélvelo y anótalo como reembolso.` : '') + (o.shipmentId ? ' Tiene guía: cancélala también en Skydropx.' : '');
+      if (confirm(`¿Cancelar el pedido de ${o.name}?${notes}`)) { await setStatus(o, 'cancelado'); await load(); }
+    } else if (d.keep) {
+      await updateDoc(doc(db, 'orders', d.keep), { cancelRequested: null }); await load();
+    } else if (d.remove) {
+      const o = orders.find(x => x.id === d.remove);
+      if (confirm(`¿Eliminar el pedido de ${o.name}? No se puede deshacer. El dinero anotado se conserva.`)) await removeOrders([o]);
+    } else if (d.delMove && confirm('¿Borrar este movimiento? Cambiará el balance.')) {
+      await deleteDoc(doc(db, 'movements', d.delMove)); await load();
     } else if (d.mail) {
       openMail(orders.find(o => o.id === d.mail));
     } else if (d.wa) {

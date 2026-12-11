@@ -95,8 +95,10 @@
   .card a.inline { color:#8fb0ff; }
   .receipt { display:block; max-width:100%; margin-top:12px; border-radius:12px; }
 
-  .filters { display:flex; gap:8px; overflow-x:auto; padding-bottom:12px; scrollbar-width:none; }
-  .filters button { width:auto; flex-shrink:0; min-height:40px; border-radius:99px; background:var(--card); color:var(--muted); font-size:14px; }
+  .filters { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:12px 0; }
+  .filters button { flex-direction:column; padding:8px 2px; background:var(--card); color:var(--muted); font-size:12px; font-weight:500; }
+  .filters strong { font-size:20px; }
+  .next { padding:10px 12px; border-radius:10px; background:var(--field); }
   .filters button.on { background:var(--ink); color:var(--bg); }
 
   .product { display:flex; gap:12px; align-items:center; }
@@ -162,8 +164,17 @@
   <div id="panel" hidden>
     <section id="orders">
       <h2>Pedidos</h2>
+      <details class="box">
+        <summary>❓ ¿Cómo se usa?</summary>
+        <p><strong>1. Por cobrar:</strong> mira el comprobante, revisa tu banco y toca "Anotar pago". Sirve también para el 50 %.</p>
+        <p><strong>2. Por enviar:</strong> empaca y toca "Generar y comprar guía".</p>
+        <p><strong>3. En camino:</strong> no hagas nada, se actualiza solo.</p>
+        <p><strong>4. Terminados:</strong> entregados y cancelados. Aquí puedes eliminarlos.</p>
+      </details>
+      <input id="search" type="search" placeholder="🔍 Buscar por nombre, folio o teléfono" aria-label="Buscar pedido">
       <div class="filters" id="filters"></div>
       <div id="orderList"></div>
+      <button type="button" class="danger" id="clearCancelled" hidden>Eliminar todos los cancelados</button>
       <button type="button" class="link" id="syncNow">↻ Revisar envíos ahora</button>
       <p class="muted" id="syncInfo" style="text-align:center"></p>
     </section>
@@ -241,6 +252,22 @@
     </nav>
   </div>
 </main>
+
+<dialog id="payDialog">
+  <form id="payDialogForm">
+    <h2>Anotar pago</h2>
+    <p class="muted" id="payInfo"></p>
+    <div class="actions two"><button type="button" class="alt" id="payHalf"></button><button type="button" class="alt" id="payRest"></button></div>
+    <label>Cantidad que llegó ($)</label>
+    <input name="amount" inputmode="decimal" required placeholder="0.00">
+    <p class="muted">Si devolviste dinero, escríbelo con signo menos.</p>
+    <label class="check" id="payReady"><input type="checkbox" name="ready"> Pasar a "Por enviar" (aunque sea anticipo)</label>
+    <div class="actions">
+      <button type="submit">Guardar pago</button>
+      <button type="button" class="alt" id="payCancel">Cerrar</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="mailDialog">
   <form id="mailForm">
