@@ -1165,10 +1165,14 @@
     html { scroll-behavior: auto; }
     [data-view]:not(.view-on) { display: none !important; }
     main { min-height: 70vh; }
-    .quickbar { display: flex; gap: 8px; padding-top: 10px; padding-bottom: 2px; }
-    .see-all { display: block; text-align: center; margin-top: 16px; text-decoration: none; }
-    .quickbar a { flex: 1; padding: 8px 6px; border-radius: 999px; text-align: center; font-size: 14px; font-weight: 600; text-decoration: none; color: inherit; border: 1px solid rgba(124,58,237,.6); }
-    .quickbar a.active { background: #7c3aed; color: #fff; }
+    .order-bar { display: block; background: #0a0a0f; color: #fff; border-radius: 18px; padding: 16px 14px; text-decoration: none; }
+    .order-bar h2 { margin: 0; font-size: 20px; }
+    .order-bar p { margin: 2px 0 14px; font-size: 13px; opacity: .75; }
+    .order-bar-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; text-align: center; font-size: 10.5px; line-height: 1.2; }
+    .order-bar-steps span { position: relative; }
+    .order-bar-steps i { display: grid; place-items: center; width: 34px; height: 34px; margin: 0 auto 6px; border-radius: 50%; font-style: normal; font-size: 14px; background: #1c1c26; border: 1px solid #3a3a4a; }
+    .order-bar-steps i.on { background: #7c3aed; border-color: #7c3aed; }
+    @media (max-width: 420px) { .section-head { gap: 8px; } .section-head h2 { font-size: 21px; white-space: nowrap; } .section-head .dark-link { font-size: 12px; padding: 8px 10px; white-space: nowrap; } }
     .track-box { max-width: 520px; }
     .orders-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
     .orders-tabs button { padding: 12px; border-radius: 12px; border: 1px solid #7c3aed; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
@@ -1210,11 +1214,6 @@
       </div>
     </div>
   </header>
-
-  <div class="wrap quickbar">
-    <a href="#personaliza">✨ Personalizados</a>
-    <a href="#rastreo">🚚 Rastrear envío</a>
-  </div>
 
   <main>
     <div class="hero" id="inicio" data-view="inicio">
@@ -1264,9 +1263,8 @@
 
     <section class="section-tight" id="destacados" data-view="inicio">
       <div class="wrap">
-        <div class="section-head"><h2>Stickers para ti</h2></div>
+        <div class="section-head"><h2>Nuestros Productos</h2><a class="dark-link" id="featuredAll" href="#catalogo" hidden>Ver todo el catálogo →</a></div>
         <div class="products" id="featured"></div>
-        <a class="action see-all" id="featuredAll" href="#catalogo" hidden>Ver todos los stickers →</a>
       </div>
     </section>
 
@@ -1331,6 +1329,21 @@
       </div>
     </section>
 
+    <section class="section-tight" data-view="inicio">
+      <div class="wrap">
+        <a class="order-bar" href="#rastreo">
+          <div class="order-bar-title"><h2>Estado de tu pedido</h2><p>Da seguimiento en tiempo real</p></div>
+          <div class="order-bar-steps">
+            <span><i class="on">✓</i>Pedido<br>recibido</span>
+            <span><i>▣</i>En<br>preparación</span>
+            <span><i>📦</i>Enviado</span>
+            <span><i>🚚</i>En<br>camino</span>
+            <span><i>★</i>Entregado</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
     <section class="section-tight" id="rastreo" data-view="rastreo">
       <div class="wrap track-box">
         <div class="section-head"><h2>Rastrear envío</h2></div>
@@ -1368,7 +1381,7 @@
       </div>
     </section>
 
-    <section id="personaliza" class="section-tight" data-view="personaliza">
+    <section id="personaliza" class="section-tight" data-view="inicio personaliza">
       <div class="wrap buy-grid">
         <div class="buy-options">
           <h2>♛ Opciones de Compra</h2>

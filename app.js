@@ -34,7 +34,6 @@ function renderProducts() {
   // Inicio: solo 6 de muestra; el resto se ve en "Ver todos"
   $('featured').innerHTML = products.slice(0, 6).map(card).join('');
   $('featuredAll').hidden = products.length <= 6;
-  $('featuredAll').textContent = `Ver todos los stickers (${products.length}) →`;
   window.filterProducts?.();
 }
 
