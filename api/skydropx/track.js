@@ -25,38 +25,39 @@ function normalizeCarrier(raw) {
   return s.replace(/\s+/g, '_');
 }
 
+async function lookup(tracking_number, carrier) {
+  const params = new URLSearchParams({
+    tracking_number: tracking_number.trim(),
+    carrier_name: normalizeCarrier(carrier)
+  });
+  const data = await skydropx(`/api/v1/shipments/tracking?${params}`);
+  const events = (data.data || [])
+    .map(e => e.attributes || e)
+    .sort((a, b) => new Date(b.date || b.created_at || 0) - new Date(a.date || a.created_at || 0));
+
+  const last = events[0];
+  if (!last) return { step: 2, status_label: 'Guía creada', last_event: 'En espera de recolección por la paquetería' };
+
+  return {
+    status: last.status,
+    step: STEPS[last.status] || 3,
+    status_label: LABELS[last.status] || last.status,
+    date: last.date || last.created_at || null,
+    last_event: [last.event_description || last.description, last.location].filter(Boolean).join(' · ')
+  };
+}
+
 module.exports = async (req, res) => {
   const { tracking_number, carrier } = req.query;
   if (!/^[A-Za-z0-9-]{5,40}$/.test(tracking_number || '') || !/^[A-Za-z0-9_& -]{2,40}$/.test(carrier || '')) {
     return res.status(400).json({ error: 'Guía no válida' });
   }
   try {
-    const params = new URLSearchParams({
-      tracking_number: tracking_number.trim(),
-      carrier_name: normalizeCarrier(carrier)
-    });
-    const data = await skydropx(`/api/v1/shipments/tracking?${params}`);
-    const events = (data.data || [])
-      .map(e => e.attributes || e)
-      .sort((a, b) => new Date(b.date || b.created_at || 0) - new Date(a.date || a.created_at || 0));
-
-    const last = events[0];
-    if (!last) {
-      return res.status(200).json({
-        step: 2,
-        status_label: 'Guía creada',
-        last_event: 'En espera de recolección por la paquetería'
-      });
-    }
-
-    res.status(200).json({
-      step: STEPS[last.status] || 3,
-      status_label: LABELS[last.status] || last.status,
-      date: last.date || last.created_at || null,
-      last_event: [last.event_description || last.description, last.location].filter(Boolean).join(' · ')
-    });
+    const { status, ...state } = await lookup(tracking_number, carrier);
+    res.status(200).json(state);
   } catch (err) {
     console.error(err);
     res.status(err.status === 404 ? 404 : 502).json({ error: 'No se pudo consultar la guía' });
   }
 };
+module.exports.lookup = lookup;
