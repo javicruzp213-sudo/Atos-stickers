@@ -153,6 +153,7 @@ async function load() {
     ratings = Object.fromEntries((await getDocs(collection(db, 'ratings'))).docs.map(d => [d.id, d.data()]));
   } catch (err) { console.warn('Calificaciones (revisa las reglas):', err); }
   render();
+  syncShipments().catch(fail);
 }
 
 const date = t => t?.toDate ? t.toDate().toLocaleString('es-MX') : '';
@@ -174,47 +175,157 @@ function suspicious(o) {
   return noShipping || Math.abs(sum + o.shipping - o.total) > 0.01;
 }
 
+const GROUPS = [
+  ['pendiente', 'Por cobrar'], ['en preparación', 'Por enviar'], ['enviado', 'En camino'],
+  ['entregado', 'Entregados'], ['todos', 'Todos']
+];
+const CHIPS = {
+  'pendiente': ['Por cobrar', 'wait'], 'en preparación': ['Por enviar', 'go'], 'enviado': ['En camino', 'go'],
+  'entregado': ['Entregado', 'ok'], 'cancelado': ['Cancelado', 'bad']
+};
+let filter = null;
+const tracking = {}; // último movimiento reportado por la paquetería
+
+function orderCard(o, isOpen) {
+  const [text, tone] = CHIPS[o.status] || [o.status, ''];
+  const rest = o.total - o.paid;
+  const btn = (attr, label, cls = '') => `<button type="button" class="${cls}" data-${attr}="${o.id}">${label}</button>`;
+  const label = cls => o.labelUrl
+    ? `<a class="btn ${cls}" href="${esc(o.labelUrl)}" target="_blank" rel="noopener">Descargar etiqueta</a>`
+    : o.shipmentId ? btn('fetch-label', 'Descargar etiqueta', cls)
+    : btn('ship', 'Generar y comprar guía', cls);
+
+  // Solo se muestran las acciones del paso en el que va el pedido; las demás quedan en "Ver detalles"
+  let main = [], extra = [];
+  if (o.status === 'pendiente') {
+    main = [btn('receipt', 'Ver comprobante', 'alt'), btn('pay', 'Registrar pago')];
+    extra = [label('alt'), btn('wa', 'WhatsApp al cliente', 'alt')];
+  } else if (o.status === 'en preparación') {
+    main = [label('')];
+    extra = [btn('receipt', 'Ver comprobante', 'alt'), btn('pay', 'Registrar pago', 'alt'), btn('wa', 'WhatsApp al cliente', 'alt')];
+  } else if (o.status === 'enviado') {
+    main = [btn('wa', 'Avisar por WhatsApp')];
+    extra = [label('alt'), btn('receipt', 'Ver comprobante', 'alt'), btn('pay', 'Registrar pago', 'alt')];
+  } else {
+    if (o.status === 'entregado' && rest > 0.01) main = [btn('pay', 'Registrar pago')];
+    extra = [btn('receipt', 'Ver comprobante', 'alt'), btn('wa', 'WhatsApp al cliente', 'alt')];
+    if (!main.length) extra.push(btn('pay', 'Registrar pago', 'alt'));
+    if (o.shipmentId) extra.push(label('alt'));
+  }
+
+  const stars = ratings[o.id];
+  return `<article class="card" data-order="${o.id}">
+    <div class="top">
+      <div><div class="name">${esc(o.name)}</div><div class="muted">${esc(o.folio)} · ${date(o.createdAt)}</div></div>
+      <span class="chip ${tone}">${esc(text)}</span>
+    </div>
+    <p>${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}`).join('<br>')}</p>
+    <div class="money"><span>Total ${money(o.total)}</span>${rest > 0.01 ? `<span>Resta ${money(rest)}</span>` : '<span class="paid">Pagado ✓</span>'}</div>
+    ${o.status === 'pendiente' ? `<p class="muted">Concepto: <strong>${reference(o.id)}</strong> · Debe transferir ${money(o.due)}</p>` : ''}
+    ${tracking[o.id]?.text ? `<p class="muted">🚚 ${esc(tracking[o.id].text)}</p>` : ''}
+    ${suspicious(o) ? '<p class="warn">⚠ El total no coincide con tus precios actuales. Revisa antes de aceptar.</p>' : ''}
+    ${stars ? `<p>${'★'.repeat(Number(stars.stars))} ${esc(stars.comment)}</p>` : ''}
+    <div class="actions">${main.join('')}</div>
+    <details ${isOpen ? 'open' : ''}>
+      <summary>Ver detalles</summary>
+      <p>📞 ${esc(o.phone)}</p>
+      <p>📍 ${esc(o.address)}</p>
+      <p>${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)} (${money(i.price)})`).join('<br>')}</p>
+      <p>Envío ${money(o.shipping)} · ${esc(o.carrier)}</p>
+      <p>Pagado ${money(o.paid)} · ${o.plan === 'anticipo' ? 'eligió anticipo de ' : 'eligió pagar '}${money(o.due)}</p>
+      ${o.trackingNumber ? `<p>Guía: ${esc(o.trackingNumber)}${o.trackingUrl ? ` · <a class="inline" href="${esc(o.trackingUrl)}" target="_blank" rel="noopener">Rastrear</a>` : ''}</p>` : ''}
+      <label>Cambiar estatus a mano</label>
+      <select data-status="${o.id}">${['pendiente', 'en preparación', 'enviado', 'entregado', 'cancelado'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      <div class="actions">${extra.join('')}</div>
+    </details>
+  </article>`;
+}
+
+function renderOrders() {
+  const count = key => key === 'todos' ? orders.length : orders.filter(o => o.status === key).length;
+  filter ||= GROUPS.map(g => g[0]).find(count) || 'todos';
+  $('filters').innerHTML = GROUPS.map(([key, name]) =>
+    `<button type="button" class="${key === filter ? 'on' : ''}" data-filter="${key}">${name} (${count(key)})</button>`).join('');
+  $('orderBadge').textContent = count('pendiente') + count('en preparación') || '';
+
+  // conservar los detalles abiertos y el comprobante visible al actualizar solo
+  const opened = new Set([...document.querySelectorAll('#orderList details[open]')].map(d => d.closest('.card').dataset.order));
+  const images = [...document.querySelectorAll('#orderList .receipt')].map(img => [img.closest('.card').dataset.order, img]);
+  $('orderList').innerHTML = orders.filter(o => filter === 'todos' || o.status === filter)
+    .map(o => orderCard(o, opened.has(o.id))).join('') || '<p class="empty">No hay pedidos aquí.</p>';
+  for (const [id, img] of images) document.querySelector(`#orderList [data-order="${id}"]`)?.appendChild(img);
+}
+
+// ---------- Automatización: revisa las guías y marca los pedidos entregados ----------
+const EVERY = 5 * 60 * 1000;
+let syncing = false;
+
+async function markDelivered(o) {
+  const changed = await runTransaction(db, async tx => {
+    const ref = doc(db, 'orders', o.id);
+    const current = (await tx.get(ref)).data();
+    if (current?.status !== 'enviado') return false; // no pisar un cambio hecho a mano
+    tx.update(ref, { status: 'entregado' });
+    tx.set(doc(db, 'settings', 'estado_' + o.id), { status: 'entregado', folio: current.folio, deliveredAt: serverTimestamp() }, { merge: true });
+    return true;
+  });
+  if (changed) o.status = 'entregado';
+}
+
+// Si la guía todavía no tenía número al comprarla, se pide de nuevo (no vuelve a cobrar)
+async function recoverTracking(o) {
+  const res = await fetch('/api/skydropx/ship', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` },
+    body: JSON.stringify({ shipmentId: o.shipmentId })
+  });
+  const data = await res.json();
+  if (!res.ok || !data.trackingNumber) return;
+  const found = { trackingNumber: data.trackingNumber, trackingUrl: data.trackingUrl || o.trackingUrl || '' };
+  await updateDoc(doc(db, 'orders', o.id), found);
+  await setDoc(doc(db, 'settings', 'estado_' + o.id), { ...found, carrier: o.carrier || '' }, { merge: true });
+  Object.assign(o, found);
+}
+
+async function syncShipments(force = false) {
+  if (syncing || !auth.currentUser) return;
+  syncing = true;
+  let failed = 0, checked = 0;
+  try {
+    for (const o of orders.filter(x => x.status === 'enviado' && (x.trackingNumber || x.shipmentId))) {
+      if (!force && Date.now() - (tracking[o.id]?.at || 0) < EVERY) continue;
+      tracking[o.id] = { ...tracking[o.id], at: Date.now() };
+      checked++;
+      try {
+        if (!o.trackingNumber) await recoverTracking(o);
+        if (!o.trackingNumber) continue;
+        const res = await fetch(`/api/skydropx/track?tracking_number=${encodeURIComponent(o.trackingNumber)}&carrier=${encodeURIComponent(o.carrier || 'Paquetería')}`);
+        if (!res.ok) throw new Error('Rastreo ' + res.status);
+        const data = await res.json();
+        tracking[o.id].text = [data.status_label, data.last_event].filter(Boolean).join(' · ');
+        if (Number(data.step) === 5) await markDelivered(o);
+      } catch (err) { failed++; console.warn('Rastreo', o.folio, err); }
+    }
+    if (checked) {
+      renderOrders();
+      $('syncInfo').textContent = `Envíos revisados a las ${new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}`
+        + (failed ? ` · ${failed} sin respuesta` : '');
+    } else if (force) {
+      $('syncInfo').textContent = 'No hay envíos en camino por revisar.';
+    }
+  } finally { syncing = false; }
+}
+setInterval(() => { if (!document.hidden) syncShipments(); }, EVERY);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncShipments(); });
+$('syncNow').onclick = () => syncShipments(true).catch(fail);
+
 function render() {
-  $('productList').innerHTML = products.map(p => `<div class="card"><div class="row">
+  $('productList').innerHTML = products.map(p => `<div class="card"><div class="product">
     ${String(p.image).startsWith('data:image/') ? `<img class="thumb" src="${esc(p.image)}" alt="">` : ''}
     <div><strong>${esc(p.name)}</strong><br>${money(p.price)} · ${p.available ? 'Disponible' : 'Agotado'}</div></div>
-    <div class="row"><button data-edit="${p.id}">Editar</button><button class="alt" data-del="${p.id}">Eliminar</button></div></div>`).join('') || '<p>Sin stickers todavía.</p>';
+    <div class="actions two"><button class="alt" data-edit="${p.id}">Editar</button><button class="danger" data-del="${p.id}">Eliminar</button></div></div>`).join('') || '<p class="empty">Sin stickers todavía.</p>';
 
-  $('orderList').innerHTML = orders.map(o => {
-    let envioBtn;
-    if (o.labelUrl) {
-      envioBtn = `<a href="${esc(o.labelUrl)}" target="_blank" rel="noopener"><button type="button">Descargar etiqueta PDF</button></a>`;
-    } else if (o.shipmentId) {
-      envioBtn = `<button type="button" data-fetch-label="${o.id}">Descargar etiqueta PDF</button>`;
-    } else {
-      envioBtn = `<button type="button" data-ship="${o.id}">Generar y comprar guía</button>`;
-    }
-
-    const guiaInfo = o.trackingNumber
-      ? `<br><strong>Guía (${esc(o.carrier || 'Paquetería')}):</strong> ${esc(o.trackingNumber)}${o.trackingUrl ? ` · <a href="${esc(o.trackingUrl)}" target="_blank" rel="noopener">Rastrear</a>` : ''}`
-      : '';
-
-    return `<div class="card">
-      <strong>${esc(o.folio)}</strong> · ${date(o.createdAt)}<br>
-      Concepto SPEI: <strong>${reference(o.id)}</strong><br>
-      ${ratings[o.id] ? `${'★'.repeat(Number(ratings[o.id].stars))} ${esc(ratings[o.id].comment)}<br>` : ''}
-      ${esc(o.name)} · ${esc(o.phone)}<br>
-      ${esc(o.address)}<br>
-      ${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)} (${money(i.price)})`).join('<br>')}<br>
-      Envío: ${money(o.shipping)} · ${esc(o.carrier)}
-      ${guiaInfo}<br>
-      <strong>Total ${money(o.total)} · Pagado ${money(o.paid)} · Resta ${money(o.total - o.paid)}</strong><br>
-      ${o.plan === 'anticipo' ? 'Eligió anticipo de ' : 'Eligió pagar '}${money(o.due)}
-      ${suspicious(o) ? '<div class="warn">⚠ El total no coincide con tus precios actuales. Revisa antes de aceptar.</div>' : ''}
-      <div class="row">
-        <select data-status="${o.id}" style="width:auto">${['pendiente', 'en preparación', 'enviado', 'entregado', 'cancelado'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
-        ${envioBtn}
-        <button class="alt" data-receipt="${o.id}">Ver comprobante</button>
-        <button data-pay="${o.id}">Registrar pago</button>
-        <button class="alt" data-wa="${o.id}">WhatsApp al cliente</button>
-      </div>
-    </div>`;
-  }).join('') || '<p>Sin pedidos todavía.</p>';
+  renderOrders();
 
   const month = new Date().toISOString().slice(0, 7);
   const paidMonth = moves.filter(m => m.date?.toDate?.().toISOString().startsWith(month)).reduce((n, m) => n + m.amount, 0);
@@ -228,7 +339,7 @@ function render() {
     $('boxList').innerHTML = boxes.map(b => `<div class="card">
       <strong>${esc(b.name)}</strong> · Hasta ${Number(b.maxPieces)} stickers<br>
       ${Number(b.length)} × ${Number(b.width)} × ${Number(b.height)} cm · ${Number(b.weight)} kg
-      <div class="row"><button class="alt" data-del-box="${b.id}">Eliminar</button></div>
+      <div class="actions"><button class="danger" data-del-box="${b.id}">Eliminar</button></div>
     </div>`).join('') || '<p>Sin paquetes registrados. Agrega al menos uno para generar guías.</p>';
   }
 
@@ -454,7 +565,7 @@ async function fetchLabel(o, btn) {
     });
 
     await setDoc(doc(db, 'settings', 'estado_' + o.id), {
-      status: 'enviado',
+      status: o.status === 'entregado' ? 'entregado' : 'enviado',
       trackingNumber: data.trackingNumber || o.trackingNumber || '',
       trackingUrl: data.trackingUrl || o.trackingUrl || '',
       carrier: o.carrier || ''
@@ -476,9 +587,14 @@ document.addEventListener('click', async e => {
   const d = b.dataset;
   try {
     if (d.tab) {
+      scrollTo(0, 0);
       document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
       document.querySelectorAll('section').forEach(s => { s.hidden = s.id !== d.tab; });
+    } else if (d.filter) {
+      filter = d.filter;
+      renderOrders();
     } else if (d.edit) {
+      $('productBox').open = true;
       const p = products.find(x => x.id === d.edit);
       const f = $('productForm').elements;
       f.id.value = p.id; f.name.value = p.name; f.details.value = p.details; f.price.value = p.price;
@@ -498,9 +614,12 @@ document.addEventListener('click', async e => {
       if (!image.startsWith('data:image/jpeg;base64,')) return alert('Este pedido todavía no tiene comprobante.');
       const img = new Image();
       img.src = image;
-      img.style.cssText = 'display:block;max-width:100%;margin-top:10px';
-      b.closest('.card').appendChild(img);
-      b.disabled = true;
+      img.className = 'receipt';
+      img.alt = 'Comprobante de transferencia';
+      const card = b.closest('.card');
+      card.querySelector('.receipt')?.remove();
+      card.appendChild(img);
+      img.scrollIntoView({ block: 'nearest' });
     } else if (d.pay) {
       await registerPayment(orders.find(o => o.id === d.pay));
     } else if (d.wa) {
