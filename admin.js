@@ -200,6 +200,7 @@ function orderCard(o, isOpen) {
   if (o.status === 'pendiente') {
     main = [btn('receipt', 'Ver comprobante', 'alt'), btn('pay', 'Registrar pago')];
     extra = [label('alt'), btn('wa', 'WhatsApp al cliente', 'alt')];
+
   } else if (o.status === 'en preparación') {
     main = [label('')];
     extra = [btn('receipt', 'Ver comprobante', 'alt'), btn('pay', 'Registrar pago', 'alt'), btn('wa', 'WhatsApp al cliente', 'alt')];
@@ -212,6 +213,8 @@ function orderCard(o, isOpen) {
     if (!main.length) extra.push(btn('pay', 'Registrar pago', 'alt'));
     if (o.shipmentId) extra.push(label('alt'));
   }
+
+  extra.push(btn('mail', 'Enviar correo', 'alt'));
 
   const stars = ratings[o.id];
   return `<article class="card" data-order="${o.id}">
@@ -229,6 +232,7 @@ function orderCard(o, isOpen) {
     <details ${isOpen ? 'open' : ''}>
       <summary>Ver detalles</summary>
       <p>📞 ${esc(o.phone)}</p>
+      ${o.email ? `<p>✉️ ${esc(o.email)}</p>` : ''}
       <p>📍 ${esc(o.address)}</p>
       <p>${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)} (${money(i.price)})`).join('<br>')}</p>
       <p>Envío ${money(o.shipping)} · ${esc(o.carrier)}</p>
@@ -581,6 +585,55 @@ async function fetchLabel(o, btn) {
   }
 }
 
+// ---------- Correos al cliente: el texto cambia según el estatus y se puede editar ----------
+function mailDraft(o) {
+  const guide = o.trackingNumber ? `\nPaquetería: ${o.carrier || ''}\nGuía: ${o.trackingNumber}${o.trackingUrl ? `\nRastreo: ${o.trackingUrl}` : ''}` : '';
+  const drafts = {
+    'pendiente': ['Tu pedido está pendiente de pago', `Estamos esperando tu transferencia de ${money(o.due)} con concepto ${reference(o.id)}. Si ya la hiciste, la estamos verificando.`],
+    'en preparación': ['Estamos preparando tu pedido', 'Recibimos tu pago y ya estamos preparando tus stickers.'],
+    'enviado': ['Tu pedido va en camino', `Ya enviamos tus stickers.${guide}`],
+    'entregado': ['Tu pedido fue entregado', 'La paquetería reporta que tu pedido ya fue entregado. ¡Que disfrutes tus stickers!'],
+    'cancelado': ['Tu pedido fue cancelado', 'Tu pedido fue cancelado. Si tienes dudas, responde este correo.']
+  };
+  const [subject, body] = drafts[o.status] || ['Sobre tu pedido', ''];
+  return { subject: `${subject} · ${o.folio}`, message: `Hola ${o.name},\n\n${body}\n\nGracias por comprar en ASTOZ.` };
+}
+
+function openMail(o) {
+  const f = $('mailForm').elements;
+  const draft = mailDraft(o);
+  f.to.value = o.email || '';
+  f.subject.value = draft.subject;
+  f.message.value = draft.message;
+  $('mailError').textContent = '';
+  $('mailDialog').showModal();
+}
+
+$('mailCancel').onclick = () => $('mailDialog').close();
+$('mailForm').onsubmit = async e => {
+  e.preventDefault();
+  const button = e.target.querySelector('[type=submit]');
+  button.disabled = true;
+  button.textContent = 'Enviando...';
+  $('mailError').textContent = '';
+  try {
+    const res = await fetch('/api/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` },
+      body: JSON.stringify(Object.fromEntries(new FormData(e.target)))
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'No se pudo enviar');
+    $('mailDialog').close();
+    alert('Correo enviado');
+  } catch (err) {
+    $('mailError').textContent = err.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Enviar correo';
+  }
+};
+
 document.addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b) return;
@@ -622,6 +675,8 @@ document.addEventListener('click', async e => {
       img.scrollIntoView({ block: 'nearest' });
     } else if (d.pay) {
       await registerPayment(orders.find(o => o.id === d.pay));
+    } else if (d.mail) {
+      openMail(orders.find(o => o.id === d.mail));
     } else if (d.wa) {
       const o = orders.find(x => x.id === d.wa);
       let phone = o.phone.replace(/\D/g, '');

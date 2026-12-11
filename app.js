@@ -110,6 +110,7 @@ window.openCart = () => {
       : `<form id="orderForm">
           <div class="field"><label>Nombre completo</label><input name="name" required maxlength="80"></div>
           <div class="field"><label>WhatsApp</label><input name="phone" type="tel" required pattern="[0-9 +]{10,16}" maxlength="16"></div>
+          <div class="field"><label>Correo (opcional, para avisos de tu pedido)</label><input name="email" type="email" maxlength="120"></div>
           <div class="field"><label>Calle, número y referencias</label><textarea name="address" required maxlength="150"></textarea></div>
           ${t.free ? '<div class="field"><label>Colonia, municipio, estado y C.P.</label><input name="area" required maxlength="140"></div>' : ''}
           ${t.wholesale ? `<div class="field"><label>¿Cuánto pagas ahora?</label><select name="plan"><option value="anticipo">Anticipo ${settings.depositPercent}%: ${money(t.total * settings.depositPercent / 100)}</option><option value="total">Total: ${money(t.total)}</option></select></div>` : ''}
@@ -139,8 +140,10 @@ async function placeOrder(e) {
   const folio = 'ASTOZ' + ref.id.slice(0, 5).toUpperCase();
   const plan = f.get('plan') || 'total';
   const due = Math.round((plan === 'anticipo' ? t.total * settings.depositPercent / 100 : t.total) * 100) / 100;
+  const email = String(f.get('email') || '').trim();
   try {
     await setDoc(ref, {
+      ...(email && { email }),
       folio, plan, due, name: f.get('name').trim(), phone: f.get('phone').trim(), address: [f.get('address').trim(), t.rate ? `${t.rate.neighborhood}, ${t.rate.city}, ${t.rate.state}, CP ${t.rate.zip_to}` : f.get('area')].join(', ').slice(0, 300),
       items: t.lines.map(({ id, name, qty, price }) => ({ id, name, qty, price })),
       shipping: t.shipping, carrier: t.rate && !t.free ? `${t.rate.carrier} ${t.rate.service} · ${t.rate.package}` : 'Envío gratis',
