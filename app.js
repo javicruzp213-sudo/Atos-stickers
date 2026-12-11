@@ -17,9 +17,7 @@ const badge = () => { $('cartCount').textContent = cart.reduce((n, i) => n + i.q
 function modal(html) { $('modalContent').innerHTML = html; $('modal').classList.add('open'); }
 window.closeModal = () => $('modal').classList.remove('open');
 
-function renderProducts() {
-  if (!products.length) return;
-  $('products').innerHTML = products.map(p => `
+const card = p => `
     <article class="product">
       <span class="tag ${p.available ? 'available' : 'unavailable'}">${p.available ? 'Disponible' : 'Agotado'}</span>
       <div class="product-image">${String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : '<div class="no-image">Sin imagen</div>'}</div>
@@ -28,11 +26,19 @@ function renderProducts() {
       <div class="price">${money(p.price)}</div>
       ${p.wholesalePrice ? `<p>Mayoreo (${settings.wholesaleMin}+): ${money(p.wholesalePrice)} c/u</p>` : ''}
       <button type="button" class="action" data-add="${esc(p.id)}" ${p.available ? '' : 'disabled'}>Agregar al carrito</button>
-    </article>`).join('');
+    </article>`;
+
+function renderProducts() {
+  if (!products.length) return;
+  $('products').innerHTML = products.map(card).join('');
+  // Inicio: solo 6 de muestra; el resto se ve en "Ver todos"
+  $('featured').innerHTML = products.slice(0, 6).map(card).join('');
+  $('featuredAll').hidden = products.length <= 6;
+  $('featuredAll').textContent = `Ver todos los stickers (${products.length}) →`;
   window.filterProducts?.();
 }
 
-$('products').addEventListener('click', e => {
+const onGrid = e => {
   const img = e.target.closest('.product-image img');
   if (img) return modal(`<img class="zoom-image" src="${esc(img.src)}" alt="${esc(img.alt)}"><h2 style="margin-top:12px">${esc(img.alt)}</h2>`);
   const id = e.target.closest('[data-add]')?.dataset.add;
@@ -41,7 +47,9 @@ $('products').addEventListener('click', e => {
   if (item) item.qty++; else cart.push({ id, qty: 1 });
   save();
   window.openCart();
-});
+};
+$('products').addEventListener('click', onGrid);
+$('featured').addEventListener('click', onGrid);
 
 // Envío calculado para la dirección y cantidad actuales
 let quote = null;

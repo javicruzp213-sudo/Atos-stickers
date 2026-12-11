@@ -1165,10 +1165,10 @@
     html { scroll-behavior: auto; }
     [data-view]:not(.view-on) { display: none !important; }
     main { min-height: 70vh; }
-    .quickbar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-top: 12px; padding-bottom: 4px; }
-    .quickbar a { padding: 13px 8px; border-radius: 12px; text-align: center; font-weight: 700; text-decoration: none; color: #fff; background: #7c3aed; border: 2px solid transparent; }
-    .quickbar a + a { background: #1d4ed8; }
-    .quickbar a.active { border-color: #fff; }
+    .quickbar { display: flex; gap: 8px; padding-top: 10px; padding-bottom: 2px; }
+    .see-all { display: block; text-align: center; margin-top: 16px; text-decoration: none; }
+    .quickbar a { flex: 1; padding: 8px 6px; border-radius: 999px; text-align: center; font-size: 14px; font-weight: 600; text-decoration: none; color: inherit; border: 1px solid rgba(124,58,237,.6); }
+    .quickbar a.active { background: #7c3aed; color: #fff; }
     .track-box { max-width: 520px; }
     .orders-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
     .orders-tabs button { padding: 12px; border-radius: 12px; border: 1px solid #7c3aed; background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
@@ -1189,7 +1189,7 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>
           Inicio
         </a>
-        <a href="#catalogo" onclick="closeMenu()">Catálogo</a>
+        <a href="#catalogo" onclick="closeMenu()">Ver todos / Catálogo</a>
         <a href="#personaliza" onclick="closeMenu()">Personaliza</a>
         <a href="#compras" onclick="closeMenu()">Mis compras</a>
         <a href="#rastreo" onclick="closeMenu()">Rastrear envío</a>
@@ -1262,10 +1262,18 @@
       </div>
     </div>
 
+    <section class="section-tight" id="destacados" data-view="inicio">
+      <div class="wrap">
+        <div class="section-head"><h2>Stickers para ti</h2></div>
+        <div class="products" id="featured"></div>
+        <a class="action see-all" id="featuredAll" href="#catalogo" hidden>Ver todos los stickers →</a>
+      </div>
+    </section>
+
     <section id="catalogo" data-view="catalogo">
       <div class="wrap">
         <div class="section-head">
-          <h2>Nuestros Productos</h2>
+          <h2>Todos los stickers</h2>
           <a class="dark-link" href="https://wa.me/529841343905?text=Hola%20ATOS%2C%20quiero%20ver%20el%20cat%C3%A1logo" target="_blank" rel="noopener noreferrer">Pedir por WhatsApp →</a>
         </div>
         <input type="search" id="searchInput" class="search" placeholder="Buscar sticker..." aria-label="Buscar sticker" oninput="filterProducts()" hidden>
@@ -1412,7 +1420,7 @@
         <a class="brand logo" href="#inicio" aria-label="ASTOZ — inicio"></a>
         <div class="footer-links">
           <a href="#inicio">Inicio</a>
-          <a href="#catalogo">Catálogo</a>
+          <a href="#catalogo">Ver todos / Catálogo</a>
           <a href="#personaliza">Personaliza</a>
           <a href="#compras">Mis compras</a>
           <a href="mailto:hola@atosvinyl.com">Contacto</a>
