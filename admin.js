@@ -349,7 +349,9 @@ $('syncNow').onclick = () => syncShipments(true).catch(fail);
 function render() {
   $('productList').innerHTML = products.map(p => `<div class="card"><div class="product">
     ${String(p.image).startsWith('data:image/') ? `<img class="thumb" src="${esc(p.image)}" alt="">` : ''}
-    <div><strong>${esc(p.name)}</strong><br>${money(p.price)} · ${p.available ? 'Disponible' : 'Agotado'}</div></div>
+    <div><strong>${esc(p.name)}</strong><br>${money(p.price)} · ${!p.available ? 'Oculto' : p.stock === 0 ? 'Agotado' : 'Disponible'}</div></div>
+    <div class="stockrow"><label for="st_${p.id}">Stock</label><input id="st_${p.id}" type="number" inputmode="numeric" min="0" step="1" placeholder="∞" data-stock="${p.id}" value="${typeof p.stock === 'number' ? p.stock : ''}">
+      <small class="${typeof p.stock === 'number' && p.stock <= 3 ? 'low' : ''}">${typeof p.stock !== 'number' ? 'sin límite' : p.stock === 0 ? 'agotado' : p.stock <= 3 ? 'quedan pocos' : 'piezas'}</small></div>
     <div class="actions two"><button class="alt" data-edit="${p.id}">Editar</button><button class="danger" data-del="${p.id}">Eliminar</button></div></div>`).join('') || '<p class="empty">Sin stickers todavía.</p>';
 
   renderOrders();
@@ -401,6 +403,7 @@ $('productForm').onsubmit = async e => {
     await setDoc(ref, {
       name: f.name.value.trim(), details: f.details.value.trim(), price: Number(f.price.value),
       wholesalePrice: Number(f.wholesalePrice.value) || 0, available: f.available.checked,
+      stock: f.stock.value === '' ? null : Math.max(0, Math.floor(Number(f.stock.value) || 0)),
       image: f.file.files[0] ? await compress(f.file.files[0]) : old?.image || ''
     });
     e.target.reset();
@@ -442,8 +445,26 @@ $('payForm').onsubmit = async e => {
   try { await setDoc(doc(db, 'settings', 'store'), d); await load(); alert('Guardado'); } catch (err) { fail(err); }
 };
 
+// Stock: se descuenta cuando el pedido se acepta (en preparación o después) y se devuelve si se cancela
+async function applyStock(o, status) {
+  const hold = ['en preparación', 'enviado', 'entregado'].includes(status);
+  if (hold === !!o.stockDeducted || (!hold && status !== 'cancelado')) return;
+  const sign = hold ? -1 : 1;
+  for (const i of o.items || []) {
+    if (!i.id) continue;
+    const ref = doc(db, 'products', i.id);
+    await runTransaction(db, async tx => {
+      const s = await tx.get(ref);
+      if (s.exists() && typeof s.data().stock === 'number') tx.update(ref, { stock: Math.max(0, s.data().stock + sign * Number(i.qty || 0)) });
+    });
+  }
+  o.stockDeducted = hold;
+  await updateDoc(doc(db, 'orders', o.id), { stockDeducted: hold });
+}
+
 async function setStatus(o, status) {
   await updateDoc(doc(db, 'orders', o.id), { status });
+  await applyStock(o, status).catch(console.error);
   const done = !['pendiente', 'cancelado'].includes(status);
   await setDoc(doc(db, 'settings', 'estado_' + o.id), { status, ...(done && { folio: o.folio }) }, { merge: true });
   await autoMail(o.id);
@@ -558,6 +579,7 @@ async function buyLabel(o, btn) {
     const newCarrier = data.carrier || o.carrier || '';
     const cost = Number(data.cost || 0);
 
+    await applyStock(o, 'enviado').catch(console.error);
     await updateDoc(doc(db, 'orders', o.id), {
       status: 'enviado',
       zip: destZip,
@@ -773,7 +795,7 @@ document.addEventListener('click', async e => {
       const p = products.find(x => x.id === d.edit);
       const f = $('productForm').elements;
       f.id.value = p.id; f.name.value = p.name; f.details.value = p.details; f.price.value = p.price;
-      f.wholesalePrice.value = p.wholesalePrice || ''; f.available.checked = p.available; f.file.value = '';
+      f.wholesalePrice.value = p.wholesalePrice || ''; f.available.checked = p.available; f.stock.value = typeof p.stock === 'number' ? p.stock : ''; f.file.value = '';
       scrollTo(0, 0);
     } else if (d.del && confirm('¿Eliminar este sticker?')) {
       await deleteDoc(doc(db, 'products', d.del)); await load();
@@ -852,12 +874,18 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('change', e => {
+  if (e.target.dataset.stock) {
+    const v = e.target.value.trim();
+    updateDoc(doc(db, 'products', e.target.dataset.stock), { stock: v === '' ? null : Math.max(0, Math.floor(Number(v) || 0)) }).then(load).catch(fail);
+    return;
+  }
   const id = e.target.dataset.status;
   const status = e.target.value;
   const extra = {};
   if (id && !['pendiente', 'cancelado'].includes(status)) extra.folio = orders.find(o => o.id === id).folio;
   if (id && status === 'entregado') extra.deliveredAt = serverTimestamp();
   if (id) updateDoc(doc(db, 'orders', id), { status })
+    .then(() => applyStock(orders.find(o => o.id === id), status).catch(console.error))
     .then(() => setDoc(doc(db, 'settings', 'estado_' + id), { status, ...extra }, { merge: true }))
     .then(() => autoMail(id)).then(load).catch(fail);
 });

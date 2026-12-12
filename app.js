@@ -20,15 +20,18 @@ const badge = () => { $('cartCount').textContent = cart.reduce((n, i) => n + i.q
 function modal(html) { $('modalContent').innerHTML = html; window.prefill?.($('modalContent')); $('modal').classList.add('open'); }
 window.closeModal = () => $('modal').classList.remove('open');
 
+const stockOf = p => (typeof p.stock === 'number' ? p.stock : Infinity);
+const inStock = p => p.available && stockOf(p) > 0;
+const maxQty = p => Math.min(1000, stockOf(p));
 const card = p => `
     <article class="product">
-      <span class="tag ${p.available ? 'available' : 'unavailable'}">${p.available ? 'Disponible' : 'Agotado'}</span>
+      <span class="tag ${inStock(p) ? 'available' : 'unavailable'}">${!inStock(p) ? 'Agotado' : stockOf(p) <= 5 ? `Quedan ${stockOf(p)}` : 'Disponible'}</span>
       <div class="product-image">${String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : '<div class="no-image">Sin imagen</div>'}</div>
       <h3>${esc(p.name)}</h3>
       <p>${esc(p.details)}</p>
       <div class="price">${money(p.price)}</div>
       ${p.wholesalePrice ? `<p>Mayoreo (${settings.wholesaleMin}+): ${money(p.wholesalePrice)} c/u</p>` : ''}
-      <button type="button" class="action" data-add="${esc(p.id)}" ${p.available ? '' : 'disabled'}>Agregar al carrito</button>
+      <button type="button" class="action" data-add="${esc(p.id)}" ${inStock(p) ? '' : 'disabled'}>Agregar al carrito</button>
     </article>`;
 
 function renderProducts() {
@@ -45,10 +48,17 @@ const onGrid = e => {
   if (img) return modal(`<img class="zoom-image" src="${esc(img.src)}" alt="${esc(img.alt)}"><h2 style="margin-top:12px">${esc(img.alt)}</h2>`);
   const id = e.target.closest('[data-add]')?.dataset.add;
   if (!id) return;
+  const p = products.find(x => x.id === id);
   const item = cart.find(i => i.id === id);
-  if (item) item.qty++; else cart.push({ id, qty: 1 });
-  save();
-  window.openCart();
+  const limit = p ? maxQty(p) : 1000;
+  const limited = (item?.qty || 0) >= limit;
+  if (!limited) { if (item) item.qty++; else cart.push({ id, qty: 1 }); save(); }
+  const qty = cart.find(i => i.id === id)?.qty || 0;
+  modal(`<h2>${limited ? 'Ya tienes todas las piezas' : 'Agregado al carrito'}</h2>
+    <p><strong>${esc(p?.name || 'Sticker')}</strong> × ${qty}</p>
+    ${limited ? `<p class="muted">Solo hay ${limit} disponibles de este sticker.</p>` : ''}
+    <button type="button" class="action" style="width:100%" onclick="openCart()">Continuar con el pago</button>
+    <button type="button" class="action ghost" style="width:100%;margin-top:10px" onclick="closeModal()">Seguir viendo</button>`);
 };
 $('products').addEventListener('click', onGrid);
 $('featured').addEventListener('click', onGrid);
@@ -60,7 +70,8 @@ let quote = null;
 function totals() {
   const lines = cart.map(i => {
     const p = products.find(x => x.id === i.id);
-    if (!p || !p.available) return null;
+    if (!p || !inStock(p)) return null;
+    i = { ...i, qty: Math.min(i.qty, maxQty(p)) };
     const wholesale = i.qty >= settings.wholesaleMin && p.wholesalePrice > 0;
     const price = wholesale ? p.wholesalePrice : p.price;
     return { id: p.id, name: p.name, qty: i.qty, price, wholesale, amount: price * i.qty };
@@ -128,9 +139,10 @@ window.openCart = () => {
   if (!t.lines.length) return modal('<h2>🛒 Tu carrito</h2><p class="muted">Todavía no agregas stickers.</p>');
   modal(`<h2>🛒 Tu carrito</h2>
     ${t.lines.map(l => `<div class="cart-line"><span>${esc(l.name)}<br><small class="muted">${money(l.price)} c/u${l.wholesale ? ' · mayoreo' : ''}</small></span>
-      <span><input type="number" min="0" max="1000" value="${l.qty}" data-qty="${esc(l.id)}" aria-label="Cantidad" style="width:70px"> <strong>${money(l.amount)}</strong></span></div>`).join('')}
+      <span class="qty-wrap"><span class="stepper"><button type="button" data-step="-1" data-id="${esc(l.id)}" aria-label="Quitar uno">−</button><input type="number" min="0" max="1000" value="${l.qty}" data-qty="${esc(l.id)}" aria-label="Cantidad"><button type="button" data-step="1" data-id="${esc(l.id)}" aria-label="Agregar uno">+</button></span> <strong>${money(l.amount)}</strong></span></div>`).join('')}
     <div class="cart-line"><span>Envío</span><span>${t.free ? 'Gratis' : t.rate ? money(t.shipping) : 'Según tu dirección'}</span></div>
     ${t.shipping === null ? '' : `<div class="cart-line"><strong>Total a pagar</strong><strong>${money(t.total)}</strong></div>`}
+    <button type="button" class="action ghost" style="width:100%;margin:10px 0 0" onclick="closeModal()">+ Seguir viendo más stickers</button>
     ${!window.atosAuth?.user ? gate : t.shipping === null
       ? shippingForm()
       : `<form id="orderForm">
@@ -164,13 +176,17 @@ document.addEventListener('atos-auth', () => {
   if ($('modal').classList.contains('open') && $('modalContent').querySelector('[data-gate],#shipForm,#orderForm')) window.openCart();
 });
 
-$('modalContent').addEventListener('change', e => {
-  const id = e.target.dataset.qty;
-  if (!id) return;
-  const qty = Math.min(1000, Math.max(0, Math.floor(Number(e.target.value) || 0)));
+function setQty(id, qty) {
+  const p = products.find(x => x.id === id);
+  qty = Math.min(p ? maxQty(p) : 1000, Math.max(0, Math.floor(Number(qty) || 0)));
   cart = cart.map(i => i.id === id ? { ...i, qty } : i).filter(i => i.qty > 0);
   save();
   window.openCart();
+}
+$('modalContent').addEventListener('change', e => { if (e.target.dataset.qty) setQty(e.target.dataset.qty, e.target.value); });
+$('modalContent').addEventListener('click', e => {
+  const b = e.target.closest('[data-step]');
+  if (b) setQty(b.dataset.id, (cart.find(i => i.id === b.dataset.id)?.qty || 0) + Number(b.dataset.step));
 });
 
 async function placeOrder(e) {
