@@ -3,8 +3,11 @@ import { getFirestore, collection, doc, getDoc, getDocs, setDoc, serverTimestamp
 import { firebaseConfig, defaults, WHATSAPP, money, esc } from './config.js';
 import { initCompras, startPayment } from './compras.js';
 import { tellAdmin } from './push-client.js';
+import { initAccount } from './account.js';
 
-const db = getFirestore(initializeApp(firebaseConfig));
+const fbApp = initializeApp(firebaseConfig);
+const db = getFirestore(fbApp);
+initAccount(fbApp, db);
 const $ = id => document.getElementById(id);
 let products = [];
 let settings = { ...defaults };
@@ -14,7 +17,7 @@ try { cart = JSON.parse(localStorage.getItem('atos_cart')) || []; } catch { cart
 const wa = text => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
 const save = () => { try { localStorage.setItem('atos_cart', JSON.stringify(cart)); } catch {} badge(); };
 const badge = () => { $('cartCount').textContent = cart.reduce((n, i) => n + i.qty, 0); };
-function modal(html) { $('modalContent').innerHTML = html; $('modal').classList.add('open'); }
+function modal(html) { $('modalContent').innerHTML = html; window.prefill?.($('modalContent')); $('modal').classList.add('open'); }
 window.closeModal = () => $('modal').classList.remove('open');
 
 const card = p => `

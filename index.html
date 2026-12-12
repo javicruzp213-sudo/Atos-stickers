@@ -1203,6 +1203,52 @@
     .option small { color: #3b414c; }
     .option:hover { border-color: #6d28d9; }
     .option.selected { border: 2px solid #6d28d9; box-shadow: 0 0 0 3px rgba(109,40,217,.18); }
+
+    /* Cuenta de cliente */
+    .accountbtn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 13px 0 10px; border-radius: 999px; border: 1px solid #6d3bc4; background: rgba(124,58,237,.2); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .accountbtn svg { width: 18px; height: 18px; }
+    .accountbtn:hover { background: rgba(124,58,237,.38); }
+    .acc-avatar { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #7c3aed, #a100ff); color: #fff; font-size: 13px; font-weight: 800; }
+    .acc-avatar.big { width: 48px; height: 48px; font-size: 20px; }
+    @media (max-width: 360px) { .accountbtn .acc-text { display: none; } .accountbtn { padding: 0 10px; } }
+    .auth-bg { position: fixed; inset: 0; z-index: 90; display: none; align-items: flex-end; justify-content: center; background: rgba(4,3,10,.72); backdrop-filter: blur(4px); }
+    .auth-bg.open { display: flex; }
+    .auth-sheet { width: min(440px, 100%); max-height: 94vh; overflow-y: auto; padding: 18px 20px 26px; color: #fff; border-radius: 24px 24px 0 0;
+      background: radial-gradient(420px 220px at 50% -40px, rgba(124,58,237,.5), transparent 70%), linear-gradient(180deg, #14101f, #0a0a0f 40%);
+      border: 1px solid #2a2140; border-bottom: 0; box-shadow: 0 -20px 60px rgba(124,58,237,.25); }
+    @media (min-width: 700px) { .auth-bg { align-items: center; } .auth-sheet { border-radius: 24px; border-bottom: 1px solid #2a2140; max-height: 90vh; } }
+    .a-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .a-top img { height: 30px; width: auto; }
+    .a-x { width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
+    .auth-sheet h2 { margin: 4px 0 4px; font-size: 24px; letter-spacing: -.01em; }
+    .auth-sheet h3 { margin: 18px 0 2px; font-size: 14px; color: #c9a6ff; text-transform: uppercase; letter-spacing: .08em; }
+    .a-sub { margin: 0 0 16px; color: #b9b6c6; font-size: 14px; }
+    .a-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; border: 0; border-radius: 14px; background: #fff; color: #1b1b22; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+    .a-or { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: #8d89a0; font-size: 12px; }
+    .a-or::before, .a-or::after { content: ""; flex: 1; height: 1px; background: #2c2840; }
+    .a-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: #15131e; border: 1px solid #272339; margin-bottom: 6px; }
+    .a-tabs button { min-height: 42px; border: 0; border-radius: 10px; background: none; color: #a8a4ba; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+    .a-tabs button.on { background: linear-gradient(135deg, #7c3aed, #9a1fff); color: #fff; box-shadow: 0 6px 18px rgba(124,58,237,.4); }
+    .a-field { margin: 12px 0 0; }
+    .a-field label { display: block; margin: 0 0 6px; font-size: 12px; font-weight: 700; color: #b9b6c6; }
+    .a-field input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid #2c2840; border-radius: 12px; background: #13111b; color: #fff; font: inherit; font-size: 16px; }
+    .a-field input:focus { outline: 2px solid #8b45f5; outline-offset: 1px; border-color: transparent; }
+    .a-two { display: grid; grid-template-columns: 1fr 110px; gap: 10px; }
+    .a-pass { position: relative; }
+    .a-pass input { padding-right: 78px; }
+    .a-pass button { position: absolute; right: 4px; top: 4px; bottom: 4px; width: 64px; border: 0; border-radius: 9px; background: none; color: #c9a6ff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .a-main { width: 100%; min-height: 52px; margin-top: 16px; border: 0; border-radius: 14px; background: linear-gradient(90deg, #7c3aed, #a100ff); color: #fff; font: inherit; font-size: 16px; font-weight: 800; box-shadow: 0 10px 26px rgba(124,58,237,.45); cursor: pointer; }
+    .a-main:disabled, .a-google:disabled { opacity: .6; }
+    .a-link { display: block; margin: 10px 0 0; padding: 4px 0; border: 0; background: none; color: #c9a6ff; font: inherit; font-size: 13px; cursor: pointer; text-decoration: underline; }
+    .a-msg { min-height: 18px; margin: 10px 0 0; font-size: 13px; color: #ff8fa3; }
+    .a-msg.ok { color: #6ee7b7; }
+    .a-note { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: #1d1a2b; font-size: 13px; color: #d6d2e6; }
+    .a-note .a-link { display: inline; margin: 0; }
+    .a-fine { margin: 16px 0 0; text-align: center; font-size: 12px; color: #7f7b92; }
+    .a-who { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+    .a-who strong { display: block; font-size: 18px; } .a-who small { color: #a8a4ba; }
+    .a-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .a-ghost { display: flex; align-items: center; justify-content: center; min-height: 46px; border: 1px solid #34304a; border-radius: 12px; background: none; color: #fff; font: inherit; font-weight: 700; font-size: 14px; text-decoration: none; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -1222,6 +1268,7 @@
         <a href="#contacto" onclick="closeMenu()">Contacto</a>
       </nav>
       <div class="nav-actions">
+        <button type="button" class="accountbtn" id="accountBtn" aria-label="Iniciar sesión o crear cuenta"><span class="acc-text">Entrar</span></button>
         <button type="button" class="iconbtn" aria-label="Buscar en catálogo" onclick="openSearch()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         </button>
@@ -1236,6 +1283,8 @@
       </div>
     </div>
   </header>
+
+  <div class="auth-bg" id="authBg"></div>
 
   <main>
     <div class="hero" id="inicio" data-view="inicio">
