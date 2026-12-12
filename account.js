@@ -43,11 +43,14 @@ async function loadProfile() {
 async function saveProfile(data) {
   profile = { ...profile, ...data, email: user.email || profile.email || '' };
   writeCache(); window.atosProfile = profile;
+  document.dispatchEvent(new Event('atos-auth'));
   const clean = { name: profile.name || '', email: profile.email, updatedAt: serverTimestamp() };
   FIELDS.forEach(k => { clean[k] = String(profile[k] || '').slice(0, 120); });
   clean.name = clean.name.slice(0, 80);
   await setDoc(doc(db, 'users', user.uid), clean, { merge: true });
 }
+
+window.saveAddress = data => user ? saveProfile(data).then(header) : Promise.reject(new Error('sin sesión'));
 
 // Rellena formularios de compra (nombre, correo, dirección) si el campo está vacío
 window.prefill = root => {
@@ -60,10 +63,12 @@ window.prefill = root => {
 function header() {
   const b = $('accountBtn');
   if (user) {
-    const first = (profile.name || user.displayName || user.email || '?').trim().split(/\s+/)[0];
-    b.innerHTML = `<span class="acc-avatar">${esc(first[0].toUpperCase())}</span><span class="acc-text">${esc(first.slice(0, 12))}</span>`;
-    b.setAttribute('aria-label', 'Mi cuenta');
+    const first = (profile.name || user.displayName || user.email || '?').trim();
+    b.className = 'accountbtn user';
+    b.innerHTML = `<span class="acc-avatar">${esc(first[0].toUpperCase())}</span>`;
+    b.setAttribute('aria-label', 'Mi cuenta de ' + first.split(/\s+/)[0]);
   } else {
+    b.className = 'accountbtn';
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span class="acc-text">Entrar</span>';
     b.setAttribute('aria-label', 'Iniciar sesión o crear cuenta');
   }
@@ -86,8 +91,10 @@ function sheet() {
       <div><strong>${esc(profile.name || 'Mi cuenta')}</strong><small>${esc(user.email || '')}</small></div></div>
     ${!user.emailVerified && user.providerData.some(p => p.providerId === 'password') ? '<p class="a-note">Confirma tu correo con el enlace que te enviamos. <button type="button" class="a-link" data-a="verify">Reenviar</button></p>' : ''}
     <form id="authForm" novalidate data-form="profile">
-      <h3>Mis datos de envío</h3>
+      <h3>Mis datos</h3>
       ${field('Nombre completo', 'name', `autocomplete="name" maxlength="80" required value="${esc(profile.name || '')}"`)}
+      <h3>Dirección de entrega</h3>
+      <p class="a-sub" style="margin:2px 0 0;font-size:13px">Cámbiala cuando quieras: se usará en tus próximos pedidos.</p>
       ${addressFields(profile)}
       <p class="a-msg" id="aMsg" role="alert">${esc(note)}</p>
       <button type="submit" class="a-main">Guardar cambios</button>
@@ -124,6 +131,7 @@ function sheet() {
 function render() {
   $('authBody').innerHTML = sheet();
 }
+window.openAccount = () => open();
 function open() { note = ''; render(); $('authBg').classList.add('open'); document.body.style.overflow = 'hidden'; }
 function close() { $('authBg').classList.remove('open'); document.body.style.overflow = ''; }
 const msg = (t, ok) => { const m = $('aMsg'); if (m) { m.textContent = t; m.className = 'a-msg' + (ok ? ' ok' : ''); } };
@@ -154,7 +162,7 @@ async function submit(e) {
       FIELDS.forEach(k => { data[k] = (f[k] || '').trim(); });
       try { await saveProfile(data); note = 'Cuenta creada. Te enviamos un correo para confirmarla.'; }
       catch { profile = { ...profile, ...data }; writeCache(); window.atosProfile = profile; note = 'Cuenta creada, pero no pude guardar tu dirección en línea. La usaremos en este dispositivo.'; }
-      render();
+      header(); render();
     } else {
       const data = { name: f.name.trim() };
       FIELDS.forEach(k => { data[k] = (f[k] || '').trim(); });
@@ -203,6 +211,10 @@ export function initAccount(app, firestore) {
       else if (wasOut && u.providerData.some(p => p.providerId === 'google.com')) saveProfile({}).catch(() => {});
     } else { profile = {}; window.atosProfile = null; }
     header();
+    window.atosAuth = { ready: true, user: !!u };
+    document.dispatchEvent(new Event('atos-auth'));
+    // si entró desde el carrito, regresa directo a su compra
+    if (u && wasOut && $('modal')?.classList.contains('open')) close();
     if ($('authBg').classList.contains('open')) render();
   });
 }

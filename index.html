@@ -1210,6 +1210,15 @@
     .accountbtn:hover { background: rgba(124,58,237,.38); }
     .acc-avatar { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #7c3aed, #a100ff); color: #fff; font-size: 13px; font-weight: 800; }
     .acc-avatar.big { width: 48px; height: 48px; font-size: 20px; }
+    .accountbtn.user { width: 40px; padding: 0; justify-content: center; border: 2px solid #8b45f5; background: none; }
+    .accountbtn.user .acc-avatar { width: 30px; height: 30px; }
+    .gate { margin-top: 14px; padding: 16px; border-radius: 16px; background: #14111d; border: 1px solid #3a2a5c; color: #fff; text-align: center; }
+    .gate p { margin: 0 0 8px; }
+    .addr-card { display: grid; gap: 3px; margin: 10px 0; padding: 14px; border-radius: 14px; border: 1px solid #8b45f5; background: rgba(124,58,237,.1); font-size: 14px; }
+    .addr-card small { color: #8b45f5; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 11px; }
+    .addr-change { justify-self: start; margin-top: 6px; padding: 6px 0; border: 0; background: none; color: #6d28d9; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+    .check-row { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 13px; }
+    .check-row input { width: 18px; height: 18px; accent-color: #7c3aed; }
     @media (max-width: 360px) { .accountbtn .acc-text { display: none; } .accountbtn { padding: 0 10px; } }
     .auth-bg { position: fixed; inset: 0; z-index: 90; display: none; align-items: flex-end; justify-content: center; background: rgba(4,3,10,.72); backdrop-filter: blur(4px); }
     .auth-bg.open { display: flex; }

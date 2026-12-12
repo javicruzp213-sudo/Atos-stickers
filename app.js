@@ -73,19 +73,34 @@ function totals() {
   return { lines, pieces, subtotal, free, rate, shipping, total: subtotal + (shipping || 0), wholesale: lines.some(l => l.wholesale) };
 }
 
-const shippingForm = () => `<form id="shipForm">
-  <p class="muted">Escribe a dónde enviamos para ver tu total.</p>
-  <div class="field"><label>Código postal</label><input name="zip_to" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required></div>
-  <div class="field"><label>Estado</label><input name="state" required maxlength="80"></div>
-  <div class="field"><label>Municipio o alcaldía</label><input name="city" required maxlength="80"></div>
-  <div class="field"><label>Colonia</label><input name="neighborhood" required maxlength="80"></div>
+let otherAddr = false; // el cliente eligió una dirección distinta a la guardada
+const savedAddr = () => { const p = window.atosProfile; return !otherAddr && p && p.zip && p.state && p.city && p.neighborhood ? p : null; };
+const gate = `<div class="gate" data-gate>
+  <p><strong>Inicia sesión para continuar</strong></p>
+  <p class="muted">Así guardamos tu dirección de entrega y comprar es más rápido.</p>
+  <button type="button" class="action" style="width:100%" onclick="openAccount()">Iniciar sesión o crear cuenta</button>
+</div>`;
+const shippingForm = () => { const p = savedAddr(); return `<form id="shipForm">
+  <p class="muted">${p ? 'Confirma a dónde enviamos para ver tu total.' : 'Escribe a dónde enviamos para ver tu total.'}</p>
+  ${p ? `<div class="addr-card"><small>Enviar a</small><strong>${esc(p.street || 'Mi dirección guardada')}</strong>
+    <span>${esc(p.neighborhood)}, ${esc(p.city)}, ${esc(p.state)} · CP ${esc(p.zip)}</span>
+    <button type="button" class="addr-change" data-addr="change">Usar otra dirección</button></div>` : ''}
+  <div id="shipFields" ${p ? 'hidden' : ''}>
+    <div class="field"><label>Código postal</label><input name="zip_to" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required></div>
+    <div class="field"><label>Estado</label><input name="state" required maxlength="80"></div>
+    <div class="field"><label>Municipio o alcaldía</label><input name="city" required maxlength="80"></div>
+    <div class="field"><label>Colonia</label><input name="neighborhood" required maxlength="80"></div>
+    <label class="check-row"><input type="checkbox" name="saveAddr"> Guardar como mi dirección de entrega</label>
+  </div>
   <button type="submit" class="action" style="width:100%">Ver total a pagar</button>
   <div id="shipError"></div>
-</form>`;
+</form>`; };
 
 async function getShipping(e) {
   e.preventDefault();
   const address = Object.fromEntries(new FormData(e.target));
+  if (address.saveAddr) window.saveAddress?.({ zip: address.zip_to, state: address.state, city: address.city, neighborhood: address.neighborhood }).catch(() => {});
+  delete address.saveAddr;
   const button = e.target.querySelector('[type=submit]');
   button.disabled = true;
   button.textContent = 'Calculando...';
@@ -116,7 +131,7 @@ window.openCart = () => {
       <span><input type="number" min="0" max="1000" value="${l.qty}" data-qty="${esc(l.id)}" aria-label="Cantidad" style="width:70px"> <strong>${money(l.amount)}</strong></span></div>`).join('')}
     <div class="cart-line"><span>Envío</span><span>${t.free ? 'Gratis' : t.rate ? money(t.shipping) : 'Según tu dirección'}</span></div>
     ${t.shipping === null ? '' : `<div class="cart-line"><strong>Total a pagar</strong><strong>${money(t.total)}</strong></div>`}
-    ${t.shipping === null
+    ${!window.atosAuth?.user ? gate : t.shipping === null
       ? shippingForm()
       : `<form id="orderForm">
           <div class="field"><label>Nombre completo</label><input name="name" required maxlength="80"></div>
@@ -125,12 +140,29 @@ window.openCart = () => {
           <div class="field"><label>Calle, número y referencias</label><textarea name="address" required maxlength="150"></textarea></div>
           ${t.free ? '<div class="field"><label>Colonia, municipio, estado y C.P.</label><input name="area" required maxlength="140"></div>' : ''}
           ${t.wholesale ? `<div class="field"><label>¿Cuánto pagas ahora?</label><select name="plan"><option value="anticipo">Anticipo ${settings.depositPercent}%: ${money(t.total * settings.depositPercent / 100)}</option><option value="total">Total: ${money(t.total)}</option></select></div>` : ''}
+          <label class="check-row"><input type="checkbox" name="saveAddr"> Guardar esta dirección en mi cuenta</label>
           <button type="submit" class="action" style="width:100%">Hacer pedido y ver datos de transferencia</button>
           <div id="orderError"></div>
         </form>`}`);
   $('orderForm')?.addEventListener('submit', placeOrder);
   $('shipForm')?.addEventListener('submit', getShipping);
+  if (otherAddr) { const a = $('orderForm')?.elements.address; if (a) a.value = ''; }
 };
+
+// Cambiar a otra dirección de entrega
+$('modalContent').addEventListener('click', e => {
+  if (!e.target.closest('[data-addr="change"]')) return;
+  otherAddr = true;
+  $('shipFields').hidden = false;
+  e.target.closest('.addr-card').hidden = true;
+  $('shipFields').querySelectorAll('input:not([type=checkbox])').forEach(i => { i.value = ''; });
+  $('shipFields').querySelector('input').focus();
+});
+
+// Al iniciar o cerrar sesión, el carrito se actualiza solo
+document.addEventListener('atos-auth', () => {
+  if ($('modal').classList.contains('open') && $('modalContent').querySelector('[data-gate],#shipForm,#orderForm')) window.openCart();
+});
 
 $('modalContent').addEventListener('change', e => {
   const id = e.target.dataset.qty;
@@ -166,6 +198,8 @@ async function placeOrder(e) {
     $('orderError').innerHTML = `<div class="notice error">No pudimos registrar tu pedido. <a href="${wa('Hola ASTOZ, no pude registrar mi pedido')}" target="_blank" rel="noopener"><u>Escríbenos por WhatsApp</u></a>.</div>`;
     return;
   }
+  if (f.get('saveAddr')) window.saveAddress?.({ street: String(f.get('address') || '').trim().slice(0, 120), ...(t.rate && !t.free && { zip: t.rate.zip_to, state: t.rate.state, city: t.rate.city, neighborhood: t.rate.neighborhood }) }).catch(() => {});
+  otherAddr = false;
   tellAdmin('new-order', ref.id);
   cart = [];
   save();
