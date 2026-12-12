@@ -28,20 +28,11 @@ function read() {
 let orders = read();
 const store = () => { try { localStorage.setItem(keyFor(uid), JSON.stringify(orders.slice(0, 20))); } catch {} };
 
-// Al entrar o salir de una cuenta se cambia de lista. Las compras hechas antes de que existieran
-// las cuentas pasan a la primera cuenta que entre en este teléfono (solo una vez).
+// Al entrar o salir de una cuenta se cambia de lista (las compras anteriores a las cuentas quedan solo para quien no ha iniciado sesión).
 document.addEventListener('atos-auth', () => {
   const next = window.atosAuth?.uid || null;
   if (next === uid) return;
   uid = next;
-  try {
-    if (uid && !localStorage.getItem('atos_orders_claimed')) {
-      const legacy = JSON.parse(localStorage.getItem(KEY_GUEST) || '[]');
-      if (legacy.length && !localStorage.getItem(keyFor(uid))) localStorage.setItem(keyFor(uid), JSON.stringify(legacy));
-      localStorage.removeItem(KEY_GUEST);
-      localStorage.setItem('atos_orders_claimed', uid);
-    }
-  } catch {}
   orders = read();
   if (!db) return;
   chosen = null; open = null;
@@ -214,7 +205,7 @@ function card(o) {
       ? `<p class="muted">Pediste cancelar. Te confirmaremos pronto. <a target="_blank" rel="noopener" href="${wa(`Hola ASTOZ, quiero cancelar mi pedido ${folio || reference(o.id)}`)}"><u>Escribir por WhatsApp</u></a></p>`
       : `<button type="button" class="quote-link" data-cancel="${o.id}">Cancelar pedido</button>`) : ''}
     ${rating(o)}
-    ${finished(o) ? `<button type="button" class="quote-link" data-hide="${o.id}">Quitar de mi lista</button>` : ''}
+    <button type="button" class="quote-link" data-hide="${o.id}">Quitar de mi lista</button>
   </details>`;
 }
 
@@ -317,5 +308,5 @@ export function initCompras(database, settingsGetter) {
   setInterval(() => { if (!document.hidden) refresh(); }, 60000);
   render();
   refresh();
-  pushButton($('listaCompras'), '🔔 Avisarme del estado de mi pedido', () => ({ orderIds: orders.map(o => o.id) }));
+  pushButton($('listaCompras'), 'Avisarme del estado de mi pedido', () => ({ orderIds: orders.map(o => o.id) }));
 }

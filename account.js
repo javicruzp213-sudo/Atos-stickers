@@ -204,6 +204,9 @@ export function initAccount(app, firestore) {
   header();
   onAuthStateChanged(auth, async u => {
     const wasOut = !user; user = u;
+    window.atosProfile = null; // no mostrar datos de la cuenta anterior mientras carga la nueva
+    window.atosAuth = { ready: true, user: !!u, uid: u?.uid || null };
+    document.dispatchEvent(new Event('atos-auth'));
     if (u) {
       await loadProfile();
       // Google: guarda nombre y correo la primera vez (la dirección se agrega después)

@@ -10,7 +10,7 @@
   <title>ASTOZ | Stickers de vinilo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400..800;1,400..800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=Space+Grotesk:wght@500..700&display=swap" rel="stylesheet">
   <style>
     :root {
       --black: #070707;
@@ -31,7 +31,7 @@
       margin: 0;
       background: var(--paper);
       color: var(--ink);
-      font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
+      font-family: "Inter", "Segoe UI", Arial, sans-serif;
     }
     a { color: inherit; text-decoration: none; }
     button, input, select, textarea { font: inherit; }
@@ -1293,6 +1293,20 @@
     .cart-summary div { display: flex; justify-content: space-between; gap: 12px; }
     .cart-summary .grand { margin-top: 4px; padding-top: 12px; border-top: 1px solid #ece8f5; color: #14111d; font-size: 17px; font-weight: 800; }
     .cart-more { display: block; margin: 6px 0 14px; padding: 6px 0; border: 0; background: none; color: #5b21b6; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+
+    /* Tipografía: Space Grotesk para títulos, Inter para texto */
+    h1, h2, h3, .eyebrow, .price, .primary, .ghost-btn, .option b, .order-bar h2, .cart-head h2, .a-main, .accountbtn, .action { font-family: "Space Grotesk", "Inter", sans-serif; }
+    h1 { font-weight: 700; letter-spacing: -1.4px; }
+    h1 em { font-weight: 700; letter-spacing: -2.6px; }
+    .eyebrow { letter-spacing: .32em; font-weight: 600; }
+    .ico { flex-shrink: 0; }
+    .primary, .ghost-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
+    .option-icon { display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 8px; border-radius: 16px; background: rgba(255,255,255,.55); border: 1px solid #8a929d; color: #14161c; font-size: 0; }
+    .option.selected .option-icon { background: #14161c; border-color: #14161c; color: #fff; }
+    .option b { font-size: 17px; }
+    .step i svg, .order-bar-steps i svg { display: block; }
+    .step i, .order-bar-steps i { font-size: 0; }
+    .wholesale-badge { letter-spacing: .08em; text-transform: uppercase; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -1338,8 +1352,8 @@
           <h1>Decora. Personaliza.<em>Destaca.</em></h1>
           <p>Stickers de alta calidad, con acabado premium, resistentes al agua y de larga duración. Explora el catálogo o crea el tuyo con nuestro asistente.</p>
           <div class="hero-cta-row">
-            <a class="primary" href="#catalogo">🛒 Comprar ahora →</a>
-            <button type="button" class="ghost-btn" onclick="toggleAI()">✦ Cotizar con IA</button>
+            <a class="primary" href="#catalogo"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a1 1 0 001 .8h8.8a1 1 0 001-.8L20 7H6"/></svg>Comprar ahora<svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <button type="button" class="ghost-btn" onclick="toggleAI()"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2z"/></svg>Cotizar con IA</button>
           </div>
         </div>
         <div class="hero-art" aria-label="Stickers die-cut ASTOZ">
@@ -1450,11 +1464,11 @@
         <a class="order-bar" href="#rastreo">
           <div class="order-bar-title"><h2>Estado de tu pedido</h2><p>Da seguimiento en tiempo real</p></div>
           <div class="order-bar-steps">
-            <span><i class="on">✓</i>Pedido<br>recibido</span>
+            <span><i class="on"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Pedido<br>recibido</span>
             <span><i>▣</i>En<br>preparación</span>
-            <span><i>📦</i>Enviado</span>
-            <span><i>🚚</i>En<br>camino</span>
-            <span><i>★</i>Entregado</span>
+            <span><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg></i>Enviado</span>
+            <span><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h11v10H2zM13 10h4l3 3v3h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg></i>En<br>camino</span>
+            <span><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg></i>Entregado</span>
           </div>
         </a>
       </div>
@@ -1480,11 +1494,11 @@
           <p id="envioEvento" aria-live="polite"></p>
         </div>
         <div class="steps" id="envioPasos">
-          <div class="step"><i>✓</i>Pago<br>confirmado</div>
+          <div class="step"><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Pago<br>confirmado</div>
           <div class="step"><i>▣</i>En<br>preparación</div>
-          <div class="step"><i>📦</i>Envío<br>registrado</div>
-          <div class="step"><i>🚚</i>En camino</div>
-          <div class="step"><i>★</i>Entregado</div>
+          <div class="step"><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg></i>Envío<br>registrado</div>
+          <div class="step"><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h11v10H2zM13 10h4l3 3v3h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg></i>En camino</div>
+          <div class="step"><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg></i>Entregado</div>
         </div>
       </div>
     </section>
@@ -1500,16 +1514,16 @@
     <section id="personaliza" class="section-tight" data-view="inicio personaliza">
       <div class="wrap buy-grid">
         <div class="buy-options">
-          <h2>♛ Opciones de Compra</h2>
+          <h2>Opciones de compra</h2>
           <p>Elige la opción que se adapte a ti.</p>
           <div class="option-row">
             <button type="button" class="option selected" onclick="selectBuyOption(this, false)">
-              <div class="option-icon">🛒</div>
+              <div class="option-icon"><svg class="ico" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a1 1 0 001 .8h8.8a1 1 0 001-.8L20 7H6"/></svg></div>
               <b>Menudeo</b>
               <small>Desde 1 sticker</small>
             </button>
             <button type="button" class="option" onclick="selectBuyOption(this, true)">
-              <div class="option-icon">📦</div>
+              <div class="option-icon"><svg class="ico" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg></div>
               <b>Mayoreo</b>
               <small>Desde 10 stickers*</small>
             </button>
@@ -1518,7 +1532,7 @@
 
         <div class="wholesale-box">
           <div>
-            <span class="wholesale-badge">🤝 Pedidos Mayoristas</span>
+            <span class="wholesale-badge">Pedidos mayoristas</span>
             <p>Para pedidos de mayoreo solicita tu pedido con un <strong>anticipo del 50% del total</strong>. El saldo se liquida antes del envío.</p>
             <ul>
               <li>Precio especial por volumen</li>

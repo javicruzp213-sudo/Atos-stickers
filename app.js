@@ -236,7 +236,7 @@ async function placeOrder(e) {
 }
 
 window.openWholesale = () => {
-  modal(`<h2>🤝 Cotización de mayoreo</h2><form id="wsForm">
+  modal(`<h2>Cotización de mayoreo</h2><form id="wsForm">
     <div class="field"><label>Medida en cm</label><input name="size" required placeholder="Ej. 7x7"></div>
     <div class="field"><label>Cantidad</label><input name="qty" type="number" min="${Number(settings.wholesaleMin)}" required></div>
     <div class="field"><label>Detalles del diseño</label><textarea name="notes"></textarea></div>
