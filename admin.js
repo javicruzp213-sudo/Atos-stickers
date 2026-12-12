@@ -177,7 +177,7 @@ function suspicious(o) {
 }
 
 const GROUPS = [
-  ['pendiente', 'Por cobrar'], ['en preparación', 'Por enviar'], ['enviado', 'En camino'], ['terminados', 'Terminados']
+  ['pendiente', 'Por cobrar', '💰'], ['en preparación', 'Por enviar', '📦'], ['enviado', 'En camino', '🚚'], ['terminados', 'Terminados', '✅']
 ];
 const inGroup = (o, key) => key === 'terminados' ? ['entregado', 'cancelado'].includes(o.status) : o.status === key;
 let search = '';
@@ -252,8 +252,8 @@ function orderCard(o, isOpen) {
 function renderOrders() {
   const count = key => orders.filter(o => inGroup(o, key)).length;
   filter ||= GROUPS.map(g => g[0]).find(count) || 'pendiente';
-  $('filters').innerHTML = GROUPS.map(([key, name]) =>
-    `<button type="button" class="${key === filter ? 'on' : ''}" data-filter="${key}">${name}<strong>${count(key)}</strong></button>`).join('');
+  $('filters').innerHTML = GROUPS.map(([key, name, icon]) =>
+    `<button type="button" class="${key === filter ? 'on' : ''}" data-filter="${key}"><i>${icon}</i>${name}<strong>${count(key)}</strong></button>`).join('');
   $('orderBadge').textContent = count('pendiente') + count('en preparación') || '';
   $('clearCancelled').hidden = filter !== 'terminados' || !orders.some(o => o.status === 'cancelado');
 
