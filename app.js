@@ -20,12 +20,13 @@ const badge = () => { $('cartCount').textContent = cart.reduce((n, i) => n + i.q
 function modal(html) { $('modalContent').innerHTML = html; window.prefill?.($('modalContent')); $('modal').classList.add('open'); }
 window.closeModal = () => $('modal').classList.remove('open');
 
+const FEATURED = 4; // el inicio solo muestra una muestra; el resto está en "Ver todo el catálogo"
 const stockOf = p => (typeof p.stock === 'number' ? p.stock : Infinity);
 const inStock = p => p.available && stockOf(p) > 0;
 const maxQty = p => Math.min(1000, stockOf(p));
 const card = p => `
     <article class="product">
-      <span class="tag ${inStock(p) ? 'available' : 'unavailable'}">${!inStock(p) ? 'Agotado' : stockOf(p) <= 5 ? `Quedan ${stockOf(p)}` : 'Disponible'}</span>
+      <span class="tag ${!inStock(p) ? 'soldout' : stockOf(p) <= 5 ? 'low' : 'available'}">${!inStock(p) ? 'Agotado' : stockOf(p) <= 5 ? `Quedan ${stockOf(p)}` : 'Disponible'}</span>
       <div class="product-image">${String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : '<div class="no-image">Sin imagen</div>'}</div>
       <h3>${esc(p.name)}</h3>
       <p>${esc(p.details)}</p>
@@ -38,8 +39,9 @@ function renderProducts() {
   if (!products.length) return;
   $('products').innerHTML = products.map(card).join('');
   // Inicio: solo 6 de muestra; el resto se ve en "Ver todos"
-  $('featured').innerHTML = products.slice(0, 6).map(card).join('');
-  $('featuredAll').hidden = products.length <= 6;
+  $('featured').innerHTML = [...products].sort((a, b) => inStock(b) - inStock(a)).slice(0, FEATURED).map(card).join('');
+  $('featuredAll').hidden = $('featuredMore').hidden = products.length <= FEATURED;
+  $('featuredMore').textContent = `Ver todo el catálogo (${products.length}) →`;
   window.filterProducts?.();
 }
 

@@ -427,7 +427,10 @@
       gap: 5px;
     }
     .tag.available { background: #138d39; }
-    .tag.unavailable { background: #c91f2a; }
+    .tag.unavailable, .tag.low { background: #c91f2a; }
+    .tag.soldout { background: #6b7280; }
+    .product:has(.tag.soldout) .product-image { filter: grayscale(1); opacity: .6; }
+    .see-all { display: block; margin-top: 16px; text-align: center; text-decoration: none; }
     .tag.personalized { background: #8500e7; }
 
     .product h3 {
@@ -1351,6 +1354,7 @@
       <div class="wrap">
         <div class="section-head"><h2>Nuestros Productos</h2><a class="dark-link" id="featuredAll" href="#catalogo" hidden>Ver todo el catálogo →</a></div>
         <div class="products" id="featured"></div>
+        <a class="action see-all" id="featuredMore" href="#catalogo" hidden>Ver todo el catálogo →</a>
       </div>
     </section>
 
