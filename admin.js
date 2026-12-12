@@ -177,7 +177,7 @@ function suspicious(o) {
 }
 
 const GROUPS = [
-  ['pendiente', 'Por cobrar', '💰'], ['en preparación', 'Por enviar', '📦'], ['enviado', 'En camino', '🚚'], ['terminados', 'Terminados', '✅']
+  ['pendiente', 'Por cobrar', '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></svg>'], ['en preparación', 'Por enviar', '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg>'], ['enviado', 'En camino', '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h11v10H2zM13 10h4l3 3v3h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg>'], ['terminados', 'Terminados', '<svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>']
 ];
 const inGroup = (o, key) => key === 'terminados' ? ['entregado', 'cancelado'].includes(o.status) : o.status === key;
 let search = '';
@@ -227,17 +227,17 @@ function orderCard(o, isOpen) {
     <p>${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}`).join('<br>')}</p>
     <div class="money"><span>Total ${money(o.total)}</span>${rest > 0.01 ? `<span>Resta ${money(rest)}</span>` : '<span class="paid">Pagado ✓</span>'}</div>
     ${o.status === 'pendiente' ? `<p class="muted">Concepto: <strong>${reference(o.id)}</strong> · Debe transferir ${money(o.due)}</p>` : ''}
-    ${tracking[o.id]?.text ? `<p class="muted">🚚 ${esc(tracking[o.id].text)}</p>` : ''}
-    ${suspicious(o) ? '<p class="warn">⚠ El total no coincide con tus precios actuales. Revisa antes de aceptar.</p>' : ''}
+    ${tracking[o.id]?.text ? `<p class="muted">${esc(tracking[o.id].text)}</p>` : ''}
+    ${suspicious(o) ? '<p class="warn">El total no coincide con tus precios actuales. Revisa antes de aceptar.</p>' : ''}
     ${stars ? `<p>${'★'.repeat(Number(stars.stars))} ${esc(stars.comment)}</p>` : ''}
-    ${o.cancelRequested && !['entregado', 'cancelado'].includes(o.status) ? `<p class="warn">⚠ El cliente pide cancelar.</p><div class="actions two">${btn('cancel', 'Sí, cancelar', 'danger')}${btn('keep', 'No cancelar', 'alt')}</div>` : ''}
-    ${step ? `<p class="next">👉 ${step}</p>` : ''}
+    ${o.cancelRequested && !['entregado', 'cancelado'].includes(o.status) ? `<p class="warn">El cliente pide cancelar.</p><div class="actions two">${btn('cancel', 'Sí, cancelar', 'danger')}${btn('keep', 'No cancelar', 'alt')}</div>` : ''}
+    ${step ? `<p class="next">${step}</p>` : ''}
     <div class="actions">${main.join('')}</div>
     <details ${isOpen ? 'open' : ''}>
       <summary>Más opciones y datos</summary>
-      <p>📞 ${esc(o.phone)}</p>
-      ${o.email ? `<p>✉️ ${esc(o.email)}</p>` : ''}
-      <p>📍 ${esc(o.address)}</p>
+      <p>Tel. ${esc(o.phone)}</p>
+      ${o.email ? `<p>Correo: ${esc(o.email)}</p>` : ''}
+      <p>Dirección: ${esc(o.address)}</p>
       <p>${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)} (${money(i.price)})`).join('<br>')}</p>
       <p>Envío ${money(o.shipping)} · ${esc(o.carrier)}</p>
       <p>Pagado ${money(o.paid)} · ${o.plan === 'anticipo' ? 'eligió anticipo de ' : 'eligió pagar '}${money(o.due)}</p>
@@ -253,7 +253,7 @@ function renderOrders() {
   const count = key => orders.filter(o => inGroup(o, key)).length;
   filter ||= GROUPS.map(g => g[0]).find(count) || 'pendiente';
   $('filters').innerHTML = GROUPS.map(([key, name, icon]) =>
-    `<button type="button" class="${key === filter ? 'on' : ''}" data-filter="${key}"><i>${icon}</i>${name}<strong>${count(key)}</strong></button>`).join('');
+    `<button type="button" class="${key === filter ? 'on' : ''}" data-filter="${key}"><span>${name}</span>${icon}<strong>${count(key)}</strong></button>`).join('');
   $('orderBadge').textContent = count('pendiente') + count('en preparación') || '';
   $('clearCancelled').hidden = filter !== 'terminados' || !orders.some(o => o.status === 'cancelado');
 
@@ -689,9 +689,9 @@ async function ai(body) {
   return data;
 }
 function aiReceiptBox(id, r) {
-  if (!r) return `<button type="button" class="alt" data-ai-receipt="${esc(id)}">✨ Revisar con IA</button>`;
+  if (!r) return `<button type="button" class="alt" data-ai-receipt="${esc(id)}">Revisar con IA</button>`;
   const ok = r.veredicto === 'ok';
-  return `<div class="notice ${ok ? '' : 'error'}"><strong>${ok ? '✅ La IA no vio problemas' : '⚠️ Revísalo bien'}</strong>`
+  return `<div class="notice ${ok ? '' : 'error'}"><strong>${ok ? 'La IA no vio problemas' : 'Revísalo bien'}</strong>`
     + `<br>Monto leído: ${r.monto ? money(r.monto) : '—'} · Fecha: ${esc(r.fecha || '—')} · Clave: ${esc(r.clave_rastreo || '—')}`
     + (r.motivos?.length ? `<ul>${r.motivos.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : '')
     + `<small>Es una ayuda: confirma siempre en tu banco que el dinero llegó.</small></div>`
@@ -704,7 +704,7 @@ $('aiDraft').onclick = async e => {
   btn.disabled = true; btn.textContent = 'Escribiendo...'; $('mailError').textContent = '';
   try { f.message.value = (await ai({ mode: 'draft', orderId: mailOrder, intent })).text; }
   catch (err) { $('mailError').textContent = err.message; }
-  btn.disabled = false; btn.textContent = '✨ Redactar con IA';
+  btn.disabled = false; btn.textContent = 'Redactar con IA';
 };
 $('aiSummary').onclick = async e => {
   e.target.disabled = true; $('aiSummaryOut').textContent = 'Pensando...';
@@ -729,7 +729,7 @@ $('pushSend').onclick = async () => {
     $('mailError').textContent = data.sent ? 'Notificación enviada ✓' : 'Este cliente no ha activado las notificaciones.';
   } catch (err) { $('mailError').textContent = err.message; }
 };
-pushButton($('orderList'), '🔔 Activar avisos en este celular', async () => ({ token: await auth.currentUser.getIdToken() }));
+pushButton($('orderList'), 'Activar avisos en este celular', async () => ({ token: await auth.currentUser.getIdToken() }));
 
 $('mailCancel').onclick = () => $('mailDialog').close();
 $('mailForm').onsubmit = async e => {
