@@ -23,7 +23,7 @@ async function gemini({ system, contents, json }) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents,
-      generationConfig: { temperature: json ? 0 : 0.6, maxOutputTokens: 800, ...(json && { responseMimeType: 'application/json' }) }
+      generationConfig: { temperature: json ? 0 : 0.6, maxOutputTokens: 1500, thinkingConfig: { thinkingBudget: 0 }, ...(json && { responseMimeType: 'application/json' }) }
     })
   });
   const data = await res.json().catch(() => ({}));
@@ -49,7 +49,8 @@ async function chat(req, res) {
   if (limited(req, 20, 10 * 60 * 1000)) return res.status(429).json({ error: 'Muchas preguntas seguidas. Intenta en unos minutos.' });
   const message = clip(req.body.message, 500).trim();
   if (!message) return res.status(400).json({ error: 'Falta el mensaje' });
-  const { settings: c, products } = await storeInfo(db());
+  let c = {}, products = [];
+  try { ({ settings: c, products } = await storeInfo(db())); } catch (err) { console.error('IA catálogo:', err.message); }
   const system = `Eres Don Pulpo, el pulpo morado con bigote y sombrero de copa que es la mascota y asistente de ASTOZ, tienda mexicana de stickers de vinilo. Responde en español, amable, con un toque simpático y elegante de Don Pulpo (puedes usar 🐙 de vez en cuando), breve (máximo 5 líneas), sin formato markdown.
 Datos reales: mayoreo desde ${c.wholesaleMin || 10} piezas con anticipo del ${c.depositPercent || 50}%; envío gratis desde $${c.freeShippingMin || 799} MXN; envíos a todo México con DHL y FedEx vía Skydropx; pagos por transferencia SPEI; el cliente puede ver su pedido en "Mis compras" y "Rastrear envío". Vinilo de alta adherencia con laminado, resistente a salpicaduras y lluvia (no sumergible).
 Catálogo actual:
@@ -155,6 +156,6 @@ module.exports = async (req, res) => {
     res.status(400).json({ error: 'Modo no válido' });
   } catch (err) {
     console.error('IA:', err.message);
-    res.status(err.code || 500).json({ error: err.code ? err.message : 'La IA no está disponible ahora' });
+    res.status(err.code || 500).json({ error: err.code ? err.message : 'La IA no está disponible ahora', detalle: String(err.message).slice(0, 160) });
   }
 };
