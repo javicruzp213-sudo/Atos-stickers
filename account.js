@@ -211,7 +211,7 @@ export function initAccount(app, firestore) {
       else if (wasOut && u.providerData.some(p => p.providerId === 'google.com')) saveProfile({}).catch(() => {});
     } else { profile = {}; window.atosProfile = null; }
     header();
-    window.atosAuth = { ready: true, user: !!u };
+    window.atosAuth = { ready: true, user: !!u, uid: u?.uid || null };
     document.dispatchEvent(new Event('atos-auth'));
     // si entró desde el carrito, regresa directo a su compra
     if (u && wasOut && $('modal')?.classList.contains('open')) close();

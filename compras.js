@@ -3,7 +3,10 @@ import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/fi
 import { WHATSAPP, money, esc } from './config.js';
 import { tellAdmin, pushButton, syncPush } from './push-client.js';
 
-const KEY = 'atos_orders';
+// Las compras se guardan por cuenta: otra cuenta en el mismo teléfono no ve las ajenas
+let uid = null;
+const KEY_GUEST = 'atos_orders';
+const keyFor = id => (id ? `atos_orders_${id}` : KEY_GUEST);
 const $ = id => document.getElementById(id);
 const wa = text => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
 const day = t => new Date(t).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -15,14 +18,38 @@ const live = {}; // estado actual de cada pedido
 
 function read() {
   try {
-    const list = JSON.parse(localStorage.getItem(KEY));
+    const list = JSON.parse(localStorage.getItem(keyFor(uid)));
     if (list) return list;
+    if (uid) return [];
     const old = JSON.parse(localStorage.getItem('atos_order')); // pedido hecho con la versión anterior
     return old ? [{ id: old.id, folio: old.folio, items: [], receipt: true }] : [];
   } catch { return []; }
 }
 let orders = read();
-const store = () => { try { localStorage.setItem(KEY, JSON.stringify(orders.slice(0, 20))); } catch {} };
+const store = () => { try { localStorage.setItem(keyFor(uid), JSON.stringify(orders.slice(0, 20))); } catch {} };
+
+// Al entrar o salir de una cuenta se cambia de lista. Las compras hechas antes de que existieran
+// las cuentas pasan a la primera cuenta que entre en este teléfono (solo una vez).
+document.addEventListener('atos-auth', () => {
+  const next = window.atosAuth?.uid || null;
+  if (next === uid) return;
+  uid = next;
+  try {
+    if (uid && !localStorage.getItem('atos_orders_claimed')) {
+      const legacy = JSON.parse(localStorage.getItem(KEY_GUEST) || '[]');
+      if (legacy.length && !localStorage.getItem(keyFor(uid))) localStorage.setItem(keyFor(uid), JSON.stringify(legacy));
+      localStorage.removeItem(KEY_GUEST);
+      localStorage.setItem('atos_orders_claimed', uid);
+    }
+  } catch {}
+  orders = read();
+  if (!db) return;
+  chosen = null; open = null;
+  Object.keys(live).forEach(k => delete live[k]);
+  render();
+  refresh();
+  syncPush({ orderIds: orders.map(o => o.id) });
+});
 const find = id => orders.find(o => o.id === id);
 
 function modal(html) { $('modalContent').innerHTML = html; $('modal').classList.add('open'); }
