@@ -1496,7 +1496,7 @@
 
     // Endpoints reales del servidor (Vercel / Cloud Functions)
     window.atosAIConfig = {
-      endpoint: '/api/assistant',
+      endpoint: '/api/ai',
       skydropxQuoteEndpoint: '/api/skydropx/quote',
       skydropxTrackEndpoint: '/api/skydropx/track'
     };
@@ -1623,11 +1623,12 @@
           const res = await fetch(window.atosAIConfig.endpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: text })
+            body: JSON.stringify({ mode: 'chat', message: text, history: window.aiHist || [] })
           });
           if (res.ok) {
             const data = await res.json();
             if (data && data.reply) {
+              (window.aiHist = window.aiHist || []).push({ role: 'user', text }, { role: 'bot', text: data.reply });
               appendAIMessage(data.reply, 'bot');
               return;
             }

@@ -677,6 +677,42 @@ function openMail(o) {
   $('mailDialog').showModal();
 }
 
+// ---------- Gemini (solo asesora, nunca cambia pedidos) ----------
+async function ai(body) {
+  const res = await fetch('/api/ai', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'La IA no está disponible');
+  return data;
+}
+function aiReceiptBox(id, r) {
+  if (!r) return `<button type="button" class="alt" data-ai-receipt="${esc(id)}">✨ Revisar con IA</button>`;
+  const ok = r.veredicto === 'ok';
+  return `<div class="notice ${ok ? '' : 'error'}"><strong>${ok ? '✅ La IA no vio problemas' : '⚠️ Revísalo bien'}</strong>`
+    + `<br>Monto leído: ${r.monto ? money(r.monto) : '—'} · Fecha: ${esc(r.fecha || '—')} · Clave: ${esc(r.clave_rastreo || '—')}`
+    + (r.motivos?.length ? `<ul>${r.motivos.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : '')
+    + `<small>Es una ayuda: confirma siempre en tu banco que el dinero llegó.</small></div>`
+    + `<button type="button" class="link" data-ai-receipt="${esc(id)}">↻ Volver a revisar</button>`;
+}
+$('aiDraft').onclick = async e => {
+  const f = $('mailForm').elements, btn = e.target;
+  const intent = prompt('¿Qué quieres decirle? (déjalo vacío para una actualización amable)') ?? null;
+  if (intent === null) return;
+  btn.disabled = true; btn.textContent = 'Escribiendo...'; $('mailError').textContent = '';
+  try { f.message.value = (await ai({ mode: 'draft', orderId: mailOrder, intent })).text; }
+  catch (err) { $('mailError').textContent = err.message; }
+  btn.disabled = false; btn.textContent = '✨ Redactar con IA';
+};
+$('aiSummary').onclick = async e => {
+  e.target.disabled = true; $('aiSummaryOut').textContent = 'Pensando...';
+  try { $('aiSummaryOut').textContent = (await ai({ mode: 'summary' })).text; }
+  catch (err) { $('aiSummaryOut').textContent = err.message; }
+  e.target.disabled = false;
+};
+
 // Mismo texto, pero como notificación al celular del cliente
 let mailOrder = null;
 $('pushSend').onclick = async () => {
@@ -758,7 +794,16 @@ document.addEventListener('click', async e => {
       const card = b.closest('.card');
       card.querySelector('.receipt')?.remove();
       card.appendChild(img);
+      const box = document.createElement('div');
+      box.className = 'ai-box';
+      box.innerHTML = aiReceiptBox(d.receipt, snap.data().ai);
+      card.querySelector('.ai-box')?.remove();
+      card.appendChild(box);
       img.scrollIntoView({ block: 'nearest' });
+    } else if (d.aiReceipt) {
+      b.disabled = true; b.textContent = 'Revisando...';
+      const r = (await ai({ mode: 'receipt-check', orderId: d.aiReceipt, force: true })).ai;
+      b.closest('.ai-box').innerHTML = aiReceiptBox(d.aiReceipt, r);
     } else if (d.pay) {
       registerPayment(orders.find(o => o.id === d.pay));
     } else if (d.advance && confirm('¿Pasar a envío con este anticipo? Quedará un saldo por cobrar.')) {

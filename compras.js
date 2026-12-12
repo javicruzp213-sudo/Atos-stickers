@@ -97,6 +97,7 @@ async function sendReceipt(form) {
   try {
     await setDoc(doc(db, 'receipts', id), { image: await compress($('receiptFile').files[0]), createdAt: serverTimestamp() });
     tellAdmin('receipt', id);
+    fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'receipt-check', orderId: id }) }).catch(() => {});
     find(id).receipt = true;
     store();
     render();

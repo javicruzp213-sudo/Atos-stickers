@@ -175,6 +175,8 @@
       <div class="filters" id="filters"></div>
       <div id="orderList"></div>
       <button type="button" class="danger" id="clearCancelled" hidden>Eliminar todos los cancelados</button>
+      <button type="button" class="alt" id="aiSummary" style="width:100%">✨ Resumen con IA</button>
+      <p id="aiSummaryOut" class="muted" style="white-space:pre-wrap"></p>
       <button type="button" class="link" id="syncNow">↻ Revisar envíos ahora</button>
       <p class="muted" id="syncInfo" style="text-align:center"></p>
     </section>
@@ -288,6 +290,7 @@
     <p class="warn" id="mailError"></p>
     <div class="actions">
       <button type="submit">Enviar correo</button>
+      <button type="button" class="alt" id="aiDraft">✨ Redactar con IA</button>
       <button type="button" class="alt" id="pushSend">🔔 Enviar como notificación</button>
       <button type="button" class="alt" id="mailCancel">Cancelar</button>
     </div>
