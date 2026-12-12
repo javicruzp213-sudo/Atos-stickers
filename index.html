@@ -926,6 +926,9 @@
       transform: translateY(-2px);
       border-color: #a100ff;
     }
+    .ai-launcher { padding: 6px 16px 6px 6px; }
+    .ai-avatar { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #a100ff; background: #cfe3f5; }
+    .ai-avatar.big { width: 42px; height: 42px; }
     .ai-dot {
       width: 9px;
       height: 9px;
@@ -1464,20 +1467,21 @@
 
   <!-- Widget Asistente de IA -->
   <button type="button" class="ai-launcher" id="aiLauncher" aria-expanded="false" aria-controls="aiPanel" onclick="toggleAI()">
-    <span class="ai-dot" aria-hidden="true"></span>
-    <span>Asistente IA</span>
+    <img class="ai-avatar" src="don-pulpo.jpg" alt="" width="34" height="34">
+    <span>Don Pulpo</span>
   </button>
 
-  <aside class="ai-panel" id="aiPanel" aria-label="Asistente virtual ASTOZ">
+  <aside class="ai-panel" id="aiPanel" aria-label="Don Pulpo, asistente virtual de ASTOZ">
     <div class="ai-head">
-      <div class="ai-head-info">
-        <strong>Asistente ASTOZ IA</strong>
-        <small>Cotizaciones, diseños y envíos Skydropx</small>
+      <img class="ai-avatar big" src="don-pulpo.jpg" alt="" width="42" height="42">
+      <div class="ai-head-info" style="flex:1">
+        <strong>Don Pulpo</strong>
+        <small>Tu asistente: cotizaciones, diseños y envíos</small>
       </div>
       <button type="button" class="ai-close" aria-label="Cerrar asistente" onclick="toggleAI()">×</button>
     </div>
     <div class="ai-messages" id="aiMessages">
-      <div class="ai-msg bot">Hola, soy el asistente de <strong>ASTOZ</strong>. Puedo ayudarte a cotizar stickers personalizados, calcular envíos nacionales con <strong>Skydropx</strong> o resolver dudas de mayoreo. ¿Qué necesitas?</div>
+      <div class="ai-msg bot">¡Hola! Soy <strong>Don Pulpo</strong>, el asistente de <strong>ASTOZ</strong> 🐙. Puedo ayudarte a cotizar stickers personalizados, calcular envíos nacionales con <strong>Skydropx</strong> o resolver dudas de mayoreo. ¿Qué necesitas?</div>
     </div>
     <div class="ai-chips">
       <button type="button" class="ai-chip" onclick="sendQuickAI('Quiero cotizar stickers personalizados')">Cotizar sticker</button>
