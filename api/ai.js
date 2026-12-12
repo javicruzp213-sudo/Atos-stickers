@@ -2,7 +2,7 @@
 // La clave GEMINI_API_KEY vive solo en Vercel. La IA solo ASESORA: nunca cambia pedidos ni cobros.
 const { db, isAdmin } = require('./_lib/admin');
 
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const hits = new Map(); // límite sencillo por IP (se reinicia al reciclar la función)
 
 function limited(req, max, ms) {
@@ -23,7 +23,7 @@ async function gemini({ system, contents, json }) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents,
-      generationConfig: { temperature: json ? 0 : 0.6, maxOutputTokens: 1500, thinkingConfig: { thinkingBudget: 0 }, ...(json && { responseMimeType: 'application/json' }) }
+      generationConfig: { temperature: json ? 0 : 0.6, maxOutputTokens: 1500, ...(/gemini-2\.5/.test(MODEL) && { thinkingConfig: { thinkingBudget: 0 } }), ...(json && { responseMimeType: 'application/json' }) }
     })
   });
   const data = await res.json().catch(() => ({}));
