@@ -138,13 +138,24 @@ async function getShipping(e) {
 
 window.openCart = () => {
   const t = totals();
-  if (!t.lines.length) return modal('<h2>🛒 Tu carrito</h2><p class="muted">Todavía no agregas stickers.</p>');
-  modal(`<h2>🛒 Tu carrito</h2>
-    ${t.lines.map(l => `<div class="cart-line"><span>${esc(l.name)}<br><small class="muted">${money(l.price)} c/u${l.wholesale ? ' · mayoreo' : ''}</small></span>
-      <span class="qty-wrap"><span class="stepper"><button type="button" data-step="-1" data-id="${esc(l.id)}" aria-label="Quitar uno">−</button><input type="number" min="0" max="1000" value="${l.qty}" data-qty="${esc(l.id)}" aria-label="Cantidad"><button type="button" data-step="1" data-id="${esc(l.id)}" aria-label="Agregar uno">+</button></span> <strong>${money(l.amount)}</strong></span></div>`).join('')}
-    <div class="cart-line"><span>Envío</span><span>${t.free ? 'Gratis' : t.rate ? money(t.shipping) : 'Según tu dirección'}</span></div>
-    ${t.shipping === null ? '' : `<div class="cart-line"><strong>Total a pagar</strong><strong>${money(t.total)}</strong></div>`}
-    <button type="button" class="action ghost" style="width:100%;margin:10px 0 0" onclick="closeModal()">+ Seguir viendo más stickers</button>
+  if (!t.lines.length) return modal('<div class="cart-head"><h2>Tu carrito</h2></div><p class="muted">Todavía no agregas stickers.</p><button type="button" class="action" style="width:100%;margin-top:14px" onclick="closeModal()">Ver stickers</button>');
+  const thumb = id => { const img = products.find(x => x.id === id)?.image; return String(img).startsWith('data:image/') ? `<img src="${esc(img)}" alt="">` : ''; };
+  modal(`<div class="cart-head"><h2>Tu carrito</h2><span>${t.pieces} ${t.pieces === 1 ? 'pieza' : 'piezas'}</span></div>
+    <div class="cart-items">${t.lines.map(l => `<div class="ci">
+      <div class="ci-img">${thumb(l.id)}</div>
+      <div class="ci-info">
+        <strong>${esc(l.name)}</strong>
+        <small>${money(l.price)} c/u${l.wholesale ? ' · precio de mayoreo' : ''}</small>
+        <div class="ci-ctrl"><span class="stepper"><button type="button" data-step="-1" data-id="${esc(l.id)}" aria-label="Quitar uno">−</button><input type="number" min="0" max="1000" value="${l.qty}" data-qty="${esc(l.id)}" aria-label="Cantidad"><button type="button" data-step="1" data-id="${esc(l.id)}" aria-label="Agregar uno">+</button></span>
+        <button type="button" class="ci-del" data-step="-9999" data-id="${esc(l.id)}">Quitar</button></div>
+      </div>
+      <strong class="ci-total">${money(l.amount)}</strong></div>`).join('')}</div>
+    <div class="cart-summary">
+      <div><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
+      <div><span>Envío</span><span>${t.free ? 'Gratis' : t.rate ? money(t.shipping) : 'Se calcula con tu dirección'}</span></div>
+      ${t.shipping === null ? '' : `<div class="grand"><span>Total a pagar</span><strong>${money(t.total)}</strong></div>`}
+    </div>
+    <button type="button" class="cart-more" onclick="closeModal()">← Seguir viendo más stickers</button>
     ${!window.atosAuth?.user ? gate : t.shipping === null
       ? shippingForm()
       : `<form id="orderForm">
