@@ -16,7 +16,11 @@ module.exports = async (req, res) => {
       if (order.status === 'cancelado') return { result: 'cancelled' };
       if (!['pendiente', 'en preparación'].includes(order.status) || order.shipmentId) return { result: 'late' };
       if (order.status === 'pendiente' && !order.paid && !hasReceipt) {
-        tx.update(ref, { status: 'cancelado', cancelledBy: 'cliente' });
+        // Devuelve el stock apartado (las lecturas van antes de las escrituras)
+        const back = order.stockDeducted ? (order.items || []).filter(i => i.id) : [];
+        const prods = await Promise.all(back.map(i => tx.get(db().collection('products').doc(i.id))));
+        prods.forEach((p, n) => { if (p.exists && typeof p.data().stock === 'number') tx.update(p.ref, { stock: p.data().stock + Number(back[n].qty || 0) }); });
+        tx.update(ref, { status: 'cancelado', cancelledBy: 'cliente', ...(order.stockDeducted && { stockDeducted: false }) });
         tx.set(db().collection('settings').doc('estado_' + orderId), { status: 'cancelado' }, { merge: true });
         return { result: 'cancelled', order };
       }

@@ -445,9 +445,9 @@ $('payForm').onsubmit = async e => {
   try { await setDoc(doc(db, 'settings', 'store'), d); await load(); alert('Guardado'); } catch (err) { fail(err); }
 };
 
-// Stock: se descuenta cuando el pedido se acepta (en preparación o después) y se devuelve si se cancela
+// Stock: se aparta al crear el pedido (en el servidor) y se devuelve si se cancela; los pedidos viejos lo descuentan al aceptarse
 async function applyStock(o, status) {
-  const hold = ['en preparación', 'enviado', 'entregado'].includes(status);
+  const hold = status !== 'cancelado'; // el stock se aparta desde que se crea el pedido
   if (hold === !!o.stockDeducted || (!hold && status !== 'cancelado')) return;
   const sign = hold ? -1 : 1;
   for (const i of o.items || []) {
@@ -514,6 +514,7 @@ async function removeOrders(list) {
   for (const o of list) {
     // que el cliente no lo siga viendo como pendiente
     if (o.status !== 'entregado') await setDoc(doc(db, 'settings', 'estado_' + o.id), { status: 'cancelado' }, { merge: true });
+    if (o.status !== 'entregado' && o.status !== 'cancelado') await applyStock(o, 'cancelado').catch(console.error); // devuelve lo apartado
     await deleteDoc(doc(db, 'receipts', o.id));
     await deleteDoc(doc(db, 'orders', o.id));
   }

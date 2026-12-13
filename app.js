@@ -216,41 +216,44 @@ async function placeOrder(e) {
   const button = e.target.querySelector('[type=submit]');
   button.disabled = true;
   const t = totals();
-  const ref = doc(collection(db, 'orders'));
-  const folio = 'ASTOZ' + ref.id.slice(0, 5).toUpperCase();
-  const plan = f.get('plan') || 'total';
-  const due = Math.round((plan === 'anticipo' ? t.total * settings.depositPercent / 100 : t.total) * 100) / 100;
-  const email = String(f.get('email') || '').trim();
+  const shown = msg => { $('orderError').innerHTML = `<div class="notice error">${msg}</div>`; };
+  let order;
   try {
-    // Revisa precios y stock al momento de pedir (la página pudo quedar abierta con datos viejos)
-    const fresh = await getDocs(collection(db, 'products'));
-    products = fresh.docs.map(d => ({ id: d.id, ...d.data() }));
-    const now = totals();
-    if (now.lines.length !== t.lines.length || now.lines.some((l, i) => l.id !== t.lines[i].id || l.qty !== t.lines[i].qty || l.price !== t.lines[i].price) || now.total !== t.total) {
-      button.disabled = false;
-      renderProducts();
+    // El servidor calcula el total y aparta el stock; aquí solo se mandan los datos del cliente
+    const res = await fetch('/api/order/create', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        items: t.lines.map(({ id, qty }) => ({ id, qty })),
+        name: f.get('name').trim(), phone: f.get('phone').trim(), email: String(f.get('email') || '').trim(),
+        address: f.get('address').trim(), area: f.get('area') || '', plan: f.get('plan') || 'total',
+        shipTo: t.rate && !t.free ? { zip_to: t.rate.zip_to, state: t.rate.state, city: t.rate.city, neighborhood: t.rate.neighborhood } : undefined,
+        expectedTotal: t.total
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 409 || res.status === 422) {
+      // Cambió stock, precio o envío: se recarga el catálogo y el carrito muestra lo vigente
+      try { const fresh = await getDocs(collection(db, 'products')); products = fresh.docs.map(d => ({ id: d.id, ...d.data() })); renderProducts(); } catch {}
+      quote = null;
       window.openCart();
+      $('modalContent').insertAdjacentHTML('afterbegin', `<div class="notice error">${esc(data.error || 'Tu carrito cambió. Revísalo antes de pagar.')}</div>`);
       return;
     }
-    await setDoc(ref, {
-      ...(email && { email }),
-      folio, plan, due, name: f.get('name').trim(), phone: f.get('phone').trim(), address: [f.get('address').trim(), t.rate && !t.free ? `${t.rate.neighborhood}, ${t.rate.city}, ${t.rate.state}, CP ${t.rate.zip_to}` : f.get('area')].join(', ').slice(0, 300),
-      items: t.lines.map(({ id, name, qty, price }) => ({ id, name, qty, price })),
-      shipping: t.shipping, carrier: t.rate && !t.free ? `${t.rate.carrier} ${t.rate.service} · ${t.rate.package}` : 'Envío gratis',
-      total: Math.round(t.total * 100) / 100, paid: 0, status: 'pendiente', createdAt: serverTimestamp()
-    });
+    if (!res.ok) throw new Error(data.error || res.status);
+    order = data;
   } catch (err) {
     console.error(err);
     button.disabled = false;
-    $('orderError').innerHTML = `<div class="notice error">No pudimos registrar tu pedido. <a href="${wa('Hola ASTOZ, no pude registrar mi pedido')}" target="_blank" rel="noopener"><u>Escríbenos por WhatsApp</u></a>.</div>`;
+    shown(`No pudimos registrar tu pedido. <a href="${wa('Hola ASTOZ, no pude registrar mi pedido')}" target="_blank" rel="noopener"><u>Escríbenos por WhatsApp</u></a>.`);
     return;
   }
   if (f.get('saveAddr')) window.saveAddress?.({ street: String(f.get('address') || '').trim().slice(0, 120), ...(t.rate && !t.free && { zip: t.rate.zip_to, state: t.rate.state, city: t.rate.city, neighborhood: t.rate.neighborhood }) }).catch(() => {});
   otherAddr = false;
-  tellAdmin('new-order', ref.id);
+  tellAdmin('new-order', order.id);
   cart = [];
   save();
-  startPayment({ id: ref.id, due, total: Math.round(t.total * 100) / 100, items: t.lines.map(({ name, qty }) => ({ name, qty })) });
+  startPayment({ id: order.id, due: order.due, total: order.total, items: order.items });
 }
 
 window.openWholesale = () => {
