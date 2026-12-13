@@ -133,6 +133,12 @@
   .badge { position:absolute; top:2px; right:18%; min-width:18px; border-radius:99px; background:var(--red); color:#fff; font-size:11px; }
   .badge:empty { display:none; }
     .color-checks { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+    .color-checks label.chip { cursor: pointer; }
+    .color-checks label.chip:has(input:checked) { border-color: #14161c; background: #14161c; color: #fff; }
+    .color-checks label.chip input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .color-quick { display: flex; gap: 8px; margin-bottom: 8px; }
+    .color-quick button { width: auto; min-height: 36px; font-size: 13px; padding: 6px 14px; }
+    .color-form button { width: auto; white-space: nowrap; padding: 0 14px; }
     .color-checks label { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 6px 10px; border: 1px solid #d5d7de; border-radius: 999px; font-size: 13px; }
     .color-checks input { width: auto; margin: 0; }
     .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.3); vertical-align: -2px; }
@@ -226,6 +232,15 @@
           <input name="stock" type="number" inputmode="numeric" min="0" step="1" placeholder="Vacío = sin límite">
           <label>Colores de este sticker</label>
           <div id="colorChecks" class="color-checks"></div>
+          <div class="color-quick">
+            <button type="button" class="alt" id="colorsAll">Todos</button>
+            <button type="button" class="alt" id="colorsNone">Ninguno</button>
+          </div>
+          <div class="color-form">
+            <input id="newColorName" maxlength="24" placeholder="+ Otro color (nombre)">
+            <input id="newColorHex" type="color" value="#7c3aed" aria-label="Tono">
+            <button type="button" id="newColorBtn">Añadir</button>
+          </div>
           <label>Foto</label>
           <input name="file" type="file" accept="image/*">
           <label class="check"><input name="available" type="checkbox" checked> Mostrar en la tienda</label>
@@ -258,13 +273,8 @@
         </div>
       </details>
       <details class="box">
-        <summary>Colores disponibles</summary>
-        <p class="muted">Aquí decides qué colores existen. Luego, en cada sticker, marcas cuáles tiene (si no marcas ninguno, ese sticker no tiene colores).</p>
-        <form id="colorForm" class="color-form">
-          <input name="name" required maxlength="24" placeholder="Nombre (ej. Rojo)">
-          <input name="hex" type="color" value="#7c3aed" aria-label="Color">
-          <button type="submit">Agregar</button>
-        </form>
+        <summary>Mis colores</summary>
+        <p class="muted">Los colores se eligen al editar cada sticker. Aquí puedes quitar los que ya no uses.</p>
         <div id="colorList"></div>
       </details>
       <details class="box">

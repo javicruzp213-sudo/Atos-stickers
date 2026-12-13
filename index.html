@@ -1410,6 +1410,33 @@
     .color-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 76px; padding: 10px; border: 2px solid #d5d7de; border-radius: 14px; background: #fff; color: #14161c; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
     .color-opt.on { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,.2); }
     .ci-color { display: flex; align-items: center; gap: 6px; }
+
+    /* ===== Inicio más limpio: menos bloques, bordes suaves, un solo bloque oscuro ===== */
+    .product, .review, .order, .shipping, .empty-catalog, .reviews-strip { border: 1px solid #e3e5ea; box-shadow: 0 2px 10px rgba(20,22,28,.05); }
+    .product:hover { box-shadow: 0 6px 18px rgba(20,22,28,.09); }
+    /* Beneficios: una franja ligera en una sola fila */
+    .features { background: #fff; color: #14161c; border: 0; border-bottom: 1px solid #eceef2; box-shadow: none; padding: 14px 0; }
+    .feature-row { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .feature { flex-direction: column; gap: 6px; border: 0; font-size: 11.5px; font-weight: 600; text-align: center; color: #3b414c; }
+    .feature svg { width: 22px; height: 22px; color: #6d28d9; }
+    /* Menudeo / Mayoreo: datos informativos compactos */
+    .buy-options, .wholesale-box { min-height: 0; }
+    .buy-options { background: none; border: 0; box-shadow: none; padding: 0; }
+    .buy-options h2, .buy-options > p { display: none; }
+    .option-row { display: flex; gap: 10px; }
+    .option { flex: 1; min-width: 0; display: grid; grid-template-columns: 38px 1fr; column-gap: 10px; align-items: center; text-align: left; padding: 12px 14px; background: #fff; border: 1px solid #e3e5ea; border-radius: 16px; box-shadow: none; }
+    .option .option-icon { grid-row: 1 / span 2; width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0; display: grid; place-items: center; }
+    .option .option-icon .cart-art { width: 28px; height: 28px; }
+    .option b { margin: 0; font-size: 14px; }
+    .option small { display: block; color: #5b616c; font-size: 11.5px; line-height: 1.25; }
+    /* Personalizado: tarjeta clara con un solo botón */
+    .wholesale-box { background: #fff; padding: 20px; color: #14161c; border: 1px solid #e3e5ea; box-shadow: 0 2px 10px rgba(20,22,28,.05); }
+    .wholesale-box p { color: #3b414c; }
+    .wholesale-box .wholesale-pack { display: none; }
+    .wholesale-box .wholesale-badge { background: #efe7ff; color: #5b21b6; }
+    /* Estado del pedido: más simple */
+    .order-bar { box-shadow: 0 2px 10px rgba(20,22,28,.08); border: 1px solid #e3e5ea; background: #fff; }
+    .order-bar::before { display: none; }
 </style>
 </head>
 <body>
@@ -1594,7 +1621,7 @@
 
     <section class="section-tight" data-view="inicio">
       <div class="wrap">
-        <a class="order-bar" id="orderBar" href="#compras">
+        <a class="order-bar" id="orderBar" href="#compras" hidden>
           <div class="order-bar-title"><span class="order-live" id="orderLive" hidden>En vivo</span><h2 id="orderBarTitle">Estado de tu pedido</h2><p id="orderBarText">Revisa en qué va tu compra, paso a paso.</p></div>
           <div class="order-bar-steps">
             <span><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Pedido<br>recibido</span>

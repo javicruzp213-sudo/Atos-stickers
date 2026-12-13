@@ -252,6 +252,7 @@ function renderBar() {
   const o = orders.find(x => !finished(x));
   // sin pedido en curso: si ya llegó uno y falta calificarlo, se lo recordamos aquí (sin ventanas)
   const toRate = !o && orders.find(x => delivered(x) && !x.stars);
+  bar.hidden = !o && !toRate; // sin compras no se muestra: así el inicio queda limpio
   const step = o ? (label(o)[0] === 'Falta tu comprobante' || label(o)[0] === 'Verificando pago' ? 1 : stepOf(o)) : toRate ? 5 : 0;
   $('orderBarTitle').textContent = o ? `Tu pedido ${folioOf(o) || reference(o.id)}` : toRate ? 'Tu pedido llegó' : 'Estado de tu pedido';
   $('orderBarText').textContent = o ? label(o)[0] : toRate ? '¿Cómo estuvo? Cuéntanos con una calificación.' : 'Revisa en qué va tu compra, paso a paso.';

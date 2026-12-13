@@ -140,9 +140,20 @@ onAuthStateChanged(auth, async user => {
 let customs = []; // solicitudes de stickers personalizados
 let colors = []; // colores que existen en la tienda (los define el admin)
 const dot = hex => `<span class="dot" style="background:${esc(hex)}"></span>`;
+const PRESETS = [['Rojo', '#e11d48'], ['Naranja', '#f97316'], ['Amarillo', '#facc15'], ['Verde', '#16a34a'], ['Azul', '#2563eb'], ['Morado', '#7c3aed'], ['Rosa', '#ec4899'], ['Negro', '#111827'], ['Blanco', '#ffffff'], ['Gris', '#9ca3af'], ['Dorado', '#d4af37'], ['Plata', '#c0c0c0']].map(([name, hex]) => ({ name, hex }));
+// Colores que se pueden elegir al editar un sticker: los de siempre + los que el admin haya creado
+const allColors = () => [...PRESETS, ...colors.filter(c => !PRESETS.some(p => p.name === c.name))];
+const selectedColors = () => [...$('colorChecks').querySelectorAll('input:checked')].map(i => i.value);
 function renderColors(selected = []) {
-  $('colorChecks').innerHTML = colors.length ? colors.map(c => `<label>${dot(c.hex)} ${esc(c.name)} <input type="checkbox" value="${esc(c.name)}" ${selected.includes(c.name) ? 'checked' : ''}></label>`).join('') : '<span class="muted">Primero crea colores en Ajustes → Colores disponibles.</span>';
-  $('colorList').innerHTML = colors.map(c => `<div class="color-row">${dot(c.hex)}<span>${esc(c.name)}</span><button type="button" class="danger" data-delcolor="${esc(c.name)}">Quitar</button></div>`).join('');
+  $('colorChecks').innerHTML = allColors().map(c => `<label class="chip">${dot(c.hex)} ${esc(c.name)} <input type="checkbox" value="${esc(c.name)}" ${selected.includes(c.name) ? 'checked' : ''}></label>`).join('');
+  $('colorList').innerHTML = colors.length ? colors.map(c => `<div class="color-row">${dot(c.hex)}<span>${esc(c.name)}</span><button type="button" class="danger" data-delcolor="${esc(c.name)}">Quitar</button></div>`).join('') : '<p class="muted">Todavía no has usado ningún color.</p>';
+}
+// Guarda en la tienda los colores elegidos que aún no existían
+async function ensureColors(names) {
+  const missing = names.filter(n => !colors.some(c => c.name === n));
+  if (!missing.length) return;
+  colors = [...colors, ...missing.map(n => allColors().find(c => c.name === n)).filter(Boolean)];
+  await setDoc(doc(db, 'settings', 'colors'), { list: colors });
 }
 
 function renderCustoms() {
@@ -431,13 +442,14 @@ $('productForm').onsubmit = async e => {
   button.disabled = true;
   $('msg').textContent = '';
   try {
+    await ensureColors(selectedColors());
     const old = products.find(p => p.id === f.id.value);
     const ref = old ? doc(db, 'products', old.id) : doc(collection(db, 'products'));
     await setDoc(ref, {
       name: f.name.value.trim(), details: f.details.value.trim(), price: Number(f.price.value),
       wholesalePrice: Number(f.wholesalePrice.value) || 0, available: f.available.checked,
       stock: f.stock.value === '' ? null : Math.max(0, Math.floor(Number(f.stock.value) || 0)),
-      colors: [...$('colorChecks').querySelectorAll('input:checked')].map(i => i.value),
+      colors: selectedColors(),
       image: f.file.files[0] ? await compress(f.file.files[0]) : old?.image || ''
     });
     e.target.reset();
@@ -448,12 +460,19 @@ $('productForm').onsubmit = async e => {
 };
 $('productForm').onreset = e => { e.target.elements.id.value = ''; setTimeout(() => renderColors(), 0); };
 
-$('colorForm').onsubmit = async e => {
-  e.preventDefault();
-  const f = e.target.elements;
-  const name = f.name.value.trim();
-  if (colors.some(c => c.name.toLowerCase() === name.toLowerCase())) return alert('Ese color ya existe.');
-  try { await setDoc(doc(db, 'settings', 'colors'), { list: [...colors, { name, hex: f.hex.value }] }); e.target.reset(); await load(); } catch (err) { fail(err); }
+$('colorsAll').onclick = () => $('colorChecks').querySelectorAll('input').forEach(i => { i.checked = true; });
+$('colorsNone').onclick = () => $('colorChecks').querySelectorAll('input').forEach(i => { i.checked = false; });
+$('newColorBtn').onclick = async () => {
+  const name = $('newColorName').value.trim();
+  if (!name) return $('newColorName').focus();
+  if (allColors().some(c => c.name.toLowerCase() === name.toLowerCase())) return alert('Ese color ya existe.');
+  const keep = selectedColors();
+  try {
+    colors = [...colors, { name, hex: $('newColorHex').value }];
+    await setDoc(doc(db, 'settings', 'colors'), { list: colors });
+    $('newColorName').value = '';
+    renderColors([...keep, name]);
+  } catch (err) { fail(err); }
 };
 
 if ($('boxForm')) {
