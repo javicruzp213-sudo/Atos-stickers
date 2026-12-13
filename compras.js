@@ -250,12 +250,14 @@ function renderBar() {
   const bar = $('orderBar');
   if (!bar) return;
   const o = orders.find(x => !finished(x));
-  const step = o ? (label(o)[0] === 'Falta tu comprobante' || label(o)[0] === 'Verificando pago' ? 1 : stepOf(o)) : 0;
-  $('orderBarTitle').textContent = o ? `Tu pedido ${folioOf(o) || reference(o.id)}` : 'Estado de tu pedido';
-  $('orderBarText').textContent = o ? label(o)[0] : 'Revisa en qué va tu compra, paso a paso.';
+  // sin pedido en curso: si ya llegó uno y falta calificarlo, se lo recordamos aquí (sin ventanas)
+  const toRate = !o && orders.find(x => delivered(x) && !x.stars);
+  const step = o ? (label(o)[0] === 'Falta tu comprobante' || label(o)[0] === 'Verificando pago' ? 1 : stepOf(o)) : toRate ? 5 : 0;
+  $('orderBarTitle').textContent = o ? `Tu pedido ${folioOf(o) || reference(o.id)}` : toRate ? 'Tu pedido llegó' : 'Estado de tu pedido';
+  $('orderBarText').textContent = o ? label(o)[0] : toRate ? '¿Cómo estuvo? Cuéntanos con una calificación.' : 'Revisa en qué va tu compra, paso a paso.';
   $('orderLive').hidden = !o;
-  $('orderBarCta').firstChild.textContent = o ? 'Ver mi pedido ' : 'Ver mis compras ';
-  bar.querySelectorAll('.order-bar-steps i').forEach((el, i) => { el.classList.toggle('on', i < step); el.classList.toggle('now', step > 0 && i === step - 1 && step < 5); });
+  $('orderBarCta').firstChild.textContent = o ? 'Ver mi pedido ' : toRate ? 'Calificar mi compra ' : 'Ver mis compras ';
+  bar.querySelectorAll('.order-bar-steps i').forEach((el, i) => { el.classList.toggle('on', i < step); el.classList.toggle('now', !toRate && step > 0 && i === step - 1 && step < 5); });
 }
 
 function render() {

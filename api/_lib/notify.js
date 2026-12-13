@@ -9,7 +9,7 @@ function draft(o, stage) {
     preparacion: ['Estamos preparando tu pedido', `Recibimos tu pago y ya estamos preparando tus stickers.${o.total - o.paid > 0.01 ? `\nSaldo pendiente: $${(o.total - o.paid).toFixed(2)}` : ''}`],
     enviado: ['Tu guía de envío está lista', `Ya registramos el envío de tus stickers.${guide}`],
     reparto: ['Tu pedido está en reparto', `La paquetería ya lo lleva a tu domicilio.${guide}`],
-    entregado: ['Tu pedido fue entregado', 'La paquetería reporta que tu pedido ya fue entregado. ¡Que disfrutes tus stickers!']
+    entregado: ['Tu pedido fue entregado', 'La paquetería reporta que tu pedido ya fue entregado. ¡Que disfrutes tus stickers!\n\n¿Cómo te fue? Califica tu compra con estrellas en Mis compras, nos ayuda mucho:\nhttps://atosstickers.vercel.app/#compras']
   }[stage];
   return [`${subject} · ${o.folio}`, `Hola ${o.name},\n\n${body}\n\nGracias por comprar en ASTOZ.`];
 }
