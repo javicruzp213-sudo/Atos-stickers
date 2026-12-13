@@ -24,9 +24,17 @@ const FEATURED = 4; // el inicio solo muestra una muestra; el resto está en "Ve
 const stockOf = p => (typeof p.stock === 'number' ? p.stock : Infinity);
 const inStock = p => p.available && stockOf(p) > 0;
 const maxQty = p => Math.min(1000, stockOf(p));
+// Etiqueta de stock: verde (+50), naranja "Por agotarse" (11 a 50), rojo "Últimas piezas" (1 a 10), gris agotado
+function stockLevel(p) {
+  const n = stockOf(p);
+  if (!inStock(p)) return { cls: 'soldout', text: 'Agotado' };
+  if (n <= 10) return { cls: 'low', text: n === 1 ? '¡Última pieza!' : `¡Últimas ${n} piezas!` };
+  if (n <= 50) return { cls: 'few', text: `Por agotarse · ${n}` };
+  return { cls: 'available', text: 'Disponible' };
+}
 const card = p => `
     <article class="product">
-      <span class="tag ${!inStock(p) ? 'soldout' : stockOf(p) <= 5 ? 'low' : 'available'}">${!inStock(p) ? 'Agotado' : stockOf(p) <= 5 ? `Quedan ${stockOf(p)}` : 'Disponible'}</span>
+      <span class="tag ${stockLevel(p).cls}">${stockLevel(p).text}</span>
       <div class="product-image">${String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : '<div class="no-image">Sin imagen</div>'}</div>
       <h3>${esc(p.name)}</h3>
       <p>${esc(p.details)}</p>
