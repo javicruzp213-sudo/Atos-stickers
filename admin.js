@@ -160,9 +160,30 @@ const PRESETS = [['Rojo', '#e11d48'], ['Naranja', '#f97316'], ['Amarillo', '#fac
 // Colores que se pueden elegir al editar un sticker: los de siempre + los que el admin haya creado
 const allColors = () => [...PRESETS, ...colors.filter(c => !PRESETS.some(p => p.name === c.name))];
 const selectedColors = () => [...$('colorChecks').querySelectorAll('input:checked')].map(i => i.value);
-function renderColors(selected = []) {
+const colorHex = n => allColors().find(c => c.name === n)?.hex || '#9ca3af';
+// Piezas por color dentro del formulario del sticker
+function renderColorStock(vals) {
+  const cur = {};
+  $('colorStockList').querySelectorAll('input').forEach(i => { cur[i.dataset.cs] = i.value; });
+  const src = vals || cur, sel = selectedColors();
+  $('colorStockBox').hidden = !sel.length;
+  $('colorStockList').innerHTML = sel.map(n => `<label>${dot(colorHex(n))} ${esc(n)}<input type="number" inputmode="numeric" min="0" step="1" placeholder="0" data-cs="${esc(n)}" value="${src[n] ?? ''}" aria-label="Piezas ${esc(n)}"></label>`).join('');
+  syncStockField();
+}
+function syncStockField() {
+  const ins = [...$('colorStockList').querySelectorAll('input')];
+  const any = ins.some(i => i.value !== '');
+  const f = $('productForm').elements.stock;
+  f.readOnly = any;
+  if (any) f.value = ins.reduce((n, i) => n + Math.max(0, Math.floor(Number(i.value) || 0)), 0);
+  $('csSum').textContent = any ? `Total: ${f.value} piezas (se calcula solo)` : 'Anota cuántas piezas hay de cada color y el total se calcula solo.';
+}
+$('colorChecks').addEventListener('change', () => renderColorStock());
+$('colorStockList').addEventListener('input', syncStockField);
+function renderColors(selected = selectedColors()) {
   $('colorChecks').innerHTML = allColors().map(c => `<label class="chip">${dot(c.hex)} ${esc(c.name)} <input type="checkbox" value="${esc(c.name)}" ${selected.includes(c.name) ? 'checked' : ''}></label>`).join('');
   $('colorList').innerHTML = colors.length ? colors.map(c => `<div class="color-row">${dot(c.hex)}<span>${esc(c.name)}</span><button type="button" class="danger" data-delcolor="${esc(c.name)}">Quitar</button></div>`).join('') : '<p class="muted">Todavía no has usado ningún color.</p>';
+  renderColorStock();
 }
 // Guarda en la tienda los colores elegidos que aún no existían
 async function ensureColors(names) {
@@ -267,6 +288,14 @@ const CHIPS = {
 let filter = null;
 const tracking = {}; // último movimiento reportado por la paquetería
 
+// "quedan N" del color (o del sticker) que pidió el cliente
+function leftText(i) {
+  const p = products.find(x => x.id === i.id);
+  if (!p) return '';
+  const color = itemColor(i, p);
+  const n = color && p.colorStock ? Number(p.colorStock[color]) || 0 : typeof p.stock === 'number' ? p.stock : null;
+  return n === null ? '' : ` <small class="${n <= 3 ? 'warn' : 'muted'}">(quedan ${n}${color && p.colorStock ? ' en ' + esc(color) : ''})</small>`;
+}
 function orderCard(o, isOpen) {
   const [text, tone] = CHIPS[o.status] || [o.status, ''];
   const rest = o.total - o.paid;
@@ -315,7 +344,7 @@ function orderCard(o, isOpen) {
       </div>
     </div>
     <div class="obody">
-    <p>${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}`).join('<br>')}</p>
+    <p>${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}${['pendiente', 'en preparación'].includes(o.status) ? leftText(i) : ''}`).join('<br>')}</p>
     <div class="money"><span>Total ${money(o.total)}</span>${rest > 0.01 ? `<span>Resta ${money(rest)}</span>` : '<span class="paid">Pagado ✓</span>'}</div>
     ${o.status === 'pendiente' ? `<p class="muted">Concepto: <strong>${reference(o.id)}</strong> · Debe transferir ${money(o.due)}</p>` : ''}
     ${tracking[o.id]?.text ? `<p class="muted">${esc(tracking[o.id].text)}</p>` : ''}
@@ -469,8 +498,10 @@ function render() {
   $('productList').innerHTML = products.map(p => `<div class="card"><div class="product">
     ${String(p.image).startsWith('data:image/') ? `<img class="thumb" src="${esc(p.image)}" alt="">` : ''}
     <div><strong>${esc(p.name)}</strong><br>${money(p.price)} · ${!p.available ? 'Oculto' : p.stock === 0 ? 'Agotado' : 'Disponible'}</div></div>
-    <div class="stockrow"><label for="st_${p.id}">Stock</label><input id="st_${p.id}" type="number" inputmode="numeric" min="0" step="1" placeholder="∞" data-stock="${p.id}" value="${typeof p.stock === 'number' ? p.stock : ''}">
-      <small class="${typeof p.stock === 'number' && p.stock <= 3 ? 'low' : ''}">${typeof p.stock !== 'number' ? 'sin límite' : p.stock === 0 ? 'agotado' : p.stock <= 3 ? 'quedan pocos' : 'piezas'}</small></div>
+    ${p.colorStock && (p.colors || []).length ? `<div class="cstock">${p.colors.map(n => `<label class="${Number(p.colorStock[n]) > 0 ? '' : 'out'}">${dot(colorHex(n))} ${esc(n)}<input type="number" inputmode="numeric" min="0" step="1" data-cstock="${p.id}" data-color="${esc(n)}" value="${Number(p.colorStock[n]) || 0}" aria-label="Piezas ${esc(n)}"></label>`).join('')}</div>
+      <div class="stockrow"><small>Total: <strong>${p.stock}</strong> piezas</small></div>`
+    : `<div class="stockrow"><label for="st_${p.id}">Stock</label><input id="st_${p.id}" type="number" inputmode="numeric" min="0" step="1" placeholder="∞" data-stock="${p.id}" value="${typeof p.stock === 'number' ? p.stock : ''}">
+      <small class="${typeof p.stock === 'number' && p.stock <= 3 ? 'low' : ''}">${typeof p.stock !== 'number' ? 'sin límite' : p.stock === 0 ? 'agotado' : p.stock <= 3 ? 'quedan pocos' : 'piezas'}</small></div>`}
     <div class="actions two"><button class="alt" data-edit="${p.id}">Editar</button><button class="danger" data-del="${p.id}">Eliminar</button></div></div>`).join('') || '<p class="empty">Sin stickers todavía.</p>';
 
   renderOrders();
@@ -518,12 +549,18 @@ $('productForm').onsubmit = async e => {
   $('msg').textContent = '';
   try {
     await ensureColors(selectedColors());
+    // si anotó piezas por color, el stock total es la suma
+    const ins = [...$('colorStockList').querySelectorAll('input')];
+    const perColor = ins.some(i => i.value !== '');
+    const cs = {};
+    if (perColor) selectedColors().forEach(n => { cs[n] = Math.max(0, Math.floor(Number(ins.find(i => i.dataset.cs === n)?.value) || 0)); });
     const old = products.find(p => p.id === f.id.value);
     const ref = old ? doc(db, 'products', old.id) : doc(collection(db, 'products'));
     await setDoc(ref, {
       name: f.name.value.trim(), details: f.details.value.trim(), price: Number(f.price.value),
       wholesalePrice: Number(f.wholesalePrice.value) || 0, available: f.available.checked,
-      stock: f.stock.value === '' ? null : Math.max(0, Math.floor(Number(f.stock.value) || 0)),
+      stock: perColor ? Object.values(cs).reduce((n, v) => n + v, 0) : f.stock.value === '' ? null : Math.max(0, Math.floor(Number(f.stock.value) || 0)),
+      colorStock: perColor ? cs : null,
       category: f.category.value.trim(),
       colors: selectedColors(),
       image: f.file.files[0] ? await compress(f.file.files[0]) : old?.image || ''
@@ -534,10 +571,10 @@ $('productForm').onsubmit = async e => {
   } catch (err) { fail(err); }
   button.disabled = false;
 };
-$('productForm').onreset = e => { e.target.elements.id.value = ''; setTimeout(() => renderColors(), 0); };
+$('productForm').onreset = e => { e.target.elements.id.value = ''; setTimeout(() => { renderColors([]); renderColorStock({}); }, 0); };
 
-$('colorsAll').onclick = () => $('colorChecks').querySelectorAll('input').forEach(i => { i.checked = true; });
-$('colorsNone').onclick = () => $('colorChecks').querySelectorAll('input').forEach(i => { i.checked = false; });
+$('colorsAll').onclick = () => { $('colorChecks').querySelectorAll('input').forEach(i => { i.checked = true; }); renderColorStock(); };
+$('colorsNone').onclick = () => { $('colorChecks').querySelectorAll('input').forEach(i => { i.checked = false; }); renderColorStock(); };
 $('newColorBtn').onclick = async () => {
   const name = $('newColorName').value.trim();
   if (!name) return $('newColorName').focus();
@@ -582,6 +619,8 @@ $('payForm').onsubmit = async e => {
   try { await setDoc(doc(db, 'settings', 'store'), d); await load(); alert('Guardado'); } catch (err) { fail(err); }
 };
 
+// Color de un renglón del pedido (los pedidos nuevos lo guardan; en los viejos sale del nombre "Sticker · Azul")
+const itemColor = (i, p) => i.color || (p?.colors || []).find(c => String(i.name).endsWith(' · ' + c)) || '';
 // Stock: se aparta al crear el pedido (en el servidor) y se devuelve si se cancela; los pedidos viejos lo descuentan al aceptarse
 async function applyStock(o, status) {
   const hold = status !== 'cancelado'; // el stock se aparta desde que se crea el pedido
@@ -592,7 +631,12 @@ async function applyStock(o, status) {
     const ref = doc(db, 'products', i.id);
     await runTransaction(db, async tx => {
       const s = await tx.get(ref);
-      if (s.exists() && typeof s.data().stock === 'number') tx.update(ref, { stock: Math.max(0, s.data().stock + sign * Number(i.qty || 0)) });
+      if (!s.exists()) return;
+      const data = s.data(), upd = {}, n = sign * Number(i.qty || 0);
+      if (typeof data.stock === 'number') upd.stock = Math.max(0, data.stock + n);
+      const color = itemColor(i, data);
+      if (color && data.colorStock && color in data.colorStock) upd.colorStock = { ...data.colorStock, [color]: Math.max(0, (Number(data.colorStock[color]) || 0) + n) };
+      if (Object.keys(upd).length) tx.update(ref, upd);
     });
   }
   o.stockDeducted = hold;
@@ -956,6 +1000,7 @@ document.addEventListener('click', async e => {
       f.wholesalePrice.value = p.wholesalePrice || ''; f.available.checked = p.available; f.stock.value = typeof p.stock === 'number' ? p.stock : ''; f.file.value = '';
       f.category.value = p.category || '';
       renderColors(p.colors || []);
+      renderColorStock(p.colorStock || {});
       scrollTo(0, 0);
     } else if (d.del && confirm('¿Eliminar este sticker?')) {
       await deleteDoc(doc(db, 'products', d.del)); await load();
@@ -1055,6 +1100,13 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('change', e => {
+  if (e.target.dataset.cstock) {
+    // piezas por color: se guarda cada color y el total
+    const id = e.target.dataset.cstock, cs = {};
+    document.querySelectorAll(`[data-cstock="${id}"]`).forEach(i => { cs[i.dataset.color] = Math.max(0, Math.floor(Number(i.value) || 0)); });
+    updateDoc(doc(db, 'products', id), { colorStock: cs, stock: Object.values(cs).reduce((n, v) => n + v, 0) }).then(load).catch(fail);
+    return;
+  }
   if (e.target.dataset.stock) {
     const v = e.target.value.trim();
     updateDoc(doc(db, 'products', e.target.dataset.stock), { stock: v === '' ? null : Math.max(0, Math.floor(Number(v) || 0)) }).then(load).catch(fail);

@@ -18,8 +18,19 @@ module.exports = async (req, res) => {
       if (order.status === 'pendiente' && !order.paid && !hasReceipt) {
         // Devuelve el stock apartado (las lecturas van antes de las escrituras)
         const back = order.stockDeducted ? (order.items || []).filter(i => i.id) : [];
-        const prods = await Promise.all(back.map(i => tx.get(db().collection('products').doc(i.id))));
-        prods.forEach((p, n) => { if (p.exists && typeof p.data().stock === 'number') tx.update(p.ref, { stock: p.data().stock + Number(back[n].qty || 0) }); });
+        const pids = [...new Set(back.map(i => i.id))];
+        const prods = await Promise.all(pids.map(id => tx.get(db().collection('products').doc(id))));
+        prods.forEach((p, n) => {
+          if (!p.exists) return;
+          const mine = back.filter(i => i.id === pids[n]), data = p.data(), upd = {};
+          if (typeof data.stock === 'number') upd.stock = data.stock + mine.reduce((s, i) => s + Number(i.qty || 0), 0);
+          if (data.colorStock && typeof data.colorStock === 'object') {
+            const cs = { ...data.colorStock };
+            mine.forEach(i => { if (i.color && i.color in cs) cs[i.color] = (Number(cs[i.color]) || 0) + Number(i.qty || 0); });
+            upd.colorStock = cs;
+          }
+          if (Object.keys(upd).length) tx.update(p.ref, upd);
+        });
         tx.update(ref, { status: 'cancelado', cancelledBy: 'cliente', ...(order.stockDeducted && { stockDeducted: false }) });
         tx.set(db().collection('settings').doc('estado_' + orderId), { status: 'cancelado' }, { merge: true });
         return { result: 'cancelled', order };

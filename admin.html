@@ -231,6 +231,11 @@
   nav button.on { color:var(--violet); }
   nav button.on::after { top:auto; bottom:1px; left:50%; right:auto; width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:var(--violet); }
   nav .badge { top:2px; right:calc(50% - 30px); min-width:20px; height:20px; padding:0 5px; display:flex; align-items:center; justify-content:center; background:#f59e0b; font-size:12px; font-weight:700; }
+  .cs-grid, .cstock { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:6px 0; }
+  .cs-grid label, .cstock label { display:flex; align-items:center; gap:6px; margin:0; padding:6px 8px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font-size:13.5px; }
+  .cs-grid input, .cstock input { width:64px; min-height:36px; margin-left:auto; padding:4px 6px; text-align:center; }
+  .cstock label.out { background:#fef2f2; border-color:#fecaca; }
+  .stockrow input[readonly] { background:var(--field); }
   .zoomable { cursor:zoom-in; }
   .imgview { max-width:min(96vw,720px); padding:12px; text-align:center; }
   .imgview img { max-width:100%; max-height:76vh; border-radius:10px; background:#f1f3f6; object-fit:contain; display:block; margin:0 auto 12px; }
@@ -346,6 +351,11 @@
           <div class="color-quick">
             <button type="button" class="alt" id="colorsAll">Todos</button>
             <button type="button" class="alt" id="colorsNone">Ninguno</button>
+          </div>
+          <div id="colorStockBox" hidden>
+            <label>Piezas que tienes de cada color</label>
+            <div id="colorStockList" class="cs-grid"></div>
+            <p class="muted" id="csSum"></p>
           </div>
           <div class="color-form">
             <input id="newColorName" maxlength="24" placeholder="+ Otro color (nombre)">

@@ -35,6 +35,9 @@ const FEATURED = 2; // el inicio solo muestra una muestra; el resto está en "Ve
 const stockOf = p => (typeof p.stock === 'number' ? p.stock : Infinity);
 const inStock = p => p.available && stockOf(p) > 0;
 const maxQty = p => Math.min(1000, stockOf(p));
+// Stock de un color (si el admin lo anotó por color); si no, el del sticker completo
+const colorLeft = (p, color) => p.colorStock && typeof p.colorStock === 'object' && color ? Math.min(stockOf(p), Number(p.colorStock[color]) || 0) : stockOf(p);
+const maxLine = (p, color) => Math.min(1000, colorLeft(p, color));
 // Etiqueta de stock: verde (+50), naranja "Por agotarse" (11 a 50), rojo "Últimas piezas" (1 a 10), gris agotado
 function stockLevel(p) {
   const n = stockOf(p);
@@ -88,8 +91,8 @@ const qtyOf = id => cart.filter(i => i.id === id).reduce((n, i) => n + i.qty, 0)
 
 function addToCart(id, color) {
   const p = products.find(x => x.id === id);
-  const limit = p ? maxQty(p) : 1000;
-  const limited = qtyOf(id) >= limit;
+  const limited = p ? qtyOf(id) >= maxQty(p) || (cart.find(i => sameLine(i, id, color))?.qty || 0) >= maxLine(p, color) : false;
+  const limit = p ? maxLine(p, color) : 1000;
   if (!limited) {
     const item = cart.find(i => sameLine(i, id, color));
     if (item) item.qty++; else cart.push({ id, qty: 1, ...(color && { color }) });
@@ -98,7 +101,7 @@ function addToCart(id, color) {
   const qty = cart.find(i => sameLine(i, id, color))?.qty || 0;
   modal(`<h2>${limited ? 'Ya tienes todas las piezas' : 'Agregado al carrito'}</h2>
     <p><strong>${esc(p?.name || 'Sticker')}</strong>${color ? ` · ${esc(color)}` : ''} × ${qty}</p>
-    ${limited ? `<p class="muted">Solo hay ${limit} disponibles de este sticker.</p>` : ''}
+    ${limited ? `<p class="muted">Solo hay ${limit} disponibles${color ? ` en ${esc(color)}` : ' de este sticker'}.</p>` : ''}
     <button type="button" class="action" style="width:100%" onclick="openCart()">Continuar con el pago</button>
     <button type="button" class="action ghost" style="width:100%;margin-top:10px" onclick="closeModal()">Seguir viendo</button>`);
 }
@@ -107,7 +110,10 @@ function addToCart(id, color) {
 function chooseColor(p) {
   const list = colorsOf(p);
   modal(`<h2>Elige tu color</h2><p><strong>${esc(p.name)}</strong></p>
-    <div class="color-pick">${list.map((n, k) => `<button type="button" class="color-opt${k === 0 ? ' on' : ''}" data-color="${esc(n)}"><span class="swatch big" style="background:${esc(colorHex(n))}"></span>${esc(n)}</button>`).join('')}</div>
+    <div class="color-pick">${list.map((n, k) => {
+      const left = colorLeft(p, n), out = left <= 0, first = list.findIndex(x => colorLeft(p, x) > 0) === k;
+      return `<button type="button" class="color-opt${first ? ' on' : ''}" data-color="${esc(n)}" ${out ? 'disabled' : ''}><span class="swatch big" style="background:${esc(colorHex(n))}"></span>${esc(n)}${out ? '<small>Agotado</small>' : left <= 50 && left !== Infinity ? `<small>Quedan ${left}</small>` : ''}</button>`;
+    }).join('')}</div>
     <button type="button" class="action" style="width:100%" data-confirm-color="${esc(p.id)}">Agregar al carrito</button>`);
 }
 $('modalContent').addEventListener('click', e => {
@@ -142,7 +148,8 @@ function totals() {
     if (!p || !inStock(p)) return null;
     const color = i.color && colorsOf(p).includes(i.color) ? i.color : '';
     if (colorsOf(p).length && !color) return null; // el color ya no existe: hay que elegir otro
-    const qty = Math.min(i.qty, maxQty(p));
+    if (color && colorLeft(p, color) <= 0) return null; // ese color se agotó
+    const qty = Math.min(i.qty, maxLine(p, color));
     const wholesale = Math.min(perProduct[i.id], maxQty(p)) >= settings.wholesaleMin && p.wholesalePrice > 0;
     const price = wholesale ? p.wholesalePrice : p.price;
     return { id: p.id, name: p.name, color, qty, price, wholesale, amount: price * qty };
@@ -264,7 +271,7 @@ document.addEventListener('atos-auth', () => {
 function setQty(id, color, qty) {
   const p = products.find(x => x.id === id);
   const others = cart.filter(i => i.id === id && !sameLine(i, id, color)).reduce((n, i) => n + i.qty, 0);
-  qty = Math.min(Math.max(0, (p ? maxQty(p) : 1000) - others), Math.max(0, Math.floor(Number(qty) || 0)));
+  qty = Math.min(Math.max(0, (p ? Math.min(maxQty(p) - others, maxLine(p, color)) : 1000)), Math.max(0, Math.floor(Number(qty) || 0)));
   cart = cart.map(i => sameLine(i, id, color) ? { ...i, qty } : i).filter(i => i.qty > 0);
   save();
   window.openCart();
