@@ -297,18 +297,69 @@ async function placeOrder(e) {
   startPayment({ id: order.id, due: order.due, total: order.total, items: order.items });
 }
 
+async function compressImage(file) {
+  const img = await createImageBitmap(file);
+  for (let size = 1400; size >= 600; size -= 250) {
+    const scale = Math.min(1, size / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const data = canvas.toDataURL('image/jpeg', 0.8);
+    if (data.length < 900000) return data;
+  }
+  throw new Error('La imagen es demasiado pesada');
+}
+
+// Sticker personalizado: foto o imagen + medidas. Llega al panel y, si quiere, también por WhatsApp
 window.openWholesale = () => {
   modal(`<h2>Sticker personalizado</h2>
-    <p class="muted">Dinos las medidas y qué quieres. Se abre WhatsApp con tu mensaje listo: ahí adjuntas tu <strong>foto o imagen</strong> y te cotizamos.</p>
+    <p class="muted">Sube tu foto o imagen y dinos las medidas. Nos llega al panel y te respondemos por WhatsApp.</p>
     <form id="wsForm">
+    <div class="field"><label>Foto o imagen</label><input name="file" type="file" accept="image/*" required></div>
+    <img id="wsPreview" class="zoom-image" alt="" hidden style="max-height:160px;object-fit:contain;margin-bottom:10px">
     <div class="field"><label>Medidas (cm)</label><input name="size" required maxlength="40" placeholder="Ej. 7x7"></div>
     <div class="field"><label>Cantidad</label><input name="qty" type="number" min="1" required></div>
-    <div class="field"><label>Detalles del diseño</label><textarea name="notes" maxlength="400" placeholder="Colores, acabado, para qué lo quieres..."></textarea></div>
-    <button class="action" style="width:100%">Enviar por WhatsApp y adjuntar mi imagen</button></form>`);
-  $('wsForm').onsubmit = e => {
+    <div class="field"><label>Detalles (opcional)</label><textarea name="notes" maxlength="400" placeholder="Colores, acabado, para qué lo quieres..."></textarea></div>
+    <div class="field"><label>Tu nombre</label><input name="name" required maxlength="80" autocomplete="name"></div>
+    <div class="field"><label>Tu WhatsApp</label><input name="phone" type="tel" required pattern="[0-9 +]{10,16}" inputmode="tel" autocomplete="tel"></div>
+    <button class="action" style="width:100%">Enviar mi solicitud</button>
+    <div id="wsError"></div></form>
+    <button type="button" class="cart-more" id="wsOnlyWa">Prefiero mandarlo solo por WhatsApp</button>`);
+  const form = $('wsForm');
+  form.elements.file.onchange = async e => {
+    const f = e.target.files[0];
+    $('wsPreview').hidden = !f;
+    if (f) $('wsPreview').src = URL.createObjectURL(f);
+  };
+  $('wsOnlyWa').onclick = () => window.open(wa('Hola ASTOZ, quiero un sticker personalizado. Te mando mi foto o imagen y las medidas en este chat.'), '_blank');
+  form.onsubmit = async e => {
     e.preventDefault();
-    const f = new FormData(e.target);
-    window.open(wa(`Hola ASTOZ, quiero un sticker personalizado.\nMedidas: ${f.get('size')} cm\nCantidad: ${f.get('qty')}\nDetalles: ${f.get('notes') || '-'}\n(Te mando mi foto o imagen en el siguiente mensaje)`), '_blank');
+    const f = new FormData(form);
+    const button = form.querySelector('button.action');
+    button.disabled = true;
+    button.textContent = 'Enviando...';
+    try {
+      const image = await compressImage(f.get('file'));
+      const res = await fetch('/api/order/create', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'custom', image, size: f.get('size').trim(), qty: f.get('qty'), notes: f.get('notes'), name: f.get('name').trim(), phone: f.get('phone').trim() })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || res.status);
+      modal(`<h2>¡Recibimos tu solicitud!</h2>
+        <p>Tu folio es <strong>${esc(data.folio)}</strong>. Te escribiremos por WhatsApp con tu cotización.</p>
+        <a class="action" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${wa(`Hola ASTOZ, acabo de enviar mi sticker personalizado desde la página. Folio ${data.folio}.`)}">Avisar también por WhatsApp</a>
+        <button type="button" class="action ghost" style="width:100%;margin-top:10px" onclick="closeModal()">Cerrar</button>`);
+    } catch (err) {
+      console.error('Personalizado:', err);
+      button.disabled = false;
+      button.textContent = 'Enviar mi solicitud';
+      $('wsError').innerHTML = `<div class="notice error">${esc(String(err.message || '').length < 120 ? err.message : 'No se pudo enviar')}. Puedes mandarlo <a href="${wa('Hola ASTOZ, quiero un sticker personalizado. Te mando mi foto o imagen y las medidas en este chat.')}" target="_blank" rel="noopener"><u>por WhatsApp</u></a>.</div>`;
+    }
   };
 };
 

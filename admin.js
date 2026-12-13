@@ -137,11 +137,29 @@ onAuthStateChanged(auth, async user => {
   }
 });
 
+let customs = []; // solicitudes de stickers personalizados
 let colors = []; // colores que existen en la tienda (los define el admin)
 const dot = hex => `<span class="dot" style="background:${esc(hex)}"></span>`;
 function renderColors(selected = []) {
   $('colorChecks').innerHTML = colors.length ? colors.map(c => `<label>${dot(c.hex)} ${esc(c.name)} <input type="checkbox" value="${esc(c.name)}" ${selected.includes(c.name) ? 'checked' : ''}></label>`).join('') : '<span class="muted">Primero crea colores en Ajustes → Colores disponibles.</span>';
   $('colorList').innerHTML = colors.map(c => `<div class="color-row">${dot(c.hex)}<span>${esc(c.name)}</span><button type="button" class="danger" data-delcolor="${esc(c.name)}">Quitar</button></div>`).join('');
+}
+
+function renderCustoms() {
+  const box = $('customBox');
+  if (customs === null) { box.hidden = false; $('customSummary').textContent = 'Personalizados'; $('customList').innerHTML = '<p class="warn">Falta publicar la regla de Firestore para ver las solicitudes personalizadas.</p>'; return; }
+  box.hidden = !customs.length;
+  const news = customs.filter(c => c.status === 'nuevo').length;
+  $('customSummary').textContent = `Personalizados${news ? ` (${news} nuevo${news === 1 ? '' : 's'})` : ''}`;
+  $('customList').innerHTML = customs.map(c => {
+    const phone = String(c.phone || '').replace(/\D/g, '');
+    const wa = `https://wa.me/${phone.length === 10 ? '52' + phone : phone}?text=${encodeURIComponent(`Hola ${c.name}, soy de ASTOZ. Vi tu solicitud de sticker personalizado ${c.folio}.`)}`;
+    return `<div class="card"><div class="product">
+      ${String(c.image).startsWith('data:image/') ? `<a href="${esc(c.image)}" target="_blank" rel="noopener"><img class="thumb" src="${esc(c.image)}" alt="Imagen"></a>` : ''}
+      <div><strong>${esc(c.folio)}</strong> · ${c.status === 'nuevo' ? 'Nuevo' : 'Atendido'}<br>${esc(c.name)} · ${esc(c.phone)}</div></div>
+      <p>${esc(c.size)} cm · ${Number(c.qty)} pzas${c.notes ? `<br>${esc(c.notes)}` : ''}</p>
+      <div class="actions two"><a class="btn" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>${c.status === 'nuevo' ? `<button type="button" class="alt" data-cdone="${c.id}">Marcar atendido</button>` : `<button type="button" class="danger" data-cdel="${c.id}">Eliminar</button>`}</div></div>`;
+  }).join('');
 }
 
 async function load() {
@@ -162,8 +180,12 @@ async function load() {
   try {
     ratings = Object.fromEntries((await getDocs(collection(db, 'ratings'))).docs.map(d => [d.id, d.data()]));
   } catch (err) { console.warn('Calificaciones (revisa las reglas):', err); }
+  try {
+    customs = (await getDocs(query(collection(db, 'custom'), orderBy('createdAt', 'desc')))).docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (err) { console.warn('Personalizados (faltan las reglas de Firestore):', err); customs = null; }
   render();
   renderColors();
+  renderCustoms();
   syncShipments().catch(fail);
 }
 
@@ -822,6 +844,10 @@ document.addEventListener('click', async e => {
       scrollTo(0, 0);
     } else if (d.del && confirm('¿Eliminar este sticker?')) {
       await deleteDoc(doc(db, 'products', d.del)); await load();
+    } else if (d.cdone) {
+      await updateDoc(doc(db, 'custom', d.cdone), { status: 'atendido' }); await load();
+    } else if (d.cdel && confirm('¿Eliminar esta solicitud?')) {
+      await deleteDoc(doc(db, 'custom', d.cdel)); await load();
     } else if (d.delcolor && confirm(`¿Quitar el color ${d.delcolor}? Los stickers que lo tenían dejarán de ofrecerlo.`)) {
       await setDoc(doc(db, 'settings', 'colors'), { list: colors.filter(c => c.name !== d.delcolor) }); await load();
     } else if (d.delBox && confirm('¿Eliminar este paquete?')) {

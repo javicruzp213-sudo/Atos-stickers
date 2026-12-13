@@ -2,6 +2,7 @@
 // y el stock se aparta en la misma operación, así nadie puede pedir lo que ya se apartó.
 const { db, FieldValue } = require('../_lib/admin');
 const { getRates } = require('../skydropx/_rates');
+const push = require('../_lib/push');
 
 const DEFAULTS = { depositPercent: 50, wholesaleMin: 10, freeShippingMin: 799 };
 const hits = new Map();
@@ -20,11 +21,25 @@ function price(p, qty, wholesaleMin) {
   return qty >= wholesaleMin && Number(p.wholesalePrice) > 0 ? { price: Number(p.wholesalePrice), wholesale: true } : { price: Number(p.price), wholesale: false };
 }
 
+// Solicitud de sticker personalizado: foto o imagen + medidas, queda en el panel
+async function createCustom(b, res) {
+  const image = String(b.image || '');
+  const qty = Math.floor(Number(b.qty));
+  if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image) || image.length > 950000) throw fail(400, 'La imagen no es válida o es muy pesada');
+  if (!text(b.size, 40) || !(qty >= 1 && qty <= 100000) || !text(b.name, 80) || !/^[0-9 +]{10,16}$/.test(b.phone || '')) throw fail(400, 'Faltan datos de tu solicitud');
+  const ref = db().collection('custom').doc();
+  const folio = 'PERS' + ref.id.slice(0, 5).toUpperCase();
+  await ref.set({ folio, name: b.name.trim(), phone: b.phone.trim(), size: b.size.trim(), qty, notes: String(b.notes || '').trim().slice(0, 400), image, status: 'nuevo', createdAt: FieldValue.serverTimestamp() });
+  push.toAdmins('🎨 Sticker personalizado', `${b.name.trim()} · ${folio}`).catch(err => console.warn('Push:', err.message));
+  return res.status(200).json({ id: ref.id, folio });
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
   if (limited(req)) return res.status(429).json({ error: 'Demasiados intentos. Espera unos minutos.' });
   try {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    if (b.kind === 'custom') return await createCustom(b, res);
     if (!Array.isArray(b.items) || !b.items.length || b.items.length > 40) throw fail(400, 'Carrito no válido');
     const items = b.items.map(i => ({ id: String(i.id || ''), qty: Math.floor(Number(i.qty)), color: String(i.color || '').slice(0, 24) }));
     if (items.some(i => !/^[A-Za-z0-9_-]{1,60}$/.test(i.id) || !(i.qty >= 1 && i.qty <= 1000)) || new Set(items.map(i => i.id + '|' + i.color)).size !== items.length) throw fail(400, 'Carrito no válido');
