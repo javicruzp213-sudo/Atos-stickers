@@ -106,21 +106,59 @@ function addToCart(id, color) {
     <button type="button" class="action ghost" style="width:100%;margin-top:10px" onclick="closeModal()">Seguir viendo</button>`);
 }
 
-// Si el sticker tiene colores, primero se elige uno
+// Si el sticker tiene colores, se elige cuántas piezas de cada uno (uno o varios colores a la vez)
 function chooseColor(p) {
   const list = colorsOf(p);
-  modal(`<h2>Elige tu color</h2><p><strong>${esc(p.name)}</strong></p>
-    <div class="color-pick">${list.map((n, k) => {
-      const left = colorLeft(p, n), out = left <= 0, first = list.findIndex(x => colorLeft(p, x) > 0) === k;
-      return `<button type="button" class="color-opt${first ? ' on' : ''}" data-color="${esc(n)}" ${out ? 'disabled' : ''}><span class="swatch big" style="background:${esc(colorHex(n))}"></span>${esc(n)}${out ? '<small>Agotado</small>' : left <= 50 && left !== Infinity ? `<small>Quedan ${left}</small>` : ''}</button>`;
+  const firstOk = list.find(n => colorLeft(p, n) > 0);
+  const room = Math.max(0, maxQty(p) - qtyOf(p.id)); // lo que todavía puede agregar de este sticker
+  modal(`<h2>Elige tus colores</h2><p><strong>${esc(p.name)}</strong><br><span class="muted">Pon cuántas piezas quieres de cada color.</span></p>
+    <div class="color-rows" data-room="${room === Infinity ? 100000 : room}">${list.map(n => {
+      const have = cart.find(i => sameLine(i, p.id, n))?.qty || 0;
+      const left = Math.max(0, colorLeft(p, n) - have), out = left <= 0;
+      return `<div class="crow${out ? ' out' : ''}" data-color="${esc(n)}" data-max="${left === Infinity ? 100000 : left}">
+        <span class="swatch big" style="background:${esc(colorHex(n))}"></span>
+        <div class="cname"><strong>${esc(n)}</strong><small>${out ? (have ? 'Ya tienes todas' : 'Agotado') : colorLeft(p, n) <= 50 && colorLeft(p, n) !== Infinity ? `Quedan ${colorLeft(p, n)}` : 'Disponible'}</small></div>
+        <span class="step"><button type="button" data-cstep="-1" aria-label="Quitar uno de ${esc(n)}" ${out ? 'disabled' : ''}>−</button><output>${n === firstOk && room > 0 && !out ? 1 : 0}</output><button type="button" data-cstep="1" aria-label="Agregar uno de ${esc(n)}" ${out ? 'disabled' : ''}>+</button></span></div>`;
     }).join('')}</div>
+    <p class="muted" id="pickMsg" role="alert"></p>
     <button type="button" class="action" style="width:100%" data-confirm-color="${esc(p.id)}">Agregar al carrito</button>`);
 }
+// Agrega varios colores de un mismo sticker respetando el stock de cada color
+function addMany(id, picks) {
+  const p = products.find(x => x.id === id);
+  const done = [];
+  picks.forEach(({ color, qty }) => {
+    const have = cart.find(i => sameLine(i, id, color))?.qty || 0;
+    const n = Math.max(0, Math.min(qty, p ? maxLine(p, color) - have : qty, p ? maxQty(p) - qtyOf(id) : qty));
+    if (!n) return;
+    if (have) cart.find(i => sameLine(i, id, color)).qty += n; else cart.push({ id, qty: n, ...(color && { color }) });
+    done.push(`${esc(color)} × ${n}`);
+  });
+  save();
+  modal(`<h2>${done.length ? 'Agregado al carrito' : 'Ya tienes todas las piezas'}</h2>
+    <p><strong>${esc(p?.name || 'Sticker')}</strong>${done.length ? `<br>${done.join(' · ')}` : ''}</p>
+    ${done.length ? '' : '<p class="muted">No hay más piezas disponibles de esos colores.</p>'}
+    <button type="button" class="action" style="width:100%" onclick="openCart()">Continuar con el pago</button>
+    <button type="button" class="action ghost" style="width:100%;margin-top:10px" onclick="closeModal()">Seguir viendo</button>`);
+}
 $('modalContent').addEventListener('click', e => {
-  const opt = e.target.closest('.color-opt');
-  if (opt) { opt.parentElement.querySelectorAll('.color-opt').forEach(b => b.classList.toggle('on', b === opt)); return; }
+  const st = e.target.closest('[data-cstep]');
+  if (st) {
+    const rows = st.closest('.color-rows'), row = st.closest('.crow'), out = row.querySelector('output');
+    const total = [...rows.querySelectorAll('output')].reduce((n, o) => n + Number(o.textContent), 0);
+    const cur = Number(out.textContent), want = cur + Number(st.dataset.cstep);
+    if (want < 0 || want > Number(row.dataset.max)) return;
+    if (want > cur && total >= Number(rows.dataset.room)) { $('pickMsg').textContent = 'Es el máximo de piezas disponibles de este sticker.'; return; }
+    $('pickMsg').textContent = '';
+    out.textContent = want;
+    return;
+  }
   const ok = e.target.closest('[data-confirm-color]');
-  if (ok) addToCart(ok.dataset.confirmColor, ok.parentElement.querySelector('.color-opt.on')?.dataset.color || '');
+  if (ok) {
+    const picks = [...ok.parentElement.querySelectorAll('.crow')].map(r => ({ color: r.dataset.color, qty: Number(r.querySelector('output').textContent) })).filter(x => x.qty > 0);
+    if (!picks.length) { $('pickMsg').textContent = 'Elige al menos una pieza.'; return; }
+    addMany(ok.dataset.confirmColor, picks);
+  }
 });
 
 const onGrid = e => {
@@ -137,6 +175,7 @@ $('featured').addEventListener('click', onGrid);
 
 // Envío calculado para la dirección y cantidad actuales
 let quote = null;
+let coupon = null; // cupón aplicado: { code, percent }
 
 // Calcula siempre con los precios actuales del catálogo
 function totals() {
@@ -157,9 +196,10 @@ function totals() {
   const pieces = lines.reduce((n, l) => n + l.qty, 0);
   const subtotal = lines.reduce((n, l) => n + l.amount, 0);
   const free = subtotal >= settings.freeShippingMin;
+  const discount = coupon ? Math.round(subtotal * coupon.percent) / 100 : 0;
   const rate = quote && quote.pieces === pieces ? quote : null;
   const shipping = free ? 0 : rate ? rate.price : null;
-  return { lines, pieces, subtotal, free, rate, shipping, total: subtotal + (shipping || 0), wholesale: lines.some(l => l.wholesale) };
+  return { lines, pieces, subtotal, discount, coupon, free, rate, shipping, total: Math.round((subtotal - discount + (shipping || 0)) * 100) / 100, wholesale: lines.some(l => l.wholesale) };
 }
 
 let otherAddr = false; // el cliente eligió una dirección distinta a la guardada
@@ -227,8 +267,12 @@ window.openCart = () => {
         <button type="button" class="ci-del" data-step="-9999" data-id="${esc(l.id)}" data-color="${esc(l.color)}">Quitar</button></div>
       </div>
       <strong class="ci-total">${money(l.amount)}</strong></div>`).join('')}</div>
+    <div class="coupon-box">${t.coupon
+      ? `<div class="coupon-on"><span>Cupón <strong>${esc(t.coupon.code)}</strong> aplicado · −${Number(t.coupon.percent)}%</span><button type="button" data-coupon="remove">Quitar</button></div>`
+      : `<details class="coupon-in"><summary>¿Tienes un cupón?</summary><div class="coupon-form"><input id="couponInput" maxlength="24" autocapitalize="characters" autocomplete="off" placeholder="Escribe tu código"><button type="button" data-coupon="apply">Aplicar</button></div><p id="couponMsg" class="muted" role="alert"></p></details>`}</div>
     <div class="cart-summary">
       <div><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
+      ${t.discount ? `<div class="disc"><span>Cupón ${esc(t.coupon.code)} (−${Number(t.coupon.percent)}%)</span><span>−${money(t.discount)}</span></div>` : ''}
       <div><span>Envío</span><span>${t.free ? 'Gratis' : t.rate ? money(t.shipping) : 'Se calcula con tu dirección'}</span></div>
       ${t.rate && Number(t.rate.days) > 0 ? `<div><span>Tiempo estimado de entrega</span><span>${Number(t.rate.days)} ${Number(t.rate.days) === 1 ? 'día' : 'días'}</span></div>` : ''}
       ${t.shipping === null ? '' : `<div class="grand"><span>Total a pagar</span><strong>${money(t.total)}</strong></div>`}
@@ -252,6 +296,24 @@ window.openCart = () => {
   $('shipForm')?.addEventListener('submit', getShipping);
   if (otherAddr) { const a = $('orderForm')?.elements.address; if (a) a.value = ''; }
 };
+
+// Cupón de descuento (lo genera el admin; el servidor lo valida)
+$('modalContent').addEventListener('click', async e => {
+  const b = e.target.closest('[data-coupon]');
+  if (!b) return;
+  if (b.dataset.coupon === 'remove') { coupon = null; return window.openCart(); }
+  const code = $('couponInput').value.trim().toUpperCase();
+  const msg = $('couponMsg');
+  if (!code) { msg.textContent = 'Escribe tu código.'; return; }
+  b.disabled = true; msg.textContent = 'Revisando…';
+  try {
+    const res = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'coupon', code }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'No se pudo revisar el cupón.');
+    coupon = { code: data.code, percent: data.percent };
+    window.openCart();
+  } catch (err) { msg.textContent = err.message; b.disabled = false; }
+});
 
 // Cambiar a otra dirección de entrega
 $('modalContent').addEventListener('click', e => {
@@ -300,6 +362,7 @@ async function placeOrder(e) {
         name: f.get('name').trim(), phone: f.get('phone').trim(), email: String(f.get('email') || '').trim(),
         address: f.get('address').trim(), area: f.get('area') || '', plan: f.get('plan') || 'total',
         shipTo: t.rate && !t.free ? { zip_to: t.rate.zip_to, state: t.rate.state, city: t.rate.city, neighborhood: t.rate.neighborhood } : undefined,
+        coupon: coupon?.code || undefined,
         expectedTotal: t.total
       })
     });
@@ -308,6 +371,7 @@ async function placeOrder(e) {
       // Cambió stock, precio o envío: se recarga el catálogo y el carrito muestra lo vigente
       try { const fresh = await getDocs(collection(db, 'products')); products = fresh.docs.map(d => ({ id: d.id, ...d.data() })); renderProducts(); } catch {}
       quote = null;
+      if (/cup[oó]n/i.test(data.error || '')) coupon = null;
       window.openCart();
       $('modalContent').insertAdjacentHTML('afterbegin', `<div class="notice error">${esc(data.error || 'Tu carrito cambió. Revísalo antes de pagar.')}</div>`);
       return;
@@ -322,6 +386,7 @@ async function placeOrder(e) {
   }
   if (f.get('saveAddr')) window.saveAddress?.({ street: String(f.get('address') || '').trim().slice(0, 120), ...(t.rate && !t.free && { zip: t.rate.zip_to, state: t.rate.state, city: t.rate.city, neighborhood: t.rate.neighborhood }) }).catch(() => {});
   otherAddr = false;
+  coupon = null;
   tellAdmin('new-order', order.id);
   cart = [];
   save();

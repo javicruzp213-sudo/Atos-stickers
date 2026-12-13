@@ -13,6 +13,17 @@ const limited = req => {
   if (hits.size > 500) hits.clear();
   return list.length > 8;
 };
+// Los cupones los genera el admin (colección "coupons", el código es el id del documento)
+const couponHits = new Map();
+const couponLimited = req => {
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'x';
+  const now = Date.now(), list = (couponHits.get(ip) || []).filter(t => now - t < 10 * 60 * 1000);
+  list.push(now); couponHits.set(ip, list);
+  if (couponHits.size > 500) couponHits.clear();
+  return list.length > 20;
+};
+const couponCode = v => String(v || '').trim().toUpperCase();
+const couponOk = c => !!c && c.active !== false && Number(c.percent) > 0 && Number(c.percent) <= 100 && (!Number(c.maxUses) || Number(c.uses || 0) < Number(c.maxUses));
 const text = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
 const cents = n => Math.round(n * 100) / 100;
 const fail = (code, error) => Object.assign(new Error(error), { code });
@@ -39,6 +50,13 @@ module.exports = async (req, res) => {
   try {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     if (b.kind === 'custom') return await createCustom(b, res);
+    if (b.kind === 'coupon') {
+      if (couponLimited(req)) throw fail(429, 'Demasiados intentos. Espera unos minutos.');
+      const code = couponCode(b.code);
+      const c = /^[A-Z0-9-]{3,24}$/.test(code) ? (await db().doc(`coupons/${code}`).get()) : null;
+      if (!c || !c.exists || !couponOk(c.data())) throw fail(409, 'Ese cupón no es válido.');
+      return res.status(200).json({ code, percent: Number(c.data().percent) });
+    }
     if (!Array.isArray(b.items) || !b.items.length || b.items.length > 40) throw fail(400, 'Carrito no válido');
     const items = b.items.map(i => ({ id: String(i.id || ''), qty: Math.floor(Number(i.qty)), color: String(i.color || '').slice(0, 24) }));
     if (items.some(i => !/^[A-Za-z0-9_-]{1,60}$/.test(i.id) || !(i.qty >= 1 && i.qty <= 1000)) || new Set(items.map(i => i.id + '|' + i.color)).size !== items.length) throw fail(400, 'Carrito no válido');
@@ -90,6 +108,16 @@ module.exports = async (req, res) => {
     const pieces = pre.reduce((n, l) => n + l.qty, 0);
     const subtotal = cents(pre.reduce((n, l) => n + l.amount, 0));
     const free = subtotal >= Number(cfg.freeShippingMin);
+    // Cupón (opcional): descuenta un % del subtotal de los stickers, no del envío
+    const code = couponCode(b.coupon);
+    const couponRef = code ? d.doc(`coupons/${/^[A-Z0-9-]{3,24}$/.test(code) ? code : 'x'}`) : null;
+    let coupon = null;
+    if (couponRef) {
+      const c = await couponRef.get();
+      if (!c.exists || !couponOk(c.data())) throw fail(409, 'Ese cupón ya no es válido. Quítalo para continuar.');
+      coupon = { code, percent: Number(c.data().percent) };
+    }
+    const discount = coupon ? cents(subtotal * coupon.percent / 100) : 0;
 
     let shipping = 0, carrier = 'Envío gratis', place;
     if (!free) {
@@ -101,7 +129,7 @@ module.exports = async (req, res) => {
       carrier = `${rate.carrier} ${rate.service} · ${rate.package}`;
       place = `${s.neighborhood}, ${s.city}, ${s.state}, CP ${s.zip_to}`;
     } else if (!text(b.area, 140)) throw fail(400, 'Falta colonia, municipio, estado y C.P.');
-    const total = cents(subtotal + shipping);
+    const total = cents(subtotal - discount + shipping);
     if (Number.isFinite(Number(b.expectedTotal)) && Math.abs(Number(b.expectedTotal) - total) > 1) {
       throw Object.assign(fail(409, 'El total cambió. Revisa el carrito antes de pagar.'), { total });
     }
@@ -115,11 +143,17 @@ module.exports = async (req, res) => {
       ...(email && { email }), folio, plan, due, name: b.name.trim(), phone: b.phone.trim(),
       address: [b.address.trim(), place || String(b.area).trim()].join(', ').slice(0, 300),
       items: pre.map(({ id, name, qty, price, color }) => ({ id, name, qty, price, ...(color && { color }) })),
+      ...(coupon && { coupon: { ...coupon, discount } }),
       shipping, carrier, total, paid: 0, status: 'pendiente', stockDeducted: true, createdAt: FieldValue.serverTimestamp()
     };
     // Aparta el stock y crea el pedido en una sola operación; si alguien se adelantó, falla
     await d.runTransaction(async tx => {
       const now = build(await tx.getAll(...refs));
+      if (coupon) {
+        const c = await tx.get(couponRef);
+        if (!c.exists || !couponOk(c.data()) || Number(c.data().percent) !== coupon.percent) throw fail(409, 'Ese cupón ya no es válido. Quítalo para continuar.');
+        tx.update(couponRef, { uses: Number(c.data().uses || 0) + 1 });
+      }
       if (cents(now.lines.reduce((n, l) => n + l.amount, 0)) !== subtotal) throw fail(409, 'Cambió un precio. Revisa el carrito antes de pagar.');
       now.updates.forEach((upd, n) => { if (Object.keys(upd).length) tx.update(refs[n], upd); });
       tx.set(ref, order);

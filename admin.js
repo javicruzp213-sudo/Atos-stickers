@@ -193,6 +193,39 @@ async function ensureColors(names) {
   await setDoc(doc(db, 'settings', 'colors'), { list: colors });
 }
 
+let coupons = []; // cupones de descuento (null = faltan las reglas de Firestore)
+const COUPON_URL = 'https://atosstickers.vercel.app';
+function renderCoupons() {
+  if (coupons === null) { $('couponList').innerHTML = '<p class="warn">Falta publicar la regla de Firestore para los cupones.</p>'; return; }
+  $('couponList').innerHTML = coupons.map(c => {
+    const used = Number(c.uses || 0), max = Number(c.maxUses || 0), spent = max && used >= max;
+    const text = `Hola, este es tu cupón de ASTOZ: ${c.id} (${Number(c.percent)}% de descuento). Escríbelo en tu carrito antes de pagar: ${COUPON_URL}`;
+    return `<div class="coupon-row ${c.active === false || spent ? 'off' : ''}">
+      <span class="code">${esc(c.id)}</span><strong>−${Number(c.percent)}%</strong>
+      <div class="meta">Usos: ${used}${max ? ` de ${max}` : ' (sin límite)'}${spent ? ' · agotado' : c.active === false ? ' · en pausa' : ' · activo'}${c.note ? ` · ${esc(c.note)}` : ''}</div>
+      <button type="button" class="alt" data-cpcopy="${esc(c.id)}">Copiar</button>
+      <a class="btn alt" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">WhatsApp</a>
+      <button type="button" class="alt" data-cptoggle="${esc(c.id)}">${c.active === false ? 'Activar' : 'Pausar'}</button>
+      <button type="button" class="danger" data-cpdel="${esc(c.id)}">Eliminar</button></div>`;
+  }).join('') || '<p class="muted">Todavía no has creado cupones.</p>';
+}
+$('couponForm').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const percent = Math.floor(Number(f.percent.value)), maxUses = Math.max(0, Math.floor(Number(f.maxUses.value) || 0));
+  if (!(percent >= 1 && percent <= 100)) return alert('El descuento debe ser de 1 a 100 %.');
+  if (coupons === null) return alert('Primero publica la regla de Firestore para los cupones.');
+  let code = f.code.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
+  if (!code) { const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; do { code = 'ASTOZ' + Array.from({ length: 4 }, () => abc[Math.floor(Math.random() * abc.length)]).join(''); } while (coupons.some(c => c.id === code)); }
+  if (code.length < 3) return alert('El código debe tener al menos 3 letras o números.');
+  if (coupons.some(c => c.id === code)) return alert('Ya existe un cupón con ese código.');
+  try {
+    await setDoc(doc(db, 'coupons', code), { percent, maxUses, uses: 0, active: true, note: f.note.value.trim(), createdAt: serverTimestamp() });
+    e.target.reset();
+    await load();
+    $('couponBox').open = true;
+  } catch (err) { fail(err); }
+};
 let customsOpen = false;
 function renderCustoms() {
   const box = $('customBox'), banner = $('customBanner');
@@ -250,6 +283,9 @@ async function load() {
   render();
   renderColors();
   $('catList').innerHTML = [...new Set(products.map(p => (p.category || '').trim()).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
+  try { coupons = (await getDocs(collection(db, 'coupons'))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, z) => (z.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)); }
+  catch (err) { console.warn('Cupones (faltan las reglas de Firestore):', err); coupons = null; }
+  renderCoupons();
   renderCustoms();
   syncShipments().catch(fail);
 }
@@ -270,7 +306,7 @@ function suspicious(o) {
     sum += price * i.qty;
   }
   const noShipping = !o.shipping && sum < settings.freeShippingMin;
-  return noShipping || Math.abs(sum + o.shipping - o.total) > 0.01;
+  return noShipping || Math.abs(sum - Number(o.coupon?.discount || 0) + o.shipping - o.total) > 0.01;
 }
 
 const GROUPS = [
@@ -346,6 +382,7 @@ function orderCard(o, isOpen) {
     <div class="obody">
     <p>${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}${['pendiente', 'en preparación'].includes(o.status) ? leftText(i) : ''}`).join('<br>')}</p>
     <div class="money"><span>Total ${money(o.total)}</span>${rest > 0.01 ? `<span>Resta ${money(rest)}</span>` : '<span class="paid">Pagado ✓</span>'}</div>
+    ${o.coupon ? `<p class="muted">Cupón <strong>${esc(o.coupon.code)}</strong> · −${Number(o.coupon.percent)}% (${money(o.coupon.discount)})</p>` : ''}
     ${o.status === 'pendiente' ? `<p class="muted">Concepto: <strong>${reference(o.id)}</strong> · Debe transferir ${money(o.due)}</p>` : ''}
     ${tracking[o.id]?.text ? `<p class="muted">${esc(tracking[o.id].text)}</p>` : ''}
     ${suspicious(o) ? '<p class="warn">El total no coincide con tus precios actuales. Revisa antes de aceptar.</p>' : ''}
@@ -638,6 +675,14 @@ async function applyStock(o, status) {
       if (color && data.colorStock && color in data.colorStock) upd.colorStock = { ...data.colorStock, [color]: Math.max(0, (Number(data.colorStock[color]) || 0) + n) };
       if (Object.keys(upd).length) tx.update(ref, upd);
     });
+  }
+  if (!hold && o.coupon?.code) {
+    // al cancelar, el cupón vuelve a quedar disponible
+    const cref = doc(db, 'coupons', o.coupon.code);
+    await runTransaction(db, async tx => {
+      const c = await tx.get(cref);
+      if (c.exists()) tx.update(cref, { uses: Math.max(0, Number(c.data().uses || 0) - 1) });
+    }).catch(console.error);
   }
   o.stockDeducted = hold;
   await updateDoc(doc(db, 'orders', o.id), { stockDeducted: hold });
@@ -1004,6 +1049,13 @@ document.addEventListener('click', async e => {
       scrollTo(0, 0);
     } else if (d.del && confirm('¿Eliminar este sticker?')) {
       await deleteDoc(doc(db, 'products', d.del)); await load();
+    } else if (d.cpcopy) {
+      try { await navigator.clipboard.writeText(d.cpcopy); b.textContent = 'Copiado ✓'; } catch { prompt('Copia el código:', d.cpcopy); }
+    } else if (d.cptoggle) {
+      const c = coupons.find(x => x.id === d.cptoggle);
+      await updateDoc(doc(db, 'coupons', d.cptoggle), { active: c.active === false }); await load();
+    } else if (d.cpdel && confirm(`¿Eliminar el cupón ${d.cpdel}?`)) {
+      await deleteDoc(doc(db, 'coupons', d.cpdel)); await load();
     } else if (d.cdone) {
       await updateDoc(doc(db, 'custom', d.cdone), { status: 'atendido' }); await load();
     } else if (d.cdel && confirm('¿Eliminar esta solicitud?')) {

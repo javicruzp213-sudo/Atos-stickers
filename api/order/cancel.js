@@ -20,6 +20,8 @@ module.exports = async (req, res) => {
         const back = order.stockDeducted ? (order.items || []).filter(i => i.id) : [];
         const pids = [...new Set(back.map(i => i.id))];
         const prods = await Promise.all(pids.map(id => tx.get(db().collection('products').doc(id))));
+        const coupon = order.coupon?.code ? await tx.get(db().collection('coupons').doc(order.coupon.code)) : null;
+        if (coupon?.exists) tx.update(coupon.ref, { uses: Math.max(0, Number(coupon.data().uses || 0) - 1) }); // el cupón vuelve a estar disponible
         prods.forEach((p, n) => {
           if (!p.exists) return;
           const mine = back.filter(i => i.id === pids[n]), data = p.data(), upd = {};

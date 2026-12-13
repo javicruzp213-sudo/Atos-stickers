@@ -1382,6 +1382,16 @@
     .product, .review, .order, .shipping, .empty-catalog { border: 1.5px solid var(--card-line); box-shadow: 0 4px 14px rgba(20,22,28,.08); background: #fff; }
     .features, .order-bar, .buy-options { border-radius: var(--card-r); }
     .features { border-radius: 0; }
+    .coupon-box { margin: 12px 0 4px; }
+    .coupon-in summary { cursor: pointer; color: #6d28d9; font-weight: 600; font-size: 14px; list-style: none; }
+    .coupon-in summary::-webkit-details-marker { display: none; }
+    .coupon-form { display: flex; gap: 8px; margin-top: 8px; }
+    .coupon-form input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .05em; }
+    .coupon-form button { flex: none; width: auto; padding: 0 16px; }
+    .coupon-in .muted { margin: 6px 0 0; font-size: 13px; }
+    .coupon-on { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px dashed #7c3aed; border-radius: 12px; background: #f6f0ff; color: #4c1d95; font-size: 14px; }
+    .coupon-on button { flex: none; background: none; border: 0; color: #6d28d9; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+    .cart-summary .disc { color: #15803d; font-weight: 600; }
     .guarantee { display: flex; align-items: center; gap: 8px; margin: 10px 0; padding: 10px 12px; border: 1px solid #b8e6c5; border-radius: 12px; background: #f0fbf3; color: #14532d; font-size: 13px; font-weight: 600; }
     .guarantee::before { content: "✓"; display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%; background: #16a34a; color: #fff; font-size: 12px; }
     .refund-btn { color: #b42318; }
@@ -1406,11 +1416,15 @@
     .swatches small { color: #5b616c; font-size: 12px; margin-left: 4px; }
     .swatch { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid rgba(20,22,28,.45); display: inline-block; flex-shrink: 0; }
     .swatch.big { width: 30px; height: 30px; }
-    .color-pick { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
-    .color-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 76px; padding: 10px; border: 2px solid #d5d7de; border-radius: 14px; background: #fff; color: #14161c; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-    .color-opt small { font-size: 11px; font-weight: 500; color: #6b7280; }
-    .color-opt:disabled { opacity: .45; cursor: not-allowed; }
-    .color-opt.on { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,.2); }
+    .color-rows { display: grid; gap: 8px; margin: 14px 0 6px; }
+    .crow { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1.5px solid #e1e3ea; border-radius: 14px; background: #fff; }
+    .crow.out { opacity: .5; }
+    .crow .cname { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14.5px; }
+    .crow .cname small { font-size: 12px; color: #6b7280; font-weight: 500; }
+    .crow .step { display: flex; align-items: center; gap: 4px; }
+    .crow .step button { width: 36px; height: 36px; padding: 0; border: 1.5px solid #d5d7de; border-radius: 10px; background: #fff; color: #14161c; font: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+    .crow .step button:disabled { opacity: .4; cursor: not-allowed; }
+    .crow .step output { color: #14161c; min-width: 30px; text-align: center; font-weight: 700; font-size: 16px; }
     .ci-color { display: flex; align-items: center; gap: 6px; }
 
     /* ===== Inicio más limpio: menos bloques, bordes suaves, un solo bloque oscuro ===== */

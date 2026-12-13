@@ -231,6 +231,11 @@
   nav button.on { color:var(--violet); }
   nav button.on::after { top:auto; bottom:1px; left:50%; right:auto; width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:var(--violet); }
   nav .badge { top:2px; right:calc(50% - 30px); min-width:20px; height:20px; padding:0 5px; display:flex; align-items:center; justify-content:center; background:#f59e0b; font-size:12px; font-weight:700; }
+  .coupon-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 0; border-top:1px solid var(--line); }
+  .coupon-row .code { font:700 16px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace; letter-spacing:.04em; }
+  .coupon-row .meta { flex:1 1 100%; color:var(--muted); font-size:13px; }
+  .coupon-row button, .coupon-row .btn { width:auto; min-height:38px; padding:0 12px; font-size:13.5px; }
+  .coupon-row.off .code { text-decoration:line-through; color:var(--muted); }
   .cs-grid, .cstock { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:6px 0; }
   .cs-grid label, .cstock label { display:flex; align-items:center; gap:6px; margin:0; padding:6px 8px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font-size:13.5px; }
   .cs-grid input, .cstock input { width:64px; min-height:36px; margin-left:auto; padding:4px 6px; text-align:center; }
@@ -392,6 +397,23 @@
           <button type="button" class="danger" data-clean="todos">Borrar TODOS los pedidos</button>
           <button type="button" class="danger" data-clean="dinero">Borrar historial de dinero</button>
         </div>
+      </details>
+      <details class="box" id="couponBox">
+        <summary>Cupones de descuento</summary>
+        <p class="muted">Crea un cupón y mándaselo solo a quien quieras. El cliente lo escribe en su carrito y el % se descuenta de sus stickers (no del envío).</p>
+        <form id="couponForm">
+          <div class="two">
+            <div><label>% de descuento</label><input name="percent" type="number" inputmode="numeric" min="1" max="100" step="1" required placeholder="Ej. 10"></div>
+            <div><label>Usos (0 = sin límite)</label><input name="maxUses" type="number" inputmode="numeric" min="0" step="1" value="1"></div>
+          </div>
+          <label>Código (vacío = lo genero yo)</label>
+          <input name="code" maxlength="20" autocapitalize="characters" placeholder="Ej. AMIGOS10">
+          <label>Para quién (opcional, solo tú lo ves)</label>
+          <input name="note" maxlength="60" placeholder="Ej. Laura, tienda del centro">
+          <div class="actions"><button type="submit">Crear cupón</button></div>
+        </form>
+        <h3>Mis cupones</h3>
+        <div id="couponList"></div>
       </details>
       <details class="box">
         <summary>Mis colores</summary>
