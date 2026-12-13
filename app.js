@@ -30,7 +30,7 @@ const badge = () => {
 function modal(html) { $('modalContent').innerHTML = html; window.prefill?.($('modalContent')); $('modal').classList.add('open'); }
 window.closeModal = () => $('modal').classList.remove('open');
 
-const FEATURED = 4; // el inicio solo muestra una muestra; el resto está en "Ver todo el catálogo"
+const FEATURED = 2; // el inicio solo muestra una muestra; el resto está en "Ver todo el catálogo"
 const stockOf = p => (typeof p.stock === 'number' ? p.stock : Infinity);
 const inStock = p => p.available && stockOf(p) > 0;
 const maxQty = p => Math.min(1000, stockOf(p));
@@ -345,7 +345,6 @@ window.openWholesale = () => {
     <div class="field"><label>Foto o imagen</label><input name="file" type="file" accept="image/*" required></div>
     <img id="wsPreview" class="zoom-image" alt="" hidden style="max-height:160px;object-fit:contain;margin-bottom:10px">
     <div class="field"><label>Medidas (cm)</label><input name="size" required maxlength="40" placeholder="Ej. 7x7"></div>
-    <div class="field"><label>Cantidad</label><input name="qty" type="number" min="1" required></div>
     <div class="field"><label>Detalles (opcional)</label><textarea name="notes" maxlength="400" placeholder="Colores, acabado, para qué lo quieres..."></textarea></div>
     <div class="field"><label>Tu nombre</label><input name="name" required maxlength="80" autocomplete="name"></div>
     <div class="field"><label>Tu WhatsApp</label><input name="phone" type="tel" required pattern="[0-9 +]{10,16}" inputmode="tel" autocomplete="tel"></div>
@@ -369,7 +368,7 @@ window.openWholesale = () => {
       const image = await compressImage(f.get('file'));
       const res = await fetch('/api/order/create', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind: 'custom', image, size: f.get('size').trim(), qty: f.get('qty'), notes: f.get('notes'), name: f.get('name').trim(), phone: f.get('phone').trim() })
+        body: JSON.stringify({ kind: 'custom', image, size: f.get('size').trim(), notes: f.get('notes'), name: f.get('name').trim(), phone: f.get('phone').trim() })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || res.status);

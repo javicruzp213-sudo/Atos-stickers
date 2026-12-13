@@ -168,7 +168,7 @@ function renderCustoms() {
     return `<div class="card"><div class="product">
       ${String(c.image).startsWith('data:image/') ? `<a href="${esc(c.image)}" target="_blank" rel="noopener"><img class="thumb" src="${esc(c.image)}" alt="Imagen"></a>` : ''}
       <div><strong>${esc(c.folio)}</strong> · ${c.status === 'nuevo' ? 'Nuevo' : 'Atendido'}<br>${esc(c.name)} · ${esc(c.phone)}</div></div>
-      <p>${esc(c.size)} cm · ${Number(c.qty)} pzas${c.notes ? `<br>${esc(c.notes)}` : ''}</p>
+      <p>${esc(c.size)} cm${c.qty ? ` · ${Number(c.qty)} pzas` : ''}${c.notes ? `<br>${esc(c.notes)}` : ''}</p>
       <div class="actions two"><a class="btn" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>${c.status === 'nuevo' ? `<button type="button" class="alt" data-cdone="${c.id}">Marcar atendido</button>` : `<button type="button" class="danger" data-cdel="${c.id}">Eliminar</button>`}</div></div>`;
   }).join('');
 }
