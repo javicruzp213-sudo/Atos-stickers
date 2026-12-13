@@ -392,6 +392,14 @@
       transform: translateY(-2px);
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.06);
     }
+    .product { border: 1.5px solid #1b1d24; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); }
+    .product:hover { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14); }
+    /* Comprar ahora y Cotizar con Don Pulpo, lado a lado */
+    .hero-cta-row { flex-wrap: nowrap; gap: 8px; }
+    .hero-cta-row .primary, .hero-cta-row .ghost-btn { padding: 11px 14px; font-size: 13px; white-space: nowrap; min-width: 0; }
+    .hero-cta-row .primary { flex: 0 0 auto; }
+    @media (max-width: 430px) { .hero-cta-row .primary, .hero-cta-row .ghost-btn { padding: 10px 11px; font-size: 12.5px; gap: 6px; } .hero-cta-row .primary > .ico { display: none; } .pulpo-mini { width: 24px; height: 24px; } }
+    .pulpo-mini { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; border: 1.5px solid #a100ff; flex-shrink: 0; }
     .product-image {
       height: 170px;
       border-radius: 13px;
@@ -1400,7 +1408,7 @@
           <p>Stickers de alta calidad, con acabado premium, resistentes al agua y de larga duración. Explora el catálogo o crea el tuyo con nuestro asistente.</p>
           <div class="hero-cta-row">
             <a class="primary" href="#catalogo"><svg class="cart-art" width="26" height="26" aria-hidden="true"><use href="#i-cart"/></svg>Comprar ahora<svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-            <button type="button" class="ghost-btn" onclick="toggleAI()"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2z"/></svg>Cotizar con IA</button>
+            <button type="button" class="ghost-btn" onclick="toggleAI()"><img class="pulpo-mini" src="don-pulpo.jpg" alt="" width="28" height="28">Cotizar con Don Pulpo</button>
           </div>
         </div>
         <div class="hero-art" aria-label="Stickers die-cut ASTOZ">
