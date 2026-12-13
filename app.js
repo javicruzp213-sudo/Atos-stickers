@@ -21,7 +21,12 @@ try { cart = JSON.parse(localStorage.getItem('atos_cart')) || []; } catch { cart
 function refreshFreeShip() { document.querySelectorAll('[data-free-min]').forEach(el => { el.textContent = money(settings.freeShippingMin).replace(/\.00$/, ''); }); }
 const wa = text => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
 const save = () => { try { localStorage.setItem('atos_cart', JSON.stringify(cart)); } catch {} badge(); };
-const badge = () => { $('cartCount').textContent = cart.reduce((n, i) => n + i.qty, 0); };
+const badge = () => {
+  const n = cart.reduce((sum, i) => sum + i.qty, 0);
+  $('cartCount').textContent = n;
+  $('cartCount2').textContent = n;
+  $('cartCount2').hidden = !n;
+};
 function modal(html) { $('modalContent').innerHTML = html; window.prefill?.($('modalContent')); $('modal').classList.add('open'); }
 window.closeModal = () => $('modal').classList.remove('open');
 
@@ -42,19 +47,37 @@ const card = p => `
       <span class="tag ${stockLevel(p).cls}">${stockLevel(p).text}</span>
       <div class="product-image">${String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : '<div class="no-image">Sin imagen</div>'}</div>
       <h3>${esc(p.name)}</h3>
-      <p>${esc(p.details)}</p>
-      ${colorsOf(p).length ? `<div class="swatches" aria-label="Colores disponibles">${colorsOf(p).map(n => `<span class="swatch" title="${esc(n)}" style="background:${esc(colorHex(n))}"></span>`).join('')}<small>${colorsOf(p).length} ${colorsOf(p).length === 1 ? 'color' : 'colores'}</small></div>` : ''}
-      <div class="price">${money(p.price)}</div>
-      ${p.wholesalePrice ? `<p>Mayoreo (${settings.wholesaleMin}+): ${money(p.wholesalePrice)} c/u</p>` : ''}
-      <button type="button" class="action" data-add="${esc(p.id)}" ${inStock(p) ? '' : 'disabled'}>Agregar al carrito</button>
+      <div class="price">${money(p.price)} <small>MXN</small></div>
+      ${p.wholesalePrice ? `<p class="wprice">Mayoreo: ${money(p.wholesalePrice)} c/u</p>` : ''}
+      ${colorsOf(p).length ? `<div class="swatches" aria-label="Colores disponibles">${colorsOf(p).map(n => `<span class="swatch" title="${esc(n)}" style="background:${esc(colorHex(n))}"></span>`).join('')}</div>` : ''}
+      <button type="button" class="action" data-add="${esc(p.id)}" ${inStock(p) ? '' : 'disabled'}><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Agregar al carrito</button>
     </article>`;
+
+// Categorías: las pone el admin en cada sticker; "Personalizados" abre el formulario y "Mayoreo" filtra por precio de mayoreo
+let chip = 'Todos';
+function renderChips() {
+  const cats = [...new Set(products.map(p => (p.category || '').trim()).filter(Boolean))];
+  const list = ['Todos', ...cats, 'Personalizados', ...(products.some(p => p.wholesalePrice > 0) ? ['Mayoreo'] : [])];
+  $('chips').innerHTML = list.map(c => `<button type="button" class="chip${c === chip ? ' on' : ''}" data-chip="${esc(c)}">${esc(c)}</button>`).join('');
+}
+$('chips').addEventListener('click', e => {
+  const c = e.target.closest('[data-chip]')?.dataset.chip;
+  if (!c) return;
+  if (c === 'Personalizados') return window.openWholesale();
+  chip = c;
+  renderProducts();
+});
 
 function renderProducts() {
   if (!products.length) return;
+  if (chip !== 'Todos' && chip !== 'Mayoreo' && !products.some(p => (p.category || '').trim() === chip)) chip = 'Todos';
+  renderChips();
   $('products').innerHTML = products.map(card).join('');
-  // Inicio: solo 6 de muestra; el resto se ve en "Ver todos"
-  $('featured').innerHTML = [...products].sort((a, b) => inStock(b) - inStock(a)).slice(0, FEATURED).map(card).join('');
-  $('featuredAll').hidden = $('featuredMore').hidden = products.length <= FEATURED;
+  // Inicio: 4 de muestra; con una categoría elegida se ven todos los de esa categoría
+  const sorted = [...products].sort((a, b) => inStock(b) - inStock(a));
+  const shown = chip === 'Todos' ? sorted.slice(0, FEATURED) : sorted.filter(p => chip === 'Mayoreo' ? p.wholesalePrice > 0 : (p.category || '').trim() === chip);
+  $('featured').innerHTML = shown.map(card).join('');
+  $('featuredMore').hidden = chip !== 'Todos' || products.length <= FEATURED;
   $('featuredMore').textContent = `Ver todo el catálogo (${products.length}) →`;
   window.filterProducts?.();
 }

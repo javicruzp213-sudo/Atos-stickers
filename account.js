@@ -62,6 +62,8 @@ window.prefill = root => {
 // ---------- interfaz ----------
 function header() {
   const b = $('accountBtn');
+  const m = $('menuAccount');
+  if (m) m.textContent = user ? 'Mi cuenta' : 'Entrar / Crear cuenta';
   if (user) {
     const first = (profile.name || user.displayName || user.email || '?').trim();
     b.className = 'accountbtn user';

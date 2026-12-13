@@ -230,6 +230,9 @@
           </div>
           <label>Stock (cuántos tienes)</label>
           <input name="stock" type="number" inputmode="numeric" min="0" step="1" placeholder="Vacío = sin límite">
+          <label>Categoría (para filtrar en la tienda)</label>
+          <input name="category" list="catList" maxlength="24" placeholder="Ej. Carros, Películas">
+          <datalist id="catList"></datalist>
           <label>Colores de este sticker</label>
           <div id="colorChecks" class="color-checks"></div>
           <div class="color-quick">

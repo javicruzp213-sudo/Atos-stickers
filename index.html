@@ -1437,6 +1437,101 @@
     /* Estado del pedido: más simple */
     .order-bar { box-shadow: 0 2px 10px rgba(20,22,28,.08); border: 1px solid #e3e5ea; background: #fff; }
     .order-bar::before { display: none; }
+
+    /* ===== Interfaz nueva (estilo app móvil) ===== */
+    body { padding-bottom: 84px; background: #fff; }
+    header { background: #08080b; border-bottom: 1px solid #1c1c24; }
+    header .nav { min-height: 64px; }
+    header .nav-divider { display: none; }
+    .accountbtn:not(.user) { display: none; }
+    .nav-actions { gap: 4px; }
+    .nav-actions .iconbtn { background: transparent; border: 0; color: #fff; width: 44px; height: 44px; box-shadow: none; }
+    .nav-actions .iconbtn svg { width: 24px; height: 24px; }
+    .nav-actions .count { top: 2px; right: 0; }
+    /* Portada centrada */
+    .hero-center { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 26px 0 22px; position: relative; z-index: 1; }
+    .eyebrow-pill { padding: 6px 14px; border: 1px solid #34343f; border-radius: 999px; background: #14141a; color: #c8c8d4; font-size: 11px; font-weight: 700; letter-spacing: .14em; }
+    .hero-center h1 { margin: 16px 0 10px; font-size: clamp(26px, 8vw, 40px); line-height: 1.12; letter-spacing: -.02em; font-style: normal; }
+    .hero-center h1 em { display: inline; color: #a35bff; font-style: normal; }
+    .hero-sub { max-width: 340px; margin: 0 0 18px; color: #a8a8b6; font-size: 14.5px; line-height: 1.45; }
+    .hero-center .hero-cta-row { justify-content: center; margin-bottom: 4px; }
+    .hero-center .primary { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; }
+    .hero-center .ghost-btn { border-radius: 999px; background: #17171d; border: 1px solid #2f2f3a; }
+    .hero-center .hero-art { width: 100%; max-width: 360px; height: 190px; margin: 10px 0 8px; position: relative; }
+    .hero-points { display: flex; justify-content: center; gap: 0; width: 100%; margin-top: 8px; color: #b5b5c2; font-size: 11.5px; }
+    .hero-points span { display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; border-left: 1px solid #2f2f3a; white-space: nowrap; }
+    .hero-points span:first-child { border-left: 0; }
+    .hero-points svg { color: #8a8a99; flex-shrink: 0; }
+    /* Categorías */
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 14px; margin: 0; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { flex-shrink: 0; padding: 8px 15px; border: 1px solid #dcdee5; border-radius: 999px; background: #fff; color: #14161c; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+    .chip.on { border-color: #7c3aed; color: #6d28d9; background: #f6f0ff; }
+    .section-head { align-items: center; }
+    .section-head h2:before { display: none; }
+    .section-head h2 { font-size: 18px; }
+    .see-link { color: #6d28d9; font-weight: 700; font-size: 13.5px; text-decoration: none; }
+    /* Tarjetas de producto */
+    .product { padding: 10px; border-radius: 16px; border: 1px solid #e6e8ee; background: #fff; box-shadow: 0 1px 6px rgba(20,22,28,.05); }
+    .product h3 { margin: 8px 0 2px; font-size: 14.5px; }
+    .product .price { font-size: 17px; font-weight: 800; margin: 2px 0; }
+    .product .price small { font-size: 11px; font-weight: 600; color: #5b616c; }
+    .product .wprice { margin: 0 0 6px; font-size: 12px; color: #5b616c; }
+    .product .swatches { margin: 4px 0 8px; gap: 6px; }
+    .product .swatch { width: 14px; height: 14px; }
+    .product .action { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 11px 6px; border-radius: 12px; font-size: 13px; }
+    .product-image { border-radius: 12px; background: #f4f5f8; }
+    /* Sticker personalizado */
+    .custom-card { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid #e6e8ee; border-radius: 16px; background: #fff; box-shadow: 0 1px 6px rgba(20,22,28,.05); }
+    .cc-ico { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #f1e9ff; color: #6d28d9; }
+    .cc-text { flex: 1; min-width: 0; }
+    .cc-text strong { display: block; font-size: 14.5px; }
+    .cc-text small { display: block; margin-top: 2px; color: #5b616c; font-size: 12px; line-height: 1.3; }
+    .cc-btn { flex-shrink: 0; padding: 10px 12px; border: 0; border-radius: 12px; background: linear-gradient(90deg, #6d28d9, #9a3df5); color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+    @media (max-width: 400px) { .custom-card { flex-wrap: wrap; } .cc-btn { width: 100%; } }
+    /* Tu pedido */
+    .order-bar { display: block; padding: 14px; border: 1px solid #e6e8ee; border-radius: 16px; background: #fff; box-shadow: 0 1px 6px rgba(20,22,28,.05); text-decoration: none; color: #14161c; }
+    .ob-head { display: flex; align-items: center; gap: 10px; }
+    .ob-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #f1e9ff; color: #6d28d9; flex-shrink: 0; }
+    .ob-head strong { flex: 1; min-width: 0; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ob-chip { flex-shrink: 0; padding: 5px 10px; border-radius: 999px; background: #efe7ff; color: #5b21b6; font-size: 12px; font-weight: 700; }
+    .ob-steps { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 16px; position: relative; }
+    .ob-steps span { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; color: #70757f; position: relative; z-index: 1; }
+    .ob-steps span::before { content: ""; position: absolute; top: 9px; left: -50%; width: 100%; height: 2px; background: #dcdee5; z-index: -1; }
+    .ob-steps span:first-child::before { display: none; }
+    .ob-steps span.done::before, .ob-steps span.now::before { background: #7c3aed; }
+    .ob-steps i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #c9ccd6; background: #fff; display: grid; place-items: center; }
+    .ob-steps .done i { background: #7c3aed; border-color: #7c3aed; }
+    .ob-steps .done i::after { content: ""; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
+    .ob-steps .now i { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,.18); }
+    .ob-steps .done, .ob-steps .now { color: #14161c; font-weight: 600; }
+    /* Menú inferior */
+    .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #e6e8ee; box-shadow: 0 -4px 18px rgba(20,22,28,.06); }
+    .tabbar a, .tabbar button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; border: 0; background: none; color: #70757f; font: inherit; font-size: 11px; font-weight: 600; text-decoration: none; cursor: pointer; }
+    .tabbar svg { width: 23px; height: 23px; }
+    .tabbar .on { color: #6d28d9; }
+    .tab-cart { position: relative; display: inline-flex; }
+    .tab-cart em { position: absolute; top: -6px; right: -9px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; background: #7c3aed; color: #fff; font-style: normal; font-size: 10px; font-weight: 700; display: grid; place-items: center; }
+    .ai-launcher { bottom: 92px; }
+    @media (min-width: 900px) { .tabbar { display: none; } body { padding-bottom: 0; } .ai-launcher { bottom: 20px; } }
+
+    .hero-center h1 { font-size: clamp(21px, 6.5vw, 38px); white-space: nowrap; }
+    .hero-center h1 em { display: inline; }
+    .hero-center .hero-art { height: 120px; margin: 6px 0 4px; transform: scale(.62); transform-origin: top center; margin-bottom: -48px; }
+    .hero-points { font-size: 10.8px; }
+    .hero-points span { padding: 0 7px; gap: 4px; }
+    .hero-points svg { width: 13px; height: 13px; }
+    .ai-launcher { padding: 4px; bottom: 90px; right: 12px; }
+    .ai-launcher > span, .ai-launcher > strong { display: none; }
+    .ai-launcher .ai-avatar { width: 46px; height: 46px; }
+
+    .hero .hero-center h1 em { display: inline !important; font-size: inherit !important; font-style: normal !important; line-height: inherit; }
+    .hero-center .hero-art { height: 150px; transform: none; margin: 10px 0 6px; max-width: 300px; }
+    .hero-center .hero-sticker.a { left: 0; top: 18%; padding: 8px 10px; }
+    .hero-center .hero-sticker.a .logo { width: 120px; }
+    .hero-center .hero-sticker.b { width: 74px; height: 74px; right: 6%; top: 4%; }
+    .hero-center .hero-sticker.b svg { width: 44px; height: 44px; }
+    .hero-center .hero-sticker.c { font-size: 15px; right: 2%; bottom: 8%; padding: 6px 12px; }
 </style>
 </head>
 <body>
@@ -1466,6 +1561,7 @@
       <a class="brand logo" href="#inicio" aria-label="ASTOZ — inicio"></a>
       <div class="nav-divider" aria-hidden="true"></div>
       <nav id="mainNav" aria-label="Navegación principal">
+        <a href="#" id="menuAccount" onclick="closeMenu();openAccount();return false">Entrar / Crear cuenta</a>
         <a href="#inicio" class="active" onclick="closeMenu()">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>
           Inicio
@@ -1483,7 +1579,7 @@
         </button>
         <div class="nav-divider" aria-hidden="true"></div>
         <button type="button" class="iconbtn" aria-label="Abrir carrito" onclick="openCart()">
-          <svg class="cart-art" width="30" height="30" aria-hidden="true"><use href="#i-cart"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 001 .8h9.6a1 1 0 001-.8L21 7H6"/></svg>
           <span class="count" id="cartCount">0</span>
         </button>
         <button type="button" class="iconbtn menu" id="menuBtn" aria-label="Abrir menú" aria-expanded="false" aria-controls="mainNav" onclick="toggleMenu()">
@@ -1497,15 +1593,13 @@
 
   <main>
     <div class="hero" id="inicio" data-view="inicio">
-      <div class="wrap hero-grid">
-        <div>
-          <div class="eyebrow">STICKERS DE VINILO</div>
-          <h1>Decora. Personaliza.<em>Destaca.</em></h1>
-          <p>Stickers de alta calidad, con acabado premium, resistentes al agua y de larga duración. Explora el catálogo o crea el tuyo con nuestro asistente.</p>
-          <div class="hero-cta-row">
-            <a class="primary" href="#catalogo"><svg class="cart-art" width="26" height="26" aria-hidden="true"><use href="#i-cart"/></svg>Comprar ahora<svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-            <button type="button" class="ghost-btn" onclick="toggleAI()"><img class="pulpo-mini" src="don-pulpo.jpg" alt="" width="28" height="28">Cotizar con Don Pulpo</button>
-          </div>
+      <div class="wrap hero-center">
+        <span class="eyebrow-pill">STICKERS DE VINILO</span>
+        <h1>Decora. Personaliza. <em>Destaca.</em></h1>
+        <p class="hero-sub">Stickers de vinilo premium, resistentes al agua y de larga duración.</p>
+        <div class="hero-cta-row">
+          <a class="primary" href="#catalogo"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 001 .8h9.6a1 1 0 001-.8L21 7H6"/></svg>Comprar ahora</a>
+          <button type="button" class="ghost-btn" onclick="toggleAI()"><img class="pulpo-mini" src="don-pulpo.jpg" alt="" width="28" height="28">Cotizar con Don Pulpo</button>
         </div>
         <div class="hero-art" aria-label="Stickers die-cut ASTOZ">
           <div class="hero-sticker a"><span class="logo" role="img" aria-label="ASTOZ"></span></div>
@@ -1517,33 +1611,19 @@
           </div>
           <div class="hero-sticker c">TU <em>ESTILO</em></div>
         </div>
-      </div>
-    </div>
-
-    <div class="features" data-view="inicio">
-      <div class="wrap feature-row">
-        <div class="feature">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l7 4v6c0 5-3.5 9.5-7 10-3.5-.5-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/></svg>
-          <span>Calidad<br>Premium</span>
         </div>
-        <div class="feature">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.7C8 7.5 6 10.6 6 14a6 6 0 0 0 12 0c0-3.4-2-6.5-6-11.3z"/></svg>
-          <span>Resistentes<br>al Agua*</span>
-        </div>
-        <div class="feature">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 6-9 12L3 9l9-6z"/><path d="M3 9h18"/></svg>
-          <span>Colores<br>Vibrantes</span>
-        </div>
-        <div class="feature">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.2 8a4 4 0 0 1 0 8c-3.2 0-5.2-8-8.4-8a4 4 0 0 0 0 8c3.2 0 5.2-8 8.4-8z"/></svg>
-          <span>Larga<br>Duración</span>
+        <div class="hero-points">
+          <span><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Calidad Premium</span>
+          <span><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7C8 7.5 6 10.6 6 14a6 6 0 0 0 12 0c0-3.4-2-6.5-6-11.3z"/></svg>Resistentes al agua</span>
+          <span><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5"/></svg>Menudeo y mayoreo</span>
         </div>
       </div>
     </div>
 
     <section class="section-tight" id="destacados" data-view="inicio">
       <div class="wrap">
-        <div class="section-head"><h2>Nuestros Productos</h2><a class="dark-link" id="featuredAll" href="#catalogo" hidden>Ver todo el catálogo →</a></div>
+        <div class="chips" id="chips" role="tablist" aria-label="Categorías"></div>
+        <div class="section-head"><h2>Nuestros Productos</h2><a class="see-link" id="featuredAll" href="#catalogo">Ver catálogo →</a></div>
         <div class="products" id="featured"></div>
         <a class="action see-all" id="featuredMore" href="#catalogo" hidden>Ver todo el catálogo →</a>
       </div>
@@ -1568,20 +1648,28 @@
       </div>
     </section>
 
-    <section id="catalogo" data-view="catalogo">
+    <section id="personaliza" class="section-tight" data-view="inicio personaliza">
       <div class="wrap">
-        <div class="section-head">
-          <h2>Todos los stickers</h2>
-          <a class="dark-link" href="https://wa.me/529841343905?text=Hola%20ATOS%2C%20quiero%20ver%20el%20cat%C3%A1logo" target="_blank" rel="noopener noreferrer">Pedir por WhatsApp →</a>
+        <div class="custom-card">
+          <span class="cc-ico"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8L19 15z"/></svg></span>
+          <div class="cc-text"><strong>Crea tu sticker personalizado</strong><small>Envíanos tu foto o imagen y medidas.</small></div>
+          <button type="button" class="cc-btn" onclick="openWholesale()">Enviar foto y cotizar →</button>
         </div>
-        <input type="search" id="searchInput" class="search" placeholder="Buscar sticker..." aria-label="Buscar sticker" oninput="filterProducts()" hidden>
-        <p class="muted" id="searchEmpty" hidden>No encontramos stickers con esa búsqueda.</p>
-        <div class="products" id="products">
-          <div class="empty-catalog">
-            <strong>El catálogo se está preparando.</strong>
-            Pronto agregaremos nuestros diseños de vinilo disponibles.
+      </div>
+    </section>
+
+    <section class="section-tight" data-view="inicio">
+      <div class="wrap">
+        <a class="order-bar" id="orderBar" href="#compras" hidden>
+          <div class="ob-head">
+            <span class="ob-ico"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg></span>
+            <strong id="orderBarTitle">Tu pedido</strong>
+            <span class="ob-chip" id="orderBarText"></span>
           </div>
-        </div>
+          <div class="ob-steps" id="obSteps">
+            <span><i></i>Recibido</span><span><i></i>Preparación</span><span><i></i>Enviado</span><span><i></i>Entregado</span>
+          </div>
+        </a>
       </div>
     </section>
 
@@ -1617,23 +1705,29 @@
           <span class="ship-badge">Desde <span data-free-min>$799</span></span>
         </div>
       </div>
-    </section>
-
-    <section class="section-tight" data-view="inicio">
-      <div class="wrap">
-        <a class="order-bar" id="orderBar" href="#compras" hidden>
-          <div class="order-bar-title"><span class="order-live" id="orderLive" hidden>En vivo</span><h2 id="orderBarTitle">Estado de tu pedido</h2><p id="orderBarText">Revisa en qué va tu compra, paso a paso.</p></div>
-          <div class="order-bar-steps">
-            <span><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Pedido<br>recibido</span>
-            <span><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M8 8h8M8 16h5"/></svg></i>En<br>preparación</span>
-            <span><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg></i>Enviado</span>
-            <span><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h11v10H2zM13 10h4l3 3v3h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg></i>En<br>camino</span>
-            <span><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg></i>Entregado</span>
-          </div>
-          <span class="order-bar-cta" id="orderBarCta">Ver mis compras <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        </a>
+      <div class="wrap footnotes">
+        *Resistentes a salpicaduras, lluvia y humedad superficial (no sumergibles ni aptos para lavavajillas).<br>
+        *El precio de mayoreo aplica a partir de 10 stickers del mismo diseño o paquete cotizado. Envíos nacionales y guías gestionadas mediante Skydropx.
       </div>
     </section>
+    <section id="catalogo" data-view="catalogo">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Todos los stickers</h2>
+          <a class="dark-link" href="https://wa.me/529841343905?text=Hola%20ATOS%2C%20quiero%20ver%20el%20cat%C3%A1logo" target="_blank" rel="noopener noreferrer">Pedir por WhatsApp →</a>
+        </div>
+        <input type="search" id="searchInput" class="search" placeholder="Buscar sticker..." aria-label="Buscar sticker" oninput="filterProducts()" hidden>
+        <p class="muted" id="searchEmpty" hidden>No encontramos stickers con esa búsqueda.</p>
+        <div class="products" id="products">
+          <div class="empty-catalog">
+            <strong>El catálogo se está preparando.</strong>
+            Pronto agregaremos nuestros diseños de vinilo disponibles.
+          </div>
+        </div>
+      </div>
+    </section>
+
+
 
     <section class="section-tight" id="rastreo" data-view="rastreo">
       <div class="wrap track-box">
@@ -1672,45 +1766,6 @@
       </div>
     </section>
 
-    <section id="personaliza" class="section-tight" data-view="inicio personaliza">
-      <div class="wrap buy-grid">
-        <div class="buy-options">
-          <h2>Opciones de compra</h2>
-          <p>Así funcionan nuestros precios.</p>
-          <div class="option-row">
-            <div class="option">
-              <div class="option-icon"><svg class="cart-art" width="40" height="40" aria-hidden="true"><use href="#i-cart"/></svg></div>
-              <b>Menudeo</b>
-              <small>Desde 1 sticker</small>
-            </div>
-            <div class="option">
-              <div class="option-icon"><svg class="ico" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg></div>
-              <b>Mayoreo</b>
-              <small>Desde 10 stickers*</small>
-            </div>
-          </div>
-        </div>
-
-        <div class="wholesale-box">
-          <div>
-            <span class="wholesale-badge">Personalizado</span>
-            <p>Crea tu propio sticker: envíanos tu <strong>foto o imagen</strong> y las <strong>medidas</strong> que quieres.</p>
-            <button type="button" class="primary" onclick="openWholesale()">Enviar foto o imagen y medidas →</button>
-          </div>
-          <div class="wholesale-pack" aria-hidden="true">
-            <div class="pack-box">
-              <span class="logo" role="img" aria-label="ASTOZ"></span>
-              <small>VINYL STICKERS</small>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="wrap footnotes">
-        *Resistentes a salpicaduras, lluvia y humedad superficial (no sumergibles ni aptos para lavavajillas).<br>
-        *El precio de mayoreo aplica a partir de 10 stickers del mismo diseño o paquete cotizado. Envíos nacionales y guías gestionadas mediante Skydropx.
-      </div>
-    </section>
   </main>
 
   <footer id="contacto">
@@ -1739,6 +1794,15 @@
       </div>
     </div>
   </footer>
+
+  <nav class="tabbar" id="tabbar" aria-label="Menú inferior">
+    <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Inicio</span></a>
+    <a href="#catalogo" data-v="catalogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8a3 3 0 016 0"/></svg><span>Catálogo</span></a>
+    <a href="#personaliza" data-v="personaliza"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8L19 15z"/></svg><span>Personalizar</span></a>
+    <a href="#compras" data-v="compras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg><span>Mis Pedidos</span></a>
+    <button type="button" onclick="openCart()" aria-label="Abrir carrito"><span class="tab-cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 001 .8h9.6a1 1 0 001-.8L21 7H6"/></svg><em id="cartCount2" hidden>0</em></span><span>Carrito</span></button>
+  </nav>
+
 
   <!-- Modal general (compatible con app.js + Skydropx real) -->
   <div class="modal-bg" id="modal" role="dialog" aria-modal="true" aria-label="Ventana emergente">

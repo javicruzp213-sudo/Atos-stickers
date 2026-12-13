@@ -253,12 +253,16 @@ function renderBar() {
   // sin pedido en curso: si ya llegó uno y falta calificarlo, se lo recordamos aquí (sin ventanas)
   const toRate = !o && orders.find(x => delivered(x) && !x.stars);
   bar.hidden = !o && !toRate; // sin compras no se muestra: así el inicio queda limpio
-  const step = o ? (label(o)[0] === 'Falta tu comprobante' || label(o)[0] === 'Verificando pago' ? 1 : stepOf(o)) : toRate ? 5 : 0;
-  $('orderBarTitle').textContent = o ? `Tu pedido ${folioOf(o) || reference(o.id)}` : toRate ? 'Tu pedido llegó' : 'Estado de tu pedido';
-  $('orderBarText').textContent = o ? label(o)[0] : toRate ? '¿Cómo estuvo? Cuéntanos con una calificación.' : 'Revisa en qué va tu compra, paso a paso.';
-  $('orderLive').hidden = !o;
-  $('orderBarCta').firstChild.textContent = o ? 'Ver mi pedido ' : toRate ? 'Calificar mi compra ' : 'Ver mis compras ';
-  bar.querySelectorAll('.order-bar-steps i').forEach((el, i) => { el.classList.toggle('on', i < step); el.classList.toggle('now', !toRate && step > 0 && i === step - 1 && step < 5); });
+  if (bar.hidden) return;
+  const s5 = o ? (label(o)[0] === 'Falta tu comprobante' || label(o)[0] === 'Verificando pago' ? 1 : stepOf(o)) : 5;
+  const cur = Math.min(3, Math.max(0, s5 === 5 ? 3 : s5 === 4 ? 2 : s5 - 1)); // Recibido, Preparación, Enviado, Entregado
+  $('orderBarTitle').textContent = o ? `Tu pedido ${folioOf(o) || reference(o.id)}` : 'Tu pedido llegó';
+  $('orderBarText').textContent = o ? label(o)[0] : 'Califícalo';
+  bar.querySelectorAll('.ob-steps span').forEach((el, i) => {
+    const done = s5 === 5 || i < cur;
+    el.classList.toggle('done', done);
+    el.classList.toggle('now', !done && i === cur);
+  });
 }
 
 function render() {

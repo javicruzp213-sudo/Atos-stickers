@@ -5,6 +5,7 @@
     const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio';
     document.querySelectorAll('[data-view]').forEach(el => el.classList.toggle('view-on', el.dataset.view.split(' ').includes(name)));
     document.querySelectorAll('#mainNav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + name));
+    document.querySelectorAll('#tabbar [data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === name));
     window.closeMenu?.();
     scrollTo(0, 0);
     requestAnimationFrame(() => scrollTo(0, 0));

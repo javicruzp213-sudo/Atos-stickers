@@ -196,6 +196,7 @@ async function load() {
   } catch (err) { console.warn('Personalizados (faltan las reglas de Firestore):', err); customs = null; }
   render();
   renderColors();
+  $('catList').innerHTML = [...new Set(products.map(p => (p.category || '').trim()).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
   renderCustoms();
   syncShipments().catch(fail);
 }
@@ -449,6 +450,7 @@ $('productForm').onsubmit = async e => {
       name: f.name.value.trim(), details: f.details.value.trim(), price: Number(f.price.value),
       wholesalePrice: Number(f.wholesalePrice.value) || 0, available: f.available.checked,
       stock: f.stock.value === '' ? null : Math.max(0, Math.floor(Number(f.stock.value) || 0)),
+      category: f.category.value.trim(),
       colors: selectedColors(),
       image: f.file.files[0] ? await compress(f.file.files[0]) : old?.image || ''
     });
@@ -859,6 +861,7 @@ document.addEventListener('click', async e => {
       const f = $('productForm').elements;
       f.id.value = p.id; f.name.value = p.name; f.details.value = p.details; f.price.value = p.price;
       f.wholesalePrice.value = p.wholesalePrice || ''; f.available.checked = p.available; f.stock.value = typeof p.stock === 'number' ? p.stock : ''; f.file.value = '';
+      f.category.value = p.category || '';
       renderColors(p.colors || []);
       scrollTo(0, 0);
     } else if (d.del && confirm('¿Eliminar este sticker?')) {
