@@ -97,9 +97,9 @@ function totals() {
 let otherAddr = false; // el cliente eligió una dirección distinta a la guardada
 const savedAddr = () => { const p = window.atosProfile; return !otherAddr && p && p.zip && p.state && p.city && p.neighborhood ? p : null; };
 const gate = `<div class="gate" data-gate>
-  <p><strong>Inicia sesión para continuar</strong></p>
+  <p><strong>Entra con Google para continuar</strong></p>
   <p class="muted">Así guardamos tu dirección de entrega y comprar es más rápido.</p>
-  <button type="button" class="action" style="width:100%" onclick="openAccount()">Iniciar sesión o crear cuenta</button>
+  <button type="button" class="action" style="width:100%" onclick="openAccount()">Continuar con Google</button>
 </div>`;
 const shippingForm = () => { const p = savedAddr(); return `<form id="shipForm">
   <p class="muted">${p ? 'Confirma a dónde enviamos para ver tu total.' : 'Escribe a dónde enviamos para ver tu total.'}</p>

@@ -100,32 +100,26 @@ function sheet() {
       <button type="submit" class="a-main">Guardar cambios</button>
     </form>
     <div class="a-row"><a class="a-ghost" href="#compras" data-a="close">Mis compras</a><button type="button" class="a-ghost" data-a="out">Cerrar sesión</button></div>`;
+  const perk = (d, t) => `<li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg><span>${t}</span></li>`;
   return `
-    <h2>Bienvenido a ASTOZ</h2>
-    <p class="a-sub">Entra para guardar tus datos de envío y comprar más rápido.</p>
+    <div class="a-hero"><img src="don-pulpo.jpg" alt="" width="64" height="64"><h2>Bienvenido a ASTOZ</h2>
+      <p class="a-sub">Entra con un toque y compra más rápido.</p></div>
+    <ul class="a-perks">
+      ${perk('<path d="M12 21s7-5.2 7-11a7 7 0 10-14 0c0 5.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>', 'Guarda tu dirección de envío')}
+      ${perk('<path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/>', 'Sigue tus pedidos paso a paso')}
+      ${perk('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'Tus compras siempre a la mano')}
+    </ul>
     <button type="button" class="a-google" data-a="google">${G}<span>Continuar con Google</span></button>
-    <div class="a-or"><span>o con tu correo</span></div>
-    <div class="a-tabs" role="tablist">
-      <button type="button" role="tab" data-a="tab" data-m="login" class="${mode === 'login' ? 'on' : ''}">Iniciar sesión</button>
-      <button type="button" role="tab" data-a="tab" data-m="register" class="${mode === 'register' ? 'on' : ''}">Crear cuenta</button>
-    </div>
-    ${mode === 'login' ? `
-    <form id="authForm" novalidate data-form="login">
-      ${field('Correo', 'email', 'type="email" autocomplete="email" maxlength="120" required')}
-      ${passField('Contraseña', 'password', 'current-password')}
-      <button type="button" class="a-link" data-a="reset">¿Olvidaste tu contraseña?</button>
-      <p class="a-msg" id="aMsg" role="alert">${esc(note)}</p>
-      <button type="submit" class="a-main">Iniciar sesión</button>
-    </form>` : `
-    <form id="authForm" novalidate data-form="register">
-      ${field('Nombre completo', 'name', 'autocomplete="name" maxlength="80" required')}
-      ${field('Correo', 'email', 'type="email" autocomplete="email" maxlength="120" required')}
-      ${passField('Contraseña (mínimo 8 caracteres)', 'password', 'new-password')}
-      <h3>Dirección de envío</h3>
-      ${addressFields({})}
-      <p class="a-msg" id="aMsg" role="alert">${esc(note)}</p>
-      <button type="submit" class="a-main">Crear mi cuenta</button>
-    </form>`}
+    <p class="a-msg" id="aMsg" role="alert">${esc(note)}</p>
+    <details class="a-legacy"${mode === 'login' && note ? ' open' : ''}>
+      <summary>Ya tengo cuenta con correo y contraseña</summary>
+      <form id="authForm" novalidate data-form="login">
+        ${field('Correo', 'email', 'type="email" autocomplete="email" maxlength="120" required')}
+        ${passField('Contraseña', 'password', 'current-password')}
+        <button type="button" class="a-link" data-a="reset">¿Olvidaste tu contraseña?</button>
+        <button type="submit" class="a-main">Iniciar sesión</button>
+      </form>
+    </details>
     <p class="a-fine">Tus datos solo se usan para tus envíos.</p>`;
 }
 function render() {
