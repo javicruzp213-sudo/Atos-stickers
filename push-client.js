@@ -31,6 +31,14 @@ export function syncPush(extra) {
   if (supported && Notification.permission === 'granted') register(extra).catch(err => console.warn('Push:', err));
 }
 
+// Pide permiso y registra este celular (lo usa la barra del panel)
+export async function activatePush(getExtra) {
+  if (!supported) throw new Error('ios');
+  if (await Notification.requestPermission() !== 'granted') throw new Error('sin permiso');
+  await register(await getExtra());
+}
+export const pushGranted = () => supported && Notification.permission === 'granted';
+
 export function pushButton(before, label, getExtra) {
   const button = document.createElement('button');
   button.type = 'button';

@@ -29,7 +29,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, defaults, money, esc } from './config.js';
 import { reference } from './compras.js';
-import { pushButton } from './push-client.js';
+import { activatePush, pushGranted, syncPush } from './push-client.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -92,7 +92,7 @@ if ($('googleLogin')) {
   };
 }
 
-$('logout').onclick = () => signOut(auth);
+$('logout').onclick = () => { if (confirm('¿Salir del panel?')) signOut(auth); };
 
 $('signup').onclick = () => {
   const f = $('login').elements;
@@ -116,6 +116,11 @@ onAuthStateChanged(auth, async user => {
   $('panel').hidden = true;
   $('login').hidden = !!user;
   $('logout').hidden = !user;
+  $('helpBtn').hidden = !user;
+  if (user) {
+    const name = user.displayName || user.email || 'A';
+    $('logout').innerHTML = user.photoURL ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer">` : esc(name.trim()[0].toUpperCase());
+  }
   if (!user) return;
   try {
     const userEmail = (user.email || '').toLowerCase();
@@ -132,6 +137,7 @@ onAuthStateChanged(auth, async user => {
     }
     await load();
     $('panel').hidden = false;
+    showPushBar();
   } catch (err) {
     fail(err);
   }
@@ -156,12 +162,19 @@ async function ensureColors(names) {
   await setDoc(doc(db, 'settings', 'colors'), { list: colors });
 }
 
+let customsOpen = false;
 function renderCustoms() {
-  const box = $('customBox');
-  if (customs === null) { box.hidden = false; $('customSummary').textContent = 'Personalizados'; $('customList').innerHTML = '<p class="warn">Falta publicar la regla de Firestore para ver las solicitudes personalizadas.</p>'; return; }
-  box.hidden = !customs.length;
+  const box = $('customBox'), banner = $('customBanner');
+  if (customs === null) { banner.hidden = true; box.hidden = false; $('customList').innerHTML = '<p class="warn">Falta publicar la regla de Firestore para ver las solicitudes personalizadas.</p>'; return; }
   const news = customs.filter(c => c.status === 'nuevo').length;
-  $('customSummary').textContent = `Personalizados${news ? ` (${news} nuevo${news === 1 ? '' : 's'})` : ''}`;
+  banner.hidden = !customs.length;
+  box.hidden = !customs.length || !customsOpen;
+  $('customSummary').textContent = `✨ Personalizados · ${news ? `${news} nuevo${news === 1 ? '' : 's'} por revisar` : `${customs.length} atendido${customs.length === 1 ? '' : 's'}`}`;
+  $('customNew').hidden = !news;
+  $('customReview').textContent = customsOpen ? 'Cerrar ‹' : 'Revisar ›';
+  const img = (customs.find(c => c.status === 'nuevo') || customs[0])?.image;
+  $('customThumb').hidden = !String(img).startsWith('data:image/');
+  if (!$('customThumb').hidden) $('customThumb').src = img;
   $('customList').innerHTML = customs.map(c => {
     const phone = String(c.phone || '').replace(/\D/g, '');
     const wa = `https://wa.me/${phone.length === 10 ? '52' + phone : phone}?text=${encodeURIComponent(`Hola ${c.name}, soy de ASTOZ. Vi tu solicitud de sticker personalizado ${c.folio}.`)}`;
@@ -172,6 +185,7 @@ function renderCustoms() {
       <div class="actions two"><a class="btn" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>${c.status === 'nuevo' ? `<button type="button" class="alt" data-cdone="${c.id}">Marcar atendido</button>` : `<button type="button" class="danger" data-cdel="${c.id}">Eliminar</button>`}</div></div>`;
   }).join('');
 }
+$('customReview').onclick = () => { customsOpen = !customsOpen; renderCustoms(); if (customsOpen) $('customBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
 async function load() {
   const [p, o, m, b, s, c] = await Promise.all([
@@ -225,6 +239,9 @@ const GROUPS = [
 ];
 const inGroup = (o, key) => key === 'terminados' ? ['entregado', 'cancelado'].includes(o.status) : o.status === key;
 let search = '';
+const GROUP_INFO = { 'pendiente': ['Pedidos por cobrar', '#d97706'], 'en preparación': ['Pedidos por enviar', '#1d4ed8'], 'enviado': ['Pedidos en camino', '#6d28d9'], 'terminados': ['Pedidos terminados', '#0f766e'] };
+const OPEN_CARDS = new Set(); // pedidos con el detalle abierto
+let sortDir = 'new';
 const CHIPS = {
   'pendiente': ['Por cobrar', 'wait'], 'en preparación': ['Por enviar', 'go'], 'enviado': ['En camino', 'go'],
   'entregado': ['Entregado', 'ok'], 'cancelado': ['Cancelado', 'bad']
@@ -263,11 +280,23 @@ function orderCard(o, isOpen) {
   else extra.push(btn('cancel', 'Cancelar pedido', 'danger'), btn('remove', 'Eliminar pedido', 'danger'));
 
   const stars = ratings[o.id];
-  return `<article class="card" data-order="${o.id}">
-    <div class="top">
-      <div><div class="name">${esc(o.name)}</div><div class="muted">${esc(o.folio)} · ${date(o.createdAt)}</div></div>
-      <span class="chip ${tone}">${esc(text)}</span>
+  const pieces = o.items.reduce((n, i) => n + Number(i.qty), 0);
+  const pic = o.items.map(i => products.find(x => x.id === i.id)?.image).find(im => String(im).startsWith('data:image/'));
+  const tag = o.status === 'cancelado' ? '' : o.plan === 'anticipo' ? 'Anticipo' : rest <= 0.01 ? 'Pagado' : '';
+  const open = OPEN_CARDS.has(o.id);
+  return `<article class="card ocard${open ? ' open' : ''}" data-order="${o.id}">
+    <div class="ohead" data-toggle="${o.id}" role="button" tabindex="0" aria-expanded="${open}">
+      <div class="top">
+        <div><div class="name">${esc(o.name)}</div><div class="muted">${esc(o.folio)} · ${o.createdAt?.toDate ? o.createdAt.toDate().toLocaleString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : ''}</div></div>
+        <span class="chip ${tone}">${esc(text)}</span>
+      </div>
+      <div class="osum">
+        ${pic ? `<img class="othumb" src="${esc(pic)}" alt="">` : '<span class="othumb ph"></span>'}
+        <div><div class="otxt"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg> ${pieces} sticker${pieces === 1 ? '' : 's'} · ${money(o.total)}</div>${tag ? `<span class="otag">${tag}</span>` : ''}</div>
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </div>
     </div>
+    <div class="obody">
     <p>${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}`).join('<br>')}</p>
     <div class="money"><span>Total ${money(o.total)}</span>${rest > 0.01 ? `<span>Resta ${money(rest)}</span>` : '<span class="paid">Pagado ✓</span>'}</div>
     ${o.status === 'pendiente' ? `<p class="muted">Concepto: <strong>${reference(o.id)}</strong> · Debe transferir ${money(o.due)}</p>` : ''}
@@ -291,15 +320,24 @@ function orderCard(o, isOpen) {
       <select data-status="${o.id}">${['pendiente', 'en preparación', 'enviado', 'entregado', 'cancelado'].map(s => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
       <div class="actions">${extra.join('')}</div>
     </details>
+    </div>
   </article>`;
 }
 
+const TINT = { 'pendiente': '#fff6df', 'en preparación': '#eef4ff', 'enviado': '#f4efff', 'terminados': '#ecfdf3' };
+const TILE = {
+  'pendiente': n => `<strong>${n} <small>pedido${n === 1 ? '' : 's'}</small></strong><span class="sub">${n ? `<em class="pill"><i></i>${n} pendiente${n === 1 ? '' : 's'} de cobro</em>` : 'Todo cobrado'}</span>`,
+  'en preparación': n => `<strong>${n}</strong><span class="sub">Listo</span>`,
+  'enviado': n => `<strong>${n}</strong><span class="sub">En ruta</span>`,
+  'terminados': n => `<strong>${n}</strong><span class="sub">Entregados</span>`
+};
 function renderOrders() {
   const count = key => orders.filter(o => inGroup(o, key)).length;
   filter ||= GROUPS.map(g => g[0]).find(count) || 'pendiente';
   $('filters').innerHTML = GROUPS.map(([key, name, icon]) =>
-    `<button type="button" class="${key === filter ? 'on' : ''}" data-filter="${key}"><span>${name}</span>${icon}<strong>${count(key)}</strong></button>`).join('');
-  $('orderBadge').textContent = count('pendiente') + count('en preparación') || '';
+    `<button type="button" class="${key === filter ? 'on' : ''}" data-filter="${key}" style="--c:${GROUP_INFO[key][1]};--t:${TINT[key]}"><span class="lab">${icon}${name}</span>${TILE[key](count(key))}</button>`).join('');
+  const waiting = count('pendiente') + count('en preparación');
+  $('orderBadge').textContent = waiting || '';
   $('clearCancelled').hidden = filter !== 'terminados' || !orders.some(o => o.status === 'cancelado');
 
   // conservar los detalles abiertos y el comprobante visible al actualizar solo
@@ -307,10 +345,28 @@ function renderOrders() {
   const images = [...document.querySelectorAll('#orderList .receipt')].map(img => [img.closest('.card').dataset.order, img]);
   const found = o => `${o.name} ${o.folio} ${o.phone}`.toLowerCase().includes(search);
   // al buscar se revisan todos los pedidos
-  $('orderList').innerHTML = orders.filter(o => search ? found(o) : inGroup(o, filter))
-    .map(o => orderCard(o, opened.has(o.id))).join('') || '<p class="empty">No hay pedidos aquí.</p>';
+  const shown = orders.filter(o => search ? found(o) : inGroup(o, filter));
+  if (sortDir === 'old') shown.reverse();
+  $('listTitle').textContent = search ? 'Resultados' : GROUP_INFO[filter][0];
+  $('listCount').textContent = shown.length;
+  $('listCount').style.setProperty('--c', GROUP_INFO[filter][1]);
+  $('orderList').innerHTML = shown.map(o => orderCard(o, opened.has(o.id))).join('') || '<p class="empty">No hay pedidos aquí.</p>';
   for (const [id, img] of images) document.querySelector(`#orderList [data-order="${id}"]`)?.appendChild(img);
 }
+$('sortOrders').onchange = e => { sortDir = e.target.value; renderOrders(); };
+const toggleCard = el => {
+  const card = el.closest('.card'), id = card.dataset.order;
+  const open = !card.classList.contains('open');
+  card.classList.toggle('open', open);
+  el.setAttribute('aria-expanded', open);
+  open ? OPEN_CARDS.add(id) : OPEN_CARDS.delete(id);
+};
+document.addEventListener('click', e => { const h = e.target.closest('[data-toggle]'); if (h) toggleCard(h); });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-toggle]')) { e.preventDefault(); toggleCard(e.target); } });
+$('searchAll').onclick = () => { $('tools').hidden = !$('tools').hidden; };
+$('helpBtn').onclick = () => { const h = $('help'); h.hidden = !h.hidden; if (!h.hidden) { h.open = true; scrollTo({ top: 0, behavior: 'smooth' }); } };
+const setOnline = () => { $('online').textContent = navigator.onLine ? 'En línea' : 'Sin conexión'; $('online').classList.toggle('off', !navigator.onLine); };
+addEventListener('online', setOnline); addEventListener('offline', setOnline); setOnline();
 
 // ---------- Avisos automáticos por correo ----------
 async function autoMail(orderId) {
@@ -816,7 +872,26 @@ $('pushSend').onclick = async () => {
     $('mailError').textContent = data.sent ? 'Notificación enviada ✓' : 'Este cliente no ha activado las notificaciones.';
   } catch (err) { $('mailError').textContent = err.message; }
 };
-pushButton($('orderList'), 'Activar avisos en este celular', async () => ({ token: await auth.currentUser.getIdToken() }));
+// Barra de avisos (arriba de la barra de pestañas)
+const pushExtra = async () => ({ token: await auth.currentUser.getIdToken() });
+const pushDismissed = () => { try { return localStorage.getItem('astozPushX') === '1'; } catch { return false; } };
+function showPushBar() {
+  if (pushGranted()) { pushExtra().then(syncPush).catch(() => {}); return; }
+  $('pushBar').hidden = pushDismissed();
+}
+$('pushOn').onclick = async () => {
+  const b = $('pushOn'); b.disabled = true;
+  try {
+    await activatePush(pushExtra);
+    $('pushText').textContent = 'Avisos activados ✓'; b.hidden = true;
+    setTimeout(() => { $('pushBar').hidden = true; }, 2500);
+  } catch (err) {
+    console.warn('Push:', err);
+    b.disabled = false;
+    $('pushText').textContent = err.message === 'ios' ? 'En iPhone: Compartir → Agregar a inicio y ábrela desde ahí' : err.message === 'sin permiso' ? 'Permite las notificaciones en tu navegador y vuelve a tocar' : 'No se pudo activar. Toca para reintentar';
+  }
+};
+$('pushX').onclick = () => { $('pushBar').hidden = true; try { localStorage.setItem('astozPushX', '1'); } catch {} };
 
 $('mailCancel').onclick = () => $('mailDialog').close();
 $('mailForm').onsubmit = async e => {

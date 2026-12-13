@@ -147,15 +147,109 @@
     .color-form input[type=color] { width: 46px; height: 40px; padding: 2px; }
     .color-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #e5e7ec; }
     .color-row span { flex: 1; }
+
+  /* ===== Panel con diseño de app (v2) ===== */
+  :root { --violet:#6d28d9; --bg:#f5f6fa; }
+  header { max-width:none; background:#fff; border-bottom:1px solid var(--line); padding:12px max(16px, calc((100vw - 520px)/2 + 16px)); gap:12px; }
+  header img { height:46px; width:62px; padding:6px; object-fit:contain; border-radius:12px; background:#0b0b0e; }
+  .brand { flex:1; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px; }
+  .brand strong { flex:none; font-size:22px !important; letter-spacing:.02em; line-height:1.1; }
+  .online { display:inline-flex; align-items:center; gap:6px; padding:1px 10px 1px 8px; border-radius:999px; background:#dcfce7; color:#15803d; font-size:12.5px; font-weight:600; }
+  .online::before { content:""; width:7px; height:7px; border-radius:50%; background:#22c55e; }
+  .online.off { background:#fee2e2; color:#b91c1c; } .online.off::before { background:#ef4444; }
+  header .pill { border-radius:999px; padding:0 16px; gap:6px; color:#3730a3; border:1px solid #cfd3e6; font-weight:600; min-height:42px; white-space:nowrap; }
+  header .round { flex:none; width:42px; min-height:42px; padding:0; border-radius:50%; background:#fff; color:var(--ink); border:1px solid #cfd3e6; font-size:18px; }
+  header .round.avatar { width:44px; min-height:44px; background:#0f172a; color:#fff; border:0; overflow:hidden; font-size:17px; }
+  header .round.avatar img { width:100%; height:100%; object-fit:cover; }
+
+  .searchbar { position:relative; margin:16px 0 14px; }
+  .searchbar > svg { position:absolute; left:14px; top:16px; color:var(--muted); pointer-events:none; }
+  .searchbar input { min-height:52px; padding:0 52px 0 44px; border-radius:14px; background:#fff; font-size:15.5px; }
+  .searchbar input::-webkit-search-cancel-button { display:none; }
+  .searchbar button { position:absolute; right:4px; top:4px; width:44px; min-height:44px; padding:0; background:none; color:var(--muted); border-radius:10px; }
+  #tools { padding:12px; }
+
+  .custom-banner { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; margin:0 0 14px; padding:12px; border-radius:16px; background:#eef0ff; border:1px solid #dcdffb; }
+  .custom-banner img { width:54px; height:54px; border-radius:10px; object-fit:cover; background:#fff; }
+  .custom-banner img[hidden] { display:none; }
+  .custom-banner > div { display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-width:0; }
+  .custom-banner strong { font-size:14.5px; line-height:1.3; }
+  .newpill { padding:2px 12px; border-radius:999px; background:#fde8c4; color:#92400e; font-size:12px; font-weight:700; }
+  .custom-banner button { width:auto; min-height:42px; padding:0 14px; border-radius:12px; color:#3730a3; border-color:#cfd3e6; white-space:nowrap; }
+  #customBox { padding:10px; }
+  #customBox .card:last-child { margin-bottom:0; }
+
+  .filters { grid-template-columns:1fr 1fr; gap:12px; padding:0 0 18px; }
+  .filters button { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:8px; min-height:118px; padding:16px; border-radius:16px; background:#fff; color:var(--muted); border:1.5px solid var(--line); box-shadow:0 1px 3px rgba(15,23,42,.05); text-align:left; }
+  .filters button::before { display:none; }
+  .filters .lab { display:flex; align-items:center; gap:8px; color:var(--c); font-size:15.5px; font-weight:600; }
+  .filters button .ic { color:var(--c); grid-column:auto; grid-row:auto; }
+  .filters strong { display:block; margin:0; font-size:32px; line-height:1; color:var(--ink); }
+  .filters strong small { font-size:15px; font-weight:500; color:var(--muted); letter-spacing:0; }
+  .filters .sub { font-size:13.5px; color:var(--muted); font-weight:500; }
+  .filters .pill { display:inline-flex; align-items:center; gap:7px; padding:4px 11px; border-radius:999px; background:#fef0c7; color:#92400e; font-style:normal; font-size:12.5px; font-weight:600; }
+  .filters .pill i { width:7px; height:7px; border-radius:50%; background:#f59e0b; }
+  .filters button[data-filter="terminados"] { background:#ecfdf3; border-color:#b7e6cb; }
+  .filters button.on { background:var(--t); border:2px solid var(--c); padding:15.5px; color:var(--muted); }
+  .filters button.on strong { color:var(--ink); } .filters button.on .ic { color:var(--c); }
+
+  .list-head { display:flex; align-items:center; gap:10px; margin:2px 0 12px; }
+  .list-head h2 { margin:0; font-size:21px; }
+  .list-head .count { padding:2px 11px; border-radius:999px; font-size:14px; font-weight:600; color:var(--c, #b45309); background:color-mix(in srgb, var(--c, #b45309) 14%, #fff); }
+  .list-head select { width:auto; margin-left:auto; min-height:40px; padding:0 20px 0 6px; border:0; background:none; color:var(--muted); font-size:15px; appearance:none; -webkit-appearance:none;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%2364748b'%3E%3Cpath d='M4 8l8 9 8-9z'/%3E%3C/svg%3E") no-repeat right 4px center; }
+
+  .ocard { padding:16px; border-radius:16px; box-shadow:0 1px 3px rgba(15,23,42,.05); }
+  .ohead { cursor:pointer; border-radius:10px; }
+  .ohead:focus-visible { outline:2px solid var(--violet); outline-offset:4px; }
+  .ocard .name { font-size:18px; font-weight:650; }
+  .ocard .muted { letter-spacing:.01em; }
+  .ocard .chip { padding:4px 14px; border-radius:999px; font-size:13.5px; border-color:transparent; }
+  .chip.wait { background:#fef0c7; color:#92400e; } .chip.go { background:#e0e7ff; color:#3730a3; } .chip.ok { background:#dcfce7; color:#15803d; } .chip.bad { background:#fee2e2; color:#b91c1c; }
+  .osum { display:flex; align-items:center; gap:12px; margin-top:14px; }
+  .osum > div { flex:1; min-width:0; }
+  .othumb { flex:none; width:54px; height:54px; border-radius:10px; object-fit:cover; background:var(--field); }
+  .otxt { display:flex; align-items:center; gap:6px; font-weight:600; font-size:15px; }
+  .otxt svg { color:var(--muted); flex:none; }
+  .otag { display:inline-block; margin-top:6px; padding:3px 12px; border-radius:999px; background:var(--field); color:var(--muted); font-size:13px; font-weight:500; }
+  .chev { flex:none; color:var(--muted); transition:transform .15s; }
+  .ocard.open .chev { transform:rotate(90deg); }
+  .obody { display:none; margin-top:14px; padding-top:6px; border-top:1px solid var(--line); }
+  .ocard.open .obody { display:block; }
+  #aiSummary { margin-bottom:8px; }
+
+  .pushbar { position:fixed; left:0; right:0; bottom:calc(72px + env(safe-area-inset-bottom)); z-index:9; display:flex; align-items:center; gap:10px; max-width:520px; margin:0 auto; padding:8px 12px 8px 16px; background:#fff; border-top:1px solid var(--line); border-bottom:1px solid var(--line); font-size:15px; }
+  .pushbar svg { flex:none; color:var(--muted); }
+  .pushbar span { flex:1; min-width:0; line-height:1.3; }
+  .pushbar button { width:auto; flex:none; }
+  .pushbar .alt { min-height:38px; padding:0 14px; border-radius:10px; }
+  .pushbar .x { width:34px; min-height:34px; padding:0; background:none; color:var(--muted); font-size:16px; }
+  body:has(#pushBar:not([hidden])) main { padding-bottom:calc(150px + env(safe-area-inset-bottom)); }
+
+  nav { grid-template-columns:repeat(4,1fr); padding:6px 8px calc(6px + env(safe-area-inset-bottom)); }
+  nav button { min-height:60px; font-size:13px; gap:4px; color:#6b7280; }
+  nav button.on { color:var(--violet); }
+  nav button.on::after { top:auto; bottom:1px; left:50%; right:auto; width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:var(--violet); }
+  nav .badge { top:2px; right:calc(50% - 30px); min-width:20px; height:20px; padding:0 5px; display:flex; align-items:center; justify-content:center; background:#f59e0b; font-size:12px; font-weight:700; }
+  header { gap:8px; }
+  header img { height:42px; width:52px; padding:5px; }
+  .brand strong { font-size:20px !important; }
+  .online { white-space:nowrap; font-size:12px; padding:1px 9px 1px 7px; }
+  header .pill { padding:0 12px; font-size:14px; min-height:40px; }
+  header .round { width:40px; min-height:40px; }
+  header .round.avatar { width:42px; min-height:42px; }
+  .filters button { padding:14px; } .filters button.on { padding:13.5px; }
+  .filters .pill { white-space:nowrap; font-size:12px; padding:4px 9px; gap:6px; }
 </style>
 </head>
 <body>
 
 <header>
   <img src="./logo-astoz.png" alt="" onerror="this.remove()">
-  <strong>ASTOZ</strong>
-  <a href="./" target="_blank" rel="noopener" class="btn alt">Ver tienda</a>
-  <button id="logout" class="alt" hidden>Salir</button>
+  <div class="brand"><strong>ASTOZ</strong><span class="online" id="online">En línea</span></div>
+  <a href="./" target="_blank" rel="noopener" class="btn alt pill">Ver tienda <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></a>
+  <button type="button" id="helpBtn" class="round" aria-label="Ayuda" hidden>?</button>
+  <button type="button" id="logout" class="round avatar" aria-label="Salir" hidden></button>
 </header>
 
 <main>
@@ -192,26 +286,37 @@
 
   <div id="panel" hidden>
     <section id="orders">
-      <h2>Pedidos</h2>
-      <details class="box">
+      <div class="searchbar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Buscar por nombre, folio o teléfono" aria-label="Buscar pedido">
+        <button type="button" id="searchAll" aria-label="Resumen con IA y revisión de envíos"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+      </div>
+      <div class="box" id="tools" hidden>
+        <button type="button" class="alt" id="aiSummary">Resumen con IA</button>
+        <p id="aiSummaryOut" class="muted" style="white-space:pre-wrap"></p>
+        <button type="button" class="link" id="syncNow">↻ Revisar envíos ahora</button>
+        <p class="muted" id="syncInfo" style="text-align:center"></p>
+      </div>
+      <details class="box" id="help" hidden open>
         <summary>¿Cómo se usa?</summary>
         <p><strong>1. Por cobrar:</strong> mira el comprobante, revisa tu banco y toca "Anotar pago". Sirve también para el 50 %.</p>
         <p><strong>2. Por enviar:</strong> empaca y toca "Generar y comprar guía".</p>
         <p><strong>3. En camino:</strong> no hagas nada, se actualiza solo.</p>
         <p><strong>4. Terminados:</strong> entregados y cancelados. Aquí puedes eliminarlos.</p>
       </details>
-      <details class="box" id="customBox" hidden>
-        <summary id="customSummary">Personalizados</summary>
+      <div class="custom-banner" id="customBanner" hidden>
+        <img id="customThumb" alt="">
+        <div><strong id="customSummary">Personalizados</strong><span class="newpill" id="customNew">NUEVO</span></div>
+        <button type="button" class="alt" id="customReview">Revisar ›</button>
+      </div>
+      <div class="box" id="customBox" hidden>
         <div id="customList"></div>
-      </details>
-      <input id="search" type="search" placeholder="Buscar por nombre, folio o teléfono" aria-label="Buscar pedido">
+      </div>
       <div class="filters" id="filters"></div>
+      <div class="list-head"><h2 id="listTitle">Pedidos</h2><span class="count" id="listCount"></span>
+        <select id="sortOrders" aria-label="Orden"><option value="new">Recientes</option><option value="old">Antiguos</option></select></div>
       <div id="orderList"></div>
       <button type="button" class="danger" id="clearCancelled" hidden>Eliminar todos los cancelados</button>
-      <button type="button" class="alt" id="aiSummary" style="width:100%">Resumen con IA</button>
-      <p id="aiSummaryOut" class="muted" style="white-space:pre-wrap"></p>
-      <button type="button" class="link" id="syncNow">↻ Revisar envíos ahora</button>
-      <p class="muted" id="syncInfo" style="text-align:center"></p>
     </section>
 
     <section id="products" hidden>
@@ -310,6 +415,12 @@
       </details>
     </section>
 
+    <div class="pushbar" id="pushBar" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0"/></svg>
+      <span id="pushText">Activar avisos en este celular</span>
+      <button type="button" class="alt" id="pushOn">Activar</button>
+      <button type="button" class="x" id="pushX" aria-label="Cerrar">✕</button>
+    </div>
     <nav>
       <button type="button" data-tab="orders" class="on"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg>Pedidos<span class="badge" id="orderBadge"></span></button>
       <button type="button" data-tab="products"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>Stickers</button>
