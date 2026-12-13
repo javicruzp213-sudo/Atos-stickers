@@ -3,6 +3,8 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   setPersistence,
   browserLocalPersistence,
   browserSessionPersistence,
@@ -51,6 +53,8 @@ const ERRORS = {
   'auth/invalid-credential': 'Correo o contraseña incorrectos.',
   'auth/popup-closed-by-user': 'Cerraste la ventana de Google antes de terminar.',
   'auth/popup-blocked': 'El navegador bloqueó la ventana de Google. Permite los pop-ups.',
+  'auth/network-request-failed': 'Sin conexión. Revisa tu internet.',
+  'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.',
   'auth/unauthorized-domain': 'Falta agregar este dominio en Firebase Console > Authentication > Dominios autorizados.',
   'auth/account-exists-with-different-credential': 'Este correo ya está registrado con contraseña. Entra con correo y clave.'
 };
@@ -85,7 +89,11 @@ if ($('googleLogin')) {
       await applyPersistence();
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      fail(err);
+      // en el celular el navegador suele bloquear la ventana: se entra redirigiendo a Google
+      if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(err.code)) {
+        try { return await signInWithRedirect(auth, googleProvider); } catch (e2) { fail(e2); }
+      } else if (!['auth/cancelled-popup-request', 'auth/popup-closed-by-user'].includes(err.code)) fail(err);
+      else $('msg').textContent = ERRORS['auth/popup-closed-by-user'];
     } finally {
       btn.disabled = false;
     }
@@ -111,6 +119,8 @@ $('reset').onclick = () => {
     .then(() => { $('msg').textContent = 'Revisa tu correo para cambiar la contraseña.'; })
     .catch(fail);
 };
+
+getRedirectResult(auth).catch(fail);
 
 onAuthStateChanged(auth, async user => {
   $('panel').hidden = true;
@@ -179,12 +189,20 @@ function renderCustoms() {
     const phone = String(c.phone || '').replace(/\D/g, '');
     const wa = `https://wa.me/${phone.length === 10 ? '52' + phone : phone}?text=${encodeURIComponent(`Hola ${c.name}, soy de ASTOZ. Vi tu solicitud de sticker personalizado ${c.folio}.`)}`;
     return `<div class="card"><div class="product">
-      ${String(c.image).startsWith('data:image/') ? `<a href="${esc(c.image)}" target="_blank" rel="noopener"><img class="thumb" src="${esc(c.image)}" alt="Imagen"></a>` : ''}
+      ${String(c.image).startsWith('data:image/') ? `<img class="thumb zoomable" src="${esc(c.image)}" alt="Imagen del cliente" data-zoom role="button" tabindex="0">` : ''}
       <div><strong>${esc(c.folio)}</strong> · ${c.status === 'nuevo' ? 'Nuevo' : 'Atendido'}<br>${esc(c.name)} · ${esc(c.phone)}</div></div>
       <p>${esc(c.size)} cm${c.qty ? ` · ${Number(c.qty)} pzas` : ''}${c.notes ? `<br>${esc(c.notes)}` : ''}</p>
       <div class="actions two"><a class="btn" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>${c.status === 'nuevo' ? `<button type="button" class="alt" data-cdone="${c.id}">Marcar atendido</button>` : `<button type="button" class="danger" data-cdel="${c.id}">Eliminar</button>`}</div></div>`;
   }).join('');
 }
+// Ver la foto del cliente en grande (los navegadores no abren imágenes data: en otra pestaña)
+document.addEventListener('click', e => {
+  const img = e.target.closest('[data-zoom]');
+  if (!img) return;
+  $('zoomImg').src = img.src;
+  $('imgDialog').showModal();
+});
+$('imgDialog').addEventListener('click', e => { if (e.target.id !== 'zoomImg') $('imgDialog').close(); });
 $('customReview').onclick = () => { customsOpen = !customsOpen; renderCustoms(); if (customsOpen) $('customBox').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
 async function load() {

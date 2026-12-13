@@ -231,6 +231,9 @@
   nav button.on { color:var(--violet); }
   nav button.on::after { top:auto; bottom:1px; left:50%; right:auto; width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:var(--violet); }
   nav .badge { top:2px; right:calc(50% - 30px); min-width:20px; height:20px; padding:0 5px; display:flex; align-items:center; justify-content:center; background:#f59e0b; font-size:12px; font-weight:700; }
+  .zoomable { cursor:zoom-in; }
+  .imgview { max-width:min(96vw,720px); padding:12px; text-align:center; }
+  .imgview img { max-width:100%; max-height:76vh; border-radius:10px; background:#f1f3f6; object-fit:contain; display:block; margin:0 auto 12px; }
   header { gap:8px; }
   header img { height:42px; width:52px; padding:5px; }
   .brand strong { font-size:20px !important; }
@@ -429,6 +432,11 @@
     </nav>
   </div>
 </main>
+
+<dialog id="imgDialog" class="imgview">
+  <img id="zoomImg" alt="Imagen del cliente">
+  <button type="button" class="alt" onclick="document.getElementById('imgDialog').close()">Cerrar</button>
+</dialog>
 
 <dialog id="payDialog">
   <form id="payDialogForm">

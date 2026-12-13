@@ -128,18 +128,27 @@ function render() {
   $('authBody').innerHTML = sheet();
 }
 window.openAccount = () => open();
-function open() { note = ''; render(); $('authBg').classList.add('open'); document.body.style.overflow = 'hidden'; }
-function close() { $('authBg').classList.remove('open'); document.body.style.overflow = ''; }
+let prevOverflow = '';
+function open() { note = ''; render(); if (!$('authBg').classList.contains('open')) prevOverflow = document.body.style.overflow; $('authBg').classList.add('open'); document.body.style.overflow = 'hidden'; }
+function close() { $('authBg').classList.remove('open'); document.body.style.overflow = prevOverflow; }
 const msg = (t, ok) => { const m = $('aMsg'); if (m) { m.textContent = t; m.className = 'a-msg' + (ok ? ' ok' : ''); } };
 const busy = (form, on) => form?.querySelectorAll('button').forEach(b => { b.disabled = on; });
 
 async function google() {
+  const btn = document.querySelector('[data-a=google]');
+  if (btn?.disabled) return;
+  if (btn) btn.disabled = true;
   const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
   try { await signInWithPopup(auth, provider); }
   catch (e) {
-    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(e.code)) return signInWithRedirect(auth, provider);
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(e.code)) {
+      msg('Abriendo Google…', true);
+      return signInWithRedirect(auth, provider).catch(err => { msg(fail(err)); if (btn) btn.disabled = false; });
+    }
     if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) msg(fail(e));
   }
+  if (btn) btn.disabled = false;
 }
 
 async function submit(e) {
@@ -196,7 +205,7 @@ export function initAccount(app, firestore) {
   bg.addEventListener('submit', submit);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   $('accountBtn').addEventListener('click', open);
-  getRedirectResult(auth).catch(() => {});
+  getRedirectResult(auth).catch(e => { open(); msg(fail(e)); });
   header();
   onAuthStateChanged(auth, async u => {
     const wasOut = !user; user = u;

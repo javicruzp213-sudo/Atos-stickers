@@ -22,7 +22,8 @@ function refreshFreeShip() { document.querySelectorAll('[data-free-min]').forEac
 const wa = text => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
 const save = () => { try { localStorage.setItem('atos_cart', JSON.stringify(cart)); } catch {} badge(); };
 const badge = () => {
-  const n = cart.reduce((sum, i) => sum + i.qty, 0);
+  // con el catálogo cargado solo cuenta lo que de verdad se puede comprar
+  const n = products.length ? totals().pieces : cart.reduce((sum, i) => sum + i.qty, 0);
   $('cartCount').textContent = n;
   $('cartCount2').textContent = n;
   $('cartCount2').hidden = !n;
@@ -404,6 +405,12 @@ try {
   colors = palette?.exists() ? (palette.data().list || []) : [];
   settings = { ...defaults, ...(config.exists() ? config.data() : {}) };
   products = list.docs.map(d => ({ id: d.id, ...d.data() }));
+  // quita del carrito lo que ya no existe o se agotó (si no, el contador no coincide con el carrito)
+  const valid = totals().lines;
+  const before = cart.length;
+  cart = cart.filter(i => valid.some(l => l.id === i.id && l.color === (i.color || '')));
+  if (cart.length !== before) save();
+  badge();
   renderProducts();
   refreshFreeShip();
 } catch (err) {
