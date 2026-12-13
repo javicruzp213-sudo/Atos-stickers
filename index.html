@@ -1204,6 +1204,24 @@
     .order-bar-steps i { background: linear-gradient(145deg, #f4f6f8, #b7bec7); border: 1px solid #8a929d; color: #14161c; box-shadow: inset 0 1px 0 #fff; }
     .order-bar-steps i.on { background: #14161c; border-color: #14161c; color: #fff; }
     .buy-options h2 svg, .buy-options h2 { color: #14161c; }
+
+    /* Estado de tu pedido: tarjeta destacada y en vivo */
+    .order-bar { position: relative; padding: 20px 14px 16px; border: 1px solid #5b21b6; box-shadow: inset 0 1px 0 rgba(255,255,255,.75), 0 0 0 3px rgba(124,58,237,.18), 0 10px 26px rgba(91,33,182,.28); }
+    .order-bar::before { content: ""; position: absolute; left: 14px; right: 14px; top: 0; height: 3px; border-radius: 0 0 4px 4px; background: linear-gradient(90deg, #7c3aed, #c026d3); }
+    .order-bar h2 { font-size: 22px; letter-spacing: -.01em; }
+    .order-bar-title { position: relative; }
+    .order-live { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 6px; padding: 3px 9px; border-radius: 999px; background: #14161c; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    .order-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; animation: livepulse 1.6s infinite; }
+    @keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,.6); } 100% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } }
+    .order-bar-steps { position: relative; font-weight: 600; color: #14161c; }
+    .order-bar-steps::before { content: ""; position: absolute; left: 10%; right: 10%; top: 20px; height: 3px; background: rgba(20,22,28,.25); }
+    .order-bar-steps span { z-index: 1; }
+    .order-bar-steps i { width: 40px; height: 40px; }
+    .order-bar-steps i.on { background: linear-gradient(145deg, #7c3aed, #5b21b6); border-color: #5b21b6; box-shadow: 0 3px 10px rgba(91,33,182,.45); }
+    .order-bar-steps i.now { box-shadow: 0 0 0 4px rgba(124,58,237,.3), 0 3px 10px rgba(91,33,182,.45); animation: nowpulse 2s infinite; }
+    @keyframes nowpulse { 50% { box-shadow: 0 0 0 7px rgba(124,58,237,.12), 0 3px 10px rgba(91,33,182,.45); } }
+    .order-bar-cta { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; padding: 12px; border-radius: 999px; background: #14161c; color: #fff; font-weight: 700; font-size: 14px; }
+    @media (prefers-reduced-motion: reduce) { .order-live::before, .order-bar-steps i.now { animation: none; } }
     .option { background: linear-gradient(160deg, #fafbfc, #d3d8de); border: 1px solid #8a929d; color: #14161c; }
     .option small { color: #3b414c; }
     .option:hover { border-color: #6d28d9; }
@@ -1489,15 +1507,16 @@
 
     <section class="section-tight" data-view="inicio">
       <div class="wrap">
-        <a class="order-bar" href="#rastreo">
-          <div class="order-bar-title"><h2>Estado de tu pedido</h2><p>Da seguimiento en tiempo real</p></div>
+        <a class="order-bar" id="orderBar" href="#compras">
+          <div class="order-bar-title"><span class="order-live" id="orderLive" hidden>En vivo</span><h2 id="orderBarTitle">Estado de tu pedido</h2><p id="orderBarText">Revisa en qué va tu compra, paso a paso.</p></div>
           <div class="order-bar-steps">
-            <span><i class="on"><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Pedido<br>recibido</span>
-            <span><i>▣</i>En<br>preparación</span>
+            <span><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Pedido<br>recibido</span>
+            <span><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M8 8h8M8 16h5"/></svg></i>En<br>preparación</span>
             <span><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg></i>Enviado</span>
             <span><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h11v10H2zM13 10h4l3 3v3h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg></i>En<br>camino</span>
             <span><i><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg></i>Entregado</span>
           </div>
+          <span class="order-bar-cta" id="orderBarCta">Ver mis compras <svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </a>
       </div>
     </section>

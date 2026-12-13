@@ -221,6 +221,19 @@ function renderShipment() {
   document.querySelectorAll('#envioPasos .step').forEach((el, i) => el.classList.toggle('done', i < stepOf(o)));
 }
 
+// La tarjeta "Estado de tu pedido" del inicio sigue tu compra activa más reciente
+function renderBar() {
+  const bar = $('orderBar');
+  if (!bar) return;
+  const o = orders.find(x => !finished(x));
+  const step = o ? (label(o)[0] === 'Falta tu comprobante' || label(o)[0] === 'Verificando pago' ? 1 : stepOf(o)) : 0;
+  $('orderBarTitle').textContent = o ? `Tu pedido ${folioOf(o) || reference(o.id)}` : 'Estado de tu pedido';
+  $('orderBarText').textContent = o ? label(o)[0] : 'Revisa en qué va tu compra, paso a paso.';
+  $('orderLive').hidden = !o;
+  $('orderBarCta').firstChild.textContent = o ? 'Ver mi pedido ' : 'Ver mis compras ';
+  bar.querySelectorAll('.order-bar-steps i').forEach((el, i) => { el.classList.toggle('on', i < step); el.classList.toggle('now', step > 0 && i === step - 1 && step < 5); });
+}
+
 function render() {
   const list = $('listaCompras');
   // no borrar una calificación que el cliente está escribiendo
@@ -234,6 +247,7 @@ function render() {
     list.querySelectorAll('details').forEach(d => { d.open = opened.has(d.dataset.order); });
   }
   renderShipment();
+  renderBar();
 }
 
 async function track(s) {
