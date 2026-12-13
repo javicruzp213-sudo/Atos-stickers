@@ -298,13 +298,13 @@ async function placeOrder(e) {
 }
 
 window.openWholesale = () => {
-  modal(`<h2>Personalizados</h2>
+  modal(`<h2>Sticker personalizado</h2>
     <p class="muted">Dinos las medidas y qué quieres. Se abre WhatsApp con tu mensaje listo: ahí adjuntas tu <strong>foto o imagen</strong> y te cotizamos.</p>
     <form id="wsForm">
     <div class="field"><label>Medidas (cm)</label><input name="size" required maxlength="40" placeholder="Ej. 7x7"></div>
     <div class="field"><label>Cantidad</label><input name="qty" type="number" min="1" required></div>
     <div class="field"><label>Detalles del diseño</label><textarea name="notes" maxlength="400" placeholder="Colores, acabado, para qué lo quieres..."></textarea></div>
-    <button class="action" style="width:100%">Abrir WhatsApp y mandar mi imagen</button></form>`);
+    <button class="action" style="width:100%">Enviar por WhatsApp y adjuntar mi imagen</button></form>`);
   $('wsForm').onsubmit = e => {
     e.preventDefault();
     const f = new FormData(e.target);
