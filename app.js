@@ -271,15 +271,16 @@ window.openWholesale = () => {
   };
 };
 
-// Reseñas reales de clientes (solo se muestran si ya hay calificaciones)
+// Reseñas reales: en el inicio solo una línea con el promedio; el detalle está en su propia sección
 fetch('/api/reviews').then(r => r.json()).then(({ count, average, recent }) => {
   if (!count) return;
   const stars = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
-  $('revAvg').textContent = average.toFixed(1);
-  $('revStars').textContent = stars(average);
-  $('revCount').textContent = `${count} ${count === 1 ? 'calificación' : 'calificaciones'}`;
-  $('revList').innerHTML = (recent || []).map(r => `<div class="review"><span class="rev-stars">${stars(r.stars)}</span><p>“${esc(r.comment)}”</p><small>Cliente verificado</small></div>`).join('');
-  $('resenas').hidden = false;
+  const label = `${count} ${count === 1 ? 'calificación' : 'calificaciones'}`;
+  $('revAvg').textContent = $('revAvg2').textContent = average.toFixed(1);
+  $('revStars').textContent = $('revStars2').textContent = stars(average);
+  $('revCount').textContent = $('revCount2').textContent = label;
+  if ((recent || []).length) $('revList').innerHTML = recent.map(r => `<div class="review"><span class="rev-stars">${stars(r.stars)}</span><p>“${esc(r.comment)}”</p><small>Cliente verificado</small></div>`).join('');
+  $('resenasResumen').hidden = false;
 }).catch(() => {});
 
 badge();

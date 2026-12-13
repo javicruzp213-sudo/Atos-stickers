@@ -1,6 +1,6 @@
 // Cada botón abre su propia sección (una a la vez), sin deslizar por toda la página
 (function () {
-  const VIEWS = ['inicio', 'catalogo', 'personaliza', 'compras', 'rastreo'];
+  const VIEWS = ['inicio', 'catalogo', 'personaliza', 'compras', 'rastreo', 'resenas'];
   function show() {
     const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio';
     document.querySelectorAll('[data-view]').forEach(el => el.classList.toggle('view-on', el.dataset.view.split(' ').includes(name)));

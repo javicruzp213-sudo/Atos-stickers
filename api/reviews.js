@@ -9,7 +9,7 @@ module.exports = async (req, res) => {
     const average = count ? Math.round(all.reduce((n, r) => n + Number(r.stars), 0) / count * 10) / 10 : 0;
     const ms = t => (t?.toMillis ? t.toMillis() : 0);
     const recent = all.filter(r => String(r.comment || '').trim().length >= 3 && Number(r.stars) >= 4)
-      .sort((a, b) => ms(b.createdAt) - ms(a.createdAt)).slice(0, 3)
+      .sort((a, b) => ms(b.createdAt) - ms(a.createdAt)).slice(0, 30)
       .map(r => ({ stars: Number(r.stars), comment: String(r.comment).trim().slice(0, 200) }));
     res.setHeader('Cache-Control', 's-maxage=300, stale-while-revalidate=600');
     res.status(200).json({ count, average, recent });

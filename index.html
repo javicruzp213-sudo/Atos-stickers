@@ -1231,6 +1231,10 @@
     @keyframes nowpulse { 50% { box-shadow: 0 0 0 7px rgba(124,58,237,.12), 0 3px 10px rgba(91,33,182,.45); } }
 
     /* Reseñas */
+    .reviews-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 14px; border: 1.5px solid #1b1d24; border-radius: 16px; background: #fff; text-decoration: none; color: inherit; }
+    .reviews-strip strong { font-family: "Space Grotesk", "Inter", sans-serif; font-size: 18px; }
+    .reviews-strip small { color: #5b616c; }
+    .reviews-go { margin-left: auto; font-weight: 700; font-size: 13px; color: #5b21b6; }
     .reviews-head h2 { margin: 0 0 8px; font-size: 22px; }
     .reviews-score { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
     .reviews-score strong { font-size: 26px; font-family: "Space Grotesk", "Inter", sans-serif; }
@@ -1494,11 +1498,22 @@
       </div>
     </section>
 
-    <section class="section-tight" id="resenas" data-view="inicio" hidden>
+    <section class="section-tight" id="resenasResumen" data-view="inicio" hidden>
       <div class="wrap">
-        <div class="reviews-head"><h2>Lo que dicen nuestros clientes</h2>
-          <div class="reviews-score"><strong id="revAvg"></strong><span class="rev-stars" id="revStars" aria-hidden="true"></span><small id="revCount"></small></div></div>
-        <div class="reviews-list" id="revList"></div>
+        <a class="reviews-strip" href="#resenas">
+          <span class="rev-stars" id="revStars" aria-hidden="true"></span>
+          <strong id="revAvg"></strong>
+          <small id="revCount"></small>
+          <span class="reviews-go">Ver reseñas →</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section-tight" id="resenas" data-view="resenas">
+      <div class="wrap">
+        <div class="section-head"><h2>Reseñas de clientes</h2></div>
+        <div class="reviews-score"><strong id="revAvg2"></strong><span class="rev-stars" id="revStars2" aria-hidden="true"></span><small id="revCount2"></small></div>
+        <div class="reviews-list" id="revList"><p class="muted">Aún no hay reseñas. ¡Sé el primero en calificar tu compra!</p></div>
       </div>
     </section>
 
