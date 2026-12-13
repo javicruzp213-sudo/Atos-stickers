@@ -214,9 +214,19 @@ async function placeOrder(e) {
   const due = Math.round((plan === 'anticipo' ? t.total * settings.depositPercent / 100 : t.total) * 100) / 100;
   const email = String(f.get('email') || '').trim();
   try {
+    // Revisa precios y stock al momento de pedir (la página pudo quedar abierta con datos viejos)
+    const fresh = await getDocs(collection(db, 'products'));
+    products = fresh.docs.map(d => ({ id: d.id, ...d.data() }));
+    const now = totals();
+    if (now.lines.length !== t.lines.length || now.lines.some((l, i) => l.id !== t.lines[i].id || l.qty !== t.lines[i].qty || l.price !== t.lines[i].price) || now.total !== t.total) {
+      button.disabled = false;
+      renderProducts();
+      window.openCart();
+      return;
+    }
     await setDoc(ref, {
       ...(email && { email }),
-      folio, plan, due, name: f.get('name').trim(), phone: f.get('phone').trim(), address: [f.get('address').trim(), t.rate ? `${t.rate.neighborhood}, ${t.rate.city}, ${t.rate.state}, CP ${t.rate.zip_to}` : f.get('area')].join(', ').slice(0, 300),
+      folio, plan, due, name: f.get('name').trim(), phone: f.get('phone').trim(), address: [f.get('address').trim(), t.rate && !t.free ? `${t.rate.neighborhood}, ${t.rate.city}, ${t.rate.state}, CP ${t.rate.zip_to}` : f.get('area')].join(', ').slice(0, 300),
       items: t.lines.map(({ id, name, qty, price }) => ({ id, name, qty, price })),
       shipping: t.shipping, carrier: t.rate && !t.free ? `${t.rate.carrier} ${t.rate.service} · ${t.rate.package}` : 'Envío gratis',
       total: Math.round(t.total * 100) / 100, paid: 0, status: 'pendiente', createdAt: serverTimestamp()

@@ -494,6 +494,7 @@ $('payDialogForm').onsubmit = async e => {
   const amount = Math.round(Number(f.amount.value.replace(/[$\s]/g, '').replace(',', '.')) * 100) / 100;
   if (!Number.isFinite(amount) || amount === 0) return alert('Escribe una cantidad, por ejemplo 125 o 125.50');
   const button = e.target.querySelector('[type=submit]');
+  if (amount > 0 && o.paid + amount > o.total + 0.5 && !confirm(`Con esto quedaría pagado ${money(o.paid + amount)} y el total es ${money(o.total)}. ¿Anotarlo igual?`)) return;
   button.disabled = true;
   try {
     await runTransaction(db, async tx => {
