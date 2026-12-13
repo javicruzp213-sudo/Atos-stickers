@@ -1229,6 +1229,20 @@
     .order-bar-steps i.on { background: linear-gradient(145deg, #7c3aed, #5b21b6); border-color: #5b21b6; box-shadow: 0 3px 10px rgba(91,33,182,.45); }
     .order-bar-steps i.now { box-shadow: 0 0 0 4px rgba(124,58,237,.3), 0 3px 10px rgba(91,33,182,.45); animation: nowpulse 2s infinite; }
     @keyframes nowpulse { 50% { box-shadow: 0 0 0 7px rgba(124,58,237,.12), 0 3px 10px rgba(91,33,182,.45); } }
+
+    /* Reseñas */
+    .reviews-head h2 { margin: 0 0 8px; font-size: 22px; }
+    .reviews-score { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .reviews-score strong { font-size: 26px; font-family: "Space Grotesk", "Inter", sans-serif; }
+    .rev-stars { color: #f5b301; letter-spacing: 2px; font-size: 18px; }
+    .reviews-score small { color: #5b616c; }
+    .reviews-list { display: grid; gap: 10px; }
+    .review { border: 1.5px solid #1b1d24; border-radius: 16px; padding: 12px 14px; background: #fff; }
+    .review .rev-stars { font-size: 14px; }
+    .review p { margin: 4px 0 2px; font-size: 14px; line-height: 1.4; }
+    .review small { color: #5b616c; }
+    @media (max-width: 420px) { .section-head { flex-wrap: wrap; } }
+    [hidden] { display: none !important; }
     .order-bar-cta { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; padding: 12px; border-radius: 999px; background: #14161c; color: #fff; font-weight: 700; font-size: 14px; }
     @media (prefers-reduced-motion: reduce) { .order-live::before, .order-bar-steps i.now { animation: none; } }
     .option { background: linear-gradient(160deg, #fafbfc, #d3d8de); border: 1px solid #8a929d; color: #14161c; }
@@ -1450,6 +1464,14 @@
         <div class="section-head"><h2>Nuestros Productos</h2><a class="dark-link" id="featuredAll" href="#catalogo" hidden>Ver todo el catálogo →</a></div>
         <div class="products" id="featured"></div>
         <a class="action see-all" id="featuredMore" href="#catalogo" hidden>Ver todo el catálogo →</a>
+      </div>
+    </section>
+
+    <section class="section-tight" id="resenas" data-view="inicio" hidden>
+      <div class="wrap">
+        <div class="reviews-head"><h2>Lo que dicen nuestros clientes</h2>
+          <div class="reviews-score"><strong id="revAvg"></strong><span class="rev-stars" id="revStars" aria-hidden="true"></span><small id="revCount"></small></div></div>
+        <div class="reviews-list" id="revList"></div>
       </div>
     </section>
 

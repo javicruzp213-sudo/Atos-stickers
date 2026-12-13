@@ -161,6 +161,7 @@ window.openCart = () => {
     <div class="cart-summary">
       <div><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
       <div><span>Envío</span><span>${t.free ? 'Gratis' : t.rate ? money(t.shipping) : 'Se calcula con tu dirección'}</span></div>
+      ${t.rate && Number(t.rate.days) > 0 ? `<div><span>Tiempo estimado de entrega</span><span>${Number(t.rate.days)} ${Number(t.rate.days) === 1 ? 'día' : 'días'}</span></div>` : ''}
       ${t.shipping === null ? '' : `<div class="grand"><span>Total a pagar</span><strong>${money(t.total)}</strong></div>`}
     </div>
     <button type="button" class="cart-more" onclick="closeModal()">← Seguir viendo más stickers</button>
@@ -268,6 +269,17 @@ window.openWholesale = () => {
     window.open(wa(`Cotización mayoreo ASTOZ\nMedida: ${f.get('size')} cm\nCantidad: ${f.get('qty')}\nDetalles: ${f.get('notes')}`), '_blank');
   };
 };
+
+// Reseñas reales de clientes (solo se muestran si ya hay calificaciones)
+fetch('/api/reviews').then(r => r.json()).then(({ count, average, recent }) => {
+  if (!count) return;
+  const stars = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+  $('revAvg').textContent = average.toFixed(1);
+  $('revStars').textContent = stars(average);
+  $('revCount').textContent = `${count} ${count === 1 ? 'calificación' : 'calificaciones'}`;
+  $('revList').innerHTML = (recent || []).map(r => `<div class="review"><span class="rev-stars">${stars(r.stars)}</span><p>“${esc(r.comment)}”</p><small>Cliente verificado</small></div>`).join('');
+  $('resenas').hidden = false;
+}).catch(() => {});
 
 badge();
 initCompras(db, () => settings);
