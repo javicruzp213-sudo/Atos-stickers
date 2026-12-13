@@ -1365,7 +1365,24 @@
     .option-icon .cart-art { width: 40px; height: 40px; filter: none; }
     .option .option-icon { background: #1b1230; border-color: #1b1230; color: #fff; }
     .primary .cart-art { width: 26px; height: 26px; margin: -3px 0; filter: none; }
-  </style>
+  
+    /* ===== Diseño unificado: mismos títulos, tarjetas y espacios en todo el sitio ===== */
+    :root { --card-r: 18px; --card-line: #1b1d24; --h2: 24px; }
+    section { padding: 20px 0; }
+    .section-tight { padding-top: 0; }
+    .section-head h2, .reviews-head h2, .order-bar h2, .buy-options h2, .track-box h2, .tracking-title h2 {
+      font-family: "Space Grotesk", "Inter", sans-serif; font-size: var(--h2); font-weight: 700; font-style: normal; letter-spacing: -.02em; line-height: 1.15;
+    }
+    @media (max-width: 420px) { :root { --h2: 22px; } .section-head h2 { font-size: var(--h2); } }
+    .product, .review, .order, .shipping, .track-box, .tracking, .empty-catalog, .gate, .addr-card { border-radius: var(--card-r); }
+    .product, .review, .order, .shipping, .empty-catalog { border: 1.5px solid var(--card-line); box-shadow: 0 4px 14px rgba(20,22,28,.08); background: #fff; }
+    .features, .order-bar, .buy-options { border-radius: var(--card-r); }
+    .features { border-radius: 0; }
+    .guarantee { display: flex; align-items: center; gap: 8px; margin: 10px 0; padding: 10px 12px; border: 1px solid #b8e6c5; border-radius: 12px; background: #f0fbf3; color: #14532d; font-size: 13px; font-weight: 600; }
+    .guarantee::before { content: "✓"; display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%; background: #16a34a; color: #fff; font-size: 12px; }
+    .refund-btn { color: #b42318; }
+    #destacados { padding-top: 30px; }
+</style>
 </head>
 <body>
   <!-- Dibujo del carrito de ASTOZ (se reutiliza en el encabezado, la portada y las opciones de compra) -->

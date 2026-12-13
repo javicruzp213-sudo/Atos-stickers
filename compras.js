@@ -62,6 +62,7 @@ function stepTransfer(id) {
   open = null;
   modal(`<p class="pay-step">Paso 1 de 3</p>
     <h2>Transfiere ${money(o.due)}</h2>
+    <p class="guarantee">Compra protegida: si tu pedido no te llega, te devolvemos tu dinero.</p>
     ${row('Beneficiario', s.beneficiary)}${row('Banco', s.bank)}${row('CLABE', s.clabe)}${row('Concepto', reference(id))}
     <button type="button" class="action pay-main" data-receipt="${id}">Ya transferí →</button>`);
 }
@@ -185,6 +186,26 @@ async function cancelOrder(id, button) {
   }
 }
 
+async function askRefund(id, button) {
+  const reason = prompt('Cuéntanos qué pasó con tu pedido (opcional):', '');
+  if (reason === null) return;
+  button.disabled = true;
+  try {
+    const res = await fetch('/api/order/refund', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: id, reason }) });
+    const { result } = await res.json();
+    if (!res.ok) throw new Error('error');
+    if (result === 'requested') find(id).refundAsked = true;
+    else alert('Este pedido todavía no se puede reembolsar desde aquí. Escríbenos por WhatsApp.');
+    store();
+    button.blur();
+    render();
+  } catch (err) {
+    console.error('Reembolso:', err);
+    button.disabled = false;
+    alert('No pudimos enviar tu solicitud. Escríbenos por WhatsApp.');
+  }
+}
+
 function card(o) {
   const s = live[o.id] || {};
   const [text, tone] = label(o);
@@ -204,6 +225,9 @@ function card(o) {
     ${canCancel(o) ? (o.cancelAsked
       ? `<p class="muted">Pediste cancelar. Te confirmaremos pronto. <a target="_blank" rel="noopener" href="${wa(`Hola ASTOZ, quiero cancelar mi pedido ${folio || reference(o.id)}`)}"><u>Escribir por WhatsApp</u></a></p>`
       : `<button type="button" class="quote-link" data-cancel="${o.id}">Cancelar pedido</button>`) : ''}
+    ${!delivered(o) && s.status === 'enviado' ? (o.refundAsked
+      ? `<p class="muted">Pediste reembolso. Te contactaremos pronto. <a target="_blank" rel="noopener" href="${wa(`Hola ASTOZ, pedí reembolso de mi pedido ${folio || reference(o.id)}`)}"><u>Escribir por WhatsApp</u></a></p>`
+      : `<button type="button" class="quote-link refund-btn" data-refund="${o.id}">¿No te llegó? Solicitar reembolso</button>`) : ''}
     ${rating(o)}
     <button type="button" class="quote-link" data-hide="${o.id}">Quitar de mi lista</button>
   </details>`;
@@ -282,12 +306,13 @@ export function initCompras(database, settingsGetter) {
   getSettings = settingsGetter;
 
   document.addEventListener('click', async e => {
-    const t = e.target.closest('[data-copy],[data-receipt],[data-transfer],[data-go-orders],[data-show],[data-cancel],[data-tab],[data-hide]');
+    const t = e.target.closest('[data-copy],[data-receipt],[data-transfer],[data-go-orders],[data-show],[data-cancel],[data-refund],[data-tab],[data-hide]');
     if (!t) return;
     const d = t.dataset;
     if (d.copy !== undefined) {
       try { await navigator.clipboard.writeText(d.copy); t.textContent = 'Copiado ✓'; } catch { t.textContent = 'Cópialo a mano'; }
     } else if (d.cancel) cancelOrder(d.cancel, t);
+    else if (d.refund) askRefund(d.refund, t);
     else if (d.receipt) stepReceipt(d.receipt);
     else if (d.transfer) stepTransfer(d.transfer);
     else if (d.show) { chosen = d.show; renderShipment(); location.hash = 'rastreo'; }

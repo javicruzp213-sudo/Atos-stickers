@@ -230,6 +230,7 @@ function orderCard(o, isOpen) {
     ${tracking[o.id]?.text ? `<p class="muted">${esc(tracking[o.id].text)}</p>` : ''}
     ${suspicious(o) ? '<p class="warn">El total no coincide con tus precios actuales. Revisa antes de aceptar.</p>' : ''}
     ${stars ? `<p>${'★'.repeat(Number(stars.stars))} ${esc(stars.comment)}</p>` : ''}
+    ${o.refundRequested && o.status !== 'cancelado' ? `<p class="warn">El cliente pide reembolso${o.refundReason ? ': “' + esc(o.refundReason) + '”' : '.'} Revisa la guía antes de decidir.</p><div class="actions two">${btn('refund', 'Anotar reembolso', 'danger')}${btn('norefund', 'Rechazar', 'alt')}</div>` : ''}
     ${o.cancelRequested && !['entregado', 'cancelado'].includes(o.status) ? `<p class="warn">El cliente pide cancelar.</p><div class="actions two">${btn('cancel', 'Sí, cancelar', 'danger')}${btn('keep', 'No cancelar', 'alt')}</div>` : ''}
     ${step ? `<p class="next">${step}</p>` : ''}
     <div class="actions">${main.join('')}</div>
@@ -836,6 +837,21 @@ document.addEventListener('click', async e => {
       const o = orders.find(x => x.id === d.cancel);
       const notes = (o.paid > 0 ? ` Ya pagó ${money(o.paid)}: devuélvelo y anótalo como reembolso.` : '') + (o.shipmentId ? ' Tiene guía: cancélala también en Skydropx.' : '');
       if (confirm(`¿Cancelar el pedido de ${o.name}?${notes}`)) { await setStatus(o, 'cancelado'); await load(); }
+    } else if (d.refund) {
+      const o = orders.find(x => x.id === d.refund);
+      const answer = prompt(`¿Cuánto vas a devolver a ${o.name}? (pagó ${money(o.paid)})`, String(o.paid));
+      const amount = Math.round(Number(String(answer ?? '').replace(/[$\s,]/g, '')) * 100) / 100;
+      if (answer === null) return;
+      if (!(amount > 0 && amount <= o.paid)) return alert('Escribe una cantidad mayor a 0 y no más de lo que pagó.');
+      await runTransaction(db, async tx => {
+        const ref = doc(db, 'orders', o.id);
+        const current = (await tx.get(ref)).data();
+        tx.update(ref, { paid: Math.round((current.paid - amount) * 100) / 100, refundRequested: null, refunded: Math.round(((current.refunded || 0) + amount) * 100) / 100 });
+        tx.set(doc(collection(db, 'movements')), { orderId: o.id, folio: o.folio, amount: -amount, date: serverTimestamp() });
+      });
+      await load();
+    } else if (d.norefund) {
+      await updateDoc(doc(db, 'orders', d.norefund), { refundRequested: null }); await load();
     } else if (d.keep) {
       await updateDoc(doc(db, 'orders', d.keep), { cancelRequested: null }); await load();
     } else if (d.remove) {

@@ -164,6 +164,7 @@ window.openCart = () => {
       ${t.rate && Number(t.rate.days) > 0 ? `<div><span>Tiempo estimado de entrega</span><span>${Number(t.rate.days)} ${Number(t.rate.days) === 1 ? 'día' : 'días'}</span></div>` : ''}
       ${t.shipping === null ? '' : `<div class="grand"><span>Total a pagar</span><strong>${money(t.total)}</strong></div>`}
     </div>
+    <p class="guarantee">Compra protegida: si tu pedido no te llega, te devolvemos tu dinero.</p>
     <button type="button" class="cart-more" onclick="closeModal()">← Seguir viendo más stickers</button>
     ${!window.atosAuth?.user ? gate : t.shipping === null
       ? shippingForm()
