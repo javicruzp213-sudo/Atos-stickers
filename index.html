@@ -1386,6 +1386,30 @@
     .guarantee::before { content: "✓"; display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%; background: #16a34a; color: #fff; font-size: 12px; }
     .refund-btn { color: #b42318; }
     #destacados { padding-top: 30px; }
+
+    /* Envíos (tarjeta oscura) */
+    .ship-dark { background: #101015; border: 1px solid #25252e; border-radius: 28px; padding: 26px 22px; color: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.25); }
+    .ship-dark h2 { margin: 0 0 6px; font-size: 26px; color: #fff; }
+    .ship-sub { margin: 0 0 18px; color: #9a9aa8; font-size: 15px; }
+    .ship-dark .couriers { margin: 0; }
+    .ship-dark .skydropx-pill { border: 1px solid #32323d; background: #17171e; padding: 8px 14px; border-radius: 12px; }
+    .ship-dark .carrier-logo:last-child { background: #1c1530; border-radius: 12px; padding: 5px 14px; }
+    .ship-sep { height: 1px; background: #2a2a34; margin: 20px 0; }
+    .ship-free { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .ship-free strong { display: block; font-size: 22px; color: #fff; }
+    .ship-free small { display: block; margin-top: 4px; color: #9a9aa8; font-size: 14px; }
+    .ship-badge { flex-shrink: 0; padding: 10px 16px; border-radius: 14px; background: #7b2cd9; color: #fff; font-weight: 700; font-size: 15px; }
+    /* Menudeo y mayoreo: solo información */
+    .option { cursor: default; }
+    /* Colores */
+    .swatches { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; }
+    .swatches small { color: #5b616c; font-size: 12px; margin-left: 4px; }
+    .swatch { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid rgba(20,22,28,.45); display: inline-block; flex-shrink: 0; }
+    .swatch.big { width: 30px; height: 30px; }
+    .color-pick { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+    .color-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 76px; padding: 10px; border: 2px solid #d5d7de; border-radius: 14px; background: #fff; color: #14161c; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .color-opt.on { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,.2); }
+    .ci-color { display: flex; align-items: center; gap: 6px; }
 </style>
 </head>
 <body>
@@ -1535,15 +1559,11 @@
     </section>
 
     <section class="section-tight" data-view="inicio">
-      <div class="wrap shipping">
-        <div class="ship-item">
-          <div class="ship-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
-          </div>
-          <div>
-            <strong>Envíos a todo México</strong>
-            <div class="couriers">
-              <span class="skydropx-pill">Vía <span>Skydropx</span></span>
+      <div class="wrap ship-dark">
+        <h2>Envíos a todo México</h2>
+        <p class="ship-sub">Cobertura nacional en todas tus compras</p>
+        <div class="couriers">
+          <span class="skydropx-pill">Vía <span>Skydropx</span></span>
 
               <!-- Logo oficial DHL -->
               <span class="carrier-logo" title="DHL Express" aria-label="DHL">
@@ -1563,17 +1583,11 @@
                   </text>
                 </svg>
               </span>
-            </div>
-          </div>
         </div>
-        <div class="ship-item">
-          <div class="ship-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/></svg>
-          </div>
-          <div>
-            <strong>Envío gratis</strong>
-            <small>En compras desde $799 MXN</small>
-          </div>
+        <div class="ship-sep"></div>
+        <div class="ship-free">
+          <div><strong>Envío gratis</strong><small>En compras desde <span data-free-min>$799</span> MXN</small></div>
+          <span class="ship-badge">Desde <span data-free-min>$799</span></span>
         </div>
       </div>
     </section>
@@ -1635,31 +1649,31 @@
       <div class="wrap buy-grid">
         <div class="buy-options">
           <h2>Opciones de compra</h2>
-          <p>Elige la opción que se adapte a ti.</p>
+          <p>Así funcionan nuestros precios.</p>
           <div class="option-row">
-            <button type="button" class="option selected" onclick="selectBuyOption(this, false)">
+            <div class="option">
               <div class="option-icon"><svg class="cart-art" width="40" height="40" aria-hidden="true"><use href="#i-cart"/></svg></div>
               <b>Menudeo</b>
               <small>Desde 1 sticker</small>
-            </button>
-            <button type="button" class="option" onclick="selectBuyOption(this, true)">
+            </div>
+            <div class="option">
               <div class="option-icon"><svg class="ico" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg></div>
               <b>Mayoreo</b>
               <small>Desde 10 stickers*</small>
-            </button>
+            </div>
           </div>
         </div>
 
         <div class="wholesale-box">
           <div>
-            <span class="wholesale-badge">Pedidos mayoristas</span>
-            <p>Para pedidos de mayoreo solicita tu pedido con un <strong>anticipo del 50% del total</strong>. El saldo se liquida antes del envío.</p>
+            <span class="wholesale-badge">Personalizados</span>
+            <p>Manda tu <strong>foto o imagen</strong> y las <strong>medidas</strong> que quieres. Te cotizamos tu diseño por WhatsApp.</p>
             <ul>
+              <li>Tu diseño, tu tamaño</li>
               <li>Precio especial por volumen</li>
-              <li>Diseños personalizados</li>
-              <li>Atención prioritaria y envío nacional Skydropx</li>
+              <li>Atención prioritaria y envío nacional</li>
             </ul>
-            <button type="button" class="primary" onclick="openWholesale()">Solicitar cotización →</button>
+            <button type="button" class="primary" onclick="openWholesale()">Personalizados →</button>
           </div>
           <div class="wholesale-pack" aria-hidden="true">
             <div class="pack-box">
@@ -1789,16 +1803,6 @@
       const btn = document.getElementById('menuBtn');
       nav.classList.remove('open');
       btn.setAttribute('aria-expanded', 'false');
-    }
-
-    function selectBuyOption(el, isWholesale) {
-      document.querySelectorAll('.option').forEach(opt => opt.classList.remove('selected'));
-      el.classList.add('selected');
-      if (isWholesale && typeof window.openWholesale === 'function') {
-        window.openWholesale();
-      } else if (!isWholesale) {
-        location.hash = 'catalogo';
-      }
     }
 
     // Rastreo REAL de guía Skydropx

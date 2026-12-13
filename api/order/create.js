@@ -26,8 +26,8 @@ module.exports = async (req, res) => {
   try {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     if (!Array.isArray(b.items) || !b.items.length || b.items.length > 40) throw fail(400, 'Carrito no válido');
-    const items = b.items.map(i => ({ id: String(i.id || ''), qty: Math.floor(Number(i.qty)) }));
-    if (items.some(i => !/^[A-Za-z0-9_-]{1,60}$/.test(i.id) || !(i.qty >= 1 && i.qty <= 1000)) || new Set(items.map(i => i.id)).size !== items.length) throw fail(400, 'Carrito no válido');
+    const items = b.items.map(i => ({ id: String(i.id || ''), qty: Math.floor(Number(i.qty)), color: String(i.color || '').slice(0, 24) }));
+    if (items.some(i => !/^[A-Za-z0-9_-]{1,60}$/.test(i.id) || !(i.qty >= 1 && i.qty <= 1000)) || new Set(items.map(i => i.id + '|' + i.color)).size !== items.length) throw fail(400, 'Carrito no válido');
     if (!text(b.name, 80) || !/^[0-9 +]{10,16}$/.test(b.phone || '') || !text(b.address, 150)) throw fail(400, 'Faltan datos del pedido');
     const email = typeof b.email === 'string' ? b.email.trim() : '';
     if (email && (email.length > 120 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))) throw fail(400, 'Correo no válido');
@@ -35,15 +35,29 @@ module.exports = async (req, res) => {
     const d = db();
     const sSnap = await d.doc('settings/store').get();
     const cfg = { ...DEFAULTS, ...(sSnap.exists ? sSnap.data() : {}) };
-    const refs = items.map(i => d.doc(`products/${i.id}`));
-    const build = snaps => items.map((i, n) => {
-      const p = snaps[n].exists ? snaps[n].data() : null;
-      if (!p || !p.available) throw fail(409, 'Un sticker de tu carrito ya no está disponible.');
-      if (typeof p.stock === 'number' && p.stock < i.qty) throw fail(409, p.stock > 0 ? `De "${p.name}" solo quedan ${p.stock}.` : `"${p.name}" se agotó.`);
-      const { price: unit, wholesale } = price(p, i.qty, Number(cfg.wholesaleMin));
-      return { id: snaps[n].id, name: String(p.name), qty: i.qty, price: unit, wholesale, amount: cents(unit * i.qty), tracked: typeof p.stock === 'number', stock: p.stock };
-    });
-    const pre = build(await d.getAll(...refs));
+    const ids = [...new Set(items.map(i => i.id))];
+    const refs = ids.map(id => d.doc(`products/${id}`));
+    // Las piezas de un sticker se suman entre colores: el stock y el precio de mayoreo dependen del total
+    const build = snaps => {
+      const byId = Object.fromEntries(snaps.map(sn => [sn.id, sn]));
+      const total = {};
+      items.forEach(i => { total[i.id] = (total[i.id] || 0) + i.qty; });
+      for (const id of ids) {
+        const p = byId[id].exists ? byId[id].data() : null;
+        if (!p || !p.available) throw fail(409, 'Un sticker de tu carrito ya no está disponible.');
+        if (typeof p.stock === 'number' && p.stock < total[id]) throw fail(409, p.stock > 0 ? `De "${p.name}" solo quedan ${p.stock}.` : `"${p.name}" se agotó.`);
+      }
+      const lines = items.map(i => {
+        const p = byId[i.id].data();
+        const hasColors = Array.isArray(p.colors) && p.colors.length > 0;
+        if (hasColors && !p.colors.includes(i.color)) throw fail(409, `Elige un color disponible para "${p.name}".`);
+        const { price: unit, wholesale } = price(p, total[i.id], Number(cfg.wholesaleMin));
+        return { id: i.id, name: hasColors ? `${p.name} · ${i.color}` : String(p.name), qty: i.qty, price: unit, wholesale, amount: cents(unit * i.qty) };
+      });
+      const stockLeft = ids.map(id => { const p = byId[id].data(); return typeof p.stock === 'number' ? p.stock - total[id] : null; });
+      return { lines, stockLeft };
+    };
+    const pre = build(await d.getAll(...refs)).lines;
     const pieces = pre.reduce((n, l) => n + l.qty, 0);
     const subtotal = cents(pre.reduce((n, l) => n + l.amount, 0));
     const free = subtotal >= Number(cfg.freeShippingMin);
@@ -77,8 +91,8 @@ module.exports = async (req, res) => {
     // Aparta el stock y crea el pedido en una sola operación; si alguien se adelantó, falla
     await d.runTransaction(async tx => {
       const now = build(await tx.getAll(...refs));
-      if (cents(now.reduce((n, l) => n + l.amount, 0)) !== subtotal) throw fail(409, 'Cambió un precio. Revisa el carrito antes de pagar.');
-      now.forEach((l, n) => { if (l.tracked) tx.update(refs[n], { stock: l.stock - l.qty }); });
+      if (cents(now.lines.reduce((n, l) => n + l.amount, 0)) !== subtotal) throw fail(409, 'Cambió un precio. Revisa el carrito antes de pagar.');
+      now.stockLeft.forEach((left, n) => { if (left !== null) tx.update(refs[n], { stock: left }); });
       tx.set(ref, order);
     });
     res.status(200).json({ id: ref.id, folio, due, total, items: order.items.map(({ name, qty }) => ({ name, qty })) });

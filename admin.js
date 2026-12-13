@@ -137,23 +137,33 @@ onAuthStateChanged(auth, async user => {
   }
 });
 
+let colors = []; // colores que existen en la tienda (los define el admin)
+const dot = hex => `<span class="dot" style="background:${esc(hex)}"></span>`;
+function renderColors(selected = []) {
+  $('colorChecks').innerHTML = colors.length ? colors.map(c => `<label>${dot(c.hex)} ${esc(c.name)} <input type="checkbox" value="${esc(c.name)}" ${selected.includes(c.name) ? 'checked' : ''}></label>`).join('') : '<span class="muted">Primero crea colores en Ajustes → Colores disponibles.</span>';
+  $('colorList').innerHTML = colors.map(c => `<div class="color-row">${dot(c.hex)}<span>${esc(c.name)}</span><button type="button" class="danger" data-delcolor="${esc(c.name)}">Quitar</button></div>`).join('');
+}
+
 async function load() {
-  const [p, o, m, b, s] = await Promise.all([
+  const [p, o, m, b, s, c] = await Promise.all([
     getDocs(collection(db, 'products')),
     getDocs(query(collection(db, 'orders'), orderBy('createdAt', 'desc'))),
     getDocs(query(collection(db, 'movements'), orderBy('date', 'desc'))),
     getDocs(collection(db, 'boxes')),
-    getDoc(doc(db, 'settings', 'store'))
+    getDoc(doc(db, 'settings', 'store')),
+    getDoc(doc(db, 'settings', 'colors'))
   ]);
   products = p.docs.map(d => ({ id: d.id, ...d.data() }));
   orders = o.docs.map(d => ({ id: d.id, ...d.data() }));
   moves = m.docs.map(d => ({ id: d.id, ...d.data() }));
   boxes = b.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, z) => a.maxPieces - z.maxPieces);
   settings = { ...defaults, ...(s.exists() ? s.data() : {}) };
+  colors = c.exists() ? (c.data().list || []) : [];
   try {
     ratings = Object.fromEntries((await getDocs(collection(db, 'ratings'))).docs.map(d => [d.id, d.data()]));
   } catch (err) { console.warn('Calificaciones (revisa las reglas):', err); }
   render();
+  renderColors();
   syncShipments().catch(fail);
 }
 
@@ -405,6 +415,7 @@ $('productForm').onsubmit = async e => {
       name: f.name.value.trim(), details: f.details.value.trim(), price: Number(f.price.value),
       wholesalePrice: Number(f.wholesalePrice.value) || 0, available: f.available.checked,
       stock: f.stock.value === '' ? null : Math.max(0, Math.floor(Number(f.stock.value) || 0)),
+      colors: [...$('colorChecks').querySelectorAll('input:checked')].map(i => i.value),
       image: f.file.files[0] ? await compress(f.file.files[0]) : old?.image || ''
     });
     e.target.reset();
@@ -413,7 +424,15 @@ $('productForm').onsubmit = async e => {
   } catch (err) { fail(err); }
   button.disabled = false;
 };
-$('productForm').onreset = e => { e.target.elements.id.value = ''; };
+$('productForm').onreset = e => { e.target.elements.id.value = ''; setTimeout(() => renderColors(), 0); };
+
+$('colorForm').onsubmit = async e => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const name = f.name.value.trim();
+  if (colors.some(c => c.name.toLowerCase() === name.toLowerCase())) return alert('Ese color ya existe.');
+  try { await setDoc(doc(db, 'settings', 'colors'), { list: [...colors, { name, hex: f.hex.value }] }); e.target.reset(); await load(); } catch (err) { fail(err); }
+};
 
 if ($('boxForm')) {
   $('boxForm').onsubmit = async e => {
@@ -799,9 +818,12 @@ document.addEventListener('click', async e => {
       const f = $('productForm').elements;
       f.id.value = p.id; f.name.value = p.name; f.details.value = p.details; f.price.value = p.price;
       f.wholesalePrice.value = p.wholesalePrice || ''; f.available.checked = p.available; f.stock.value = typeof p.stock === 'number' ? p.stock : ''; f.file.value = '';
+      renderColors(p.colors || []);
       scrollTo(0, 0);
     } else if (d.del && confirm('¿Eliminar este sticker?')) {
       await deleteDoc(doc(db, 'products', d.del)); await load();
+    } else if (d.delcolor && confirm(`¿Quitar el color ${d.delcolor}? Los stickers que lo tenían dejarán de ofrecerlo.`)) {
+      await setDoc(doc(db, 'settings', 'colors'), { list: colors.filter(c => c.name !== d.delcolor) }); await load();
     } else if (d.delBox && confirm('¿Eliminar este paquete?')) {
       await deleteDoc(doc(db, 'boxes', d.delBox)); await load();
     } else if (d.ship) {

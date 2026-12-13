@@ -11,9 +11,14 @@ initAccount(fbApp, db);
 const $ = id => document.getElementById(id);
 let products = [];
 let settings = { ...defaults };
+let colors = []; // colores que decide el admin
+const colorHex = n => colors.find(c => c.name === n)?.hex || '#999';
+const colorsOf = p => (p.colors || []).filter(n => colors.some(c => c.name === n));
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem('atos_cart')) || []; } catch { cart = []; }
 
+// Texto del envío gratis (el monto lo define el admin)
+function refreshFreeShip() { document.querySelectorAll('[data-free-min]').forEach(el => { el.textContent = money(settings.freeShippingMin).replace(/\.00$/, ''); }); }
 const wa = text => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
 const save = () => { try { localStorage.setItem('atos_cart', JSON.stringify(cart)); } catch {} badge(); };
 const badge = () => { $('cartCount').textContent = cart.reduce((n, i) => n + i.qty, 0); };
@@ -38,6 +43,7 @@ const card = p => `
       <div class="product-image">${String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : '<div class="no-image">Sin imagen</div>'}</div>
       <h3>${esc(p.name)}</h3>
       <p>${esc(p.details)}</p>
+      ${colorsOf(p).length ? `<div class="swatches" aria-label="Colores disponibles">${colorsOf(p).map(n => `<span class="swatch" title="${esc(n)}" style="background:${esc(colorHex(n))}"></span>`).join('')}<small>${colorsOf(p).length} ${colorsOf(p).length === 1 ? 'color' : 'colores'}</small></div>` : ''}
       <div class="price">${money(p.price)}</div>
       ${p.wholesalePrice ? `<p>Mayoreo (${settings.wholesaleMin}+): ${money(p.wholesalePrice)} c/u</p>` : ''}
       <button type="button" class="action" data-add="${esc(p.id)}" ${inStock(p) ? '' : 'disabled'}>Agregar al carrito</button>
@@ -53,22 +59,48 @@ function renderProducts() {
   window.filterProducts?.();
 }
 
+const sameLine = (i, id, color) => i.id === id && (i.color || '') === (color || '');
+const qtyOf = id => cart.filter(i => i.id === id).reduce((n, i) => n + i.qty, 0);
+
+function addToCart(id, color) {
+  const p = products.find(x => x.id === id);
+  const limit = p ? maxQty(p) : 1000;
+  const limited = qtyOf(id) >= limit;
+  if (!limited) {
+    const item = cart.find(i => sameLine(i, id, color));
+    if (item) item.qty++; else cart.push({ id, qty: 1, ...(color && { color }) });
+    save();
+  }
+  const qty = cart.find(i => sameLine(i, id, color))?.qty || 0;
+  modal(`<h2>${limited ? 'Ya tienes todas las piezas' : 'Agregado al carrito'}</h2>
+    <p><strong>${esc(p?.name || 'Sticker')}</strong>${color ? ` · ${esc(color)}` : ''} × ${qty}</p>
+    ${limited ? `<p class="muted">Solo hay ${limit} disponibles de este sticker.</p>` : ''}
+    <button type="button" class="action" style="width:100%" onclick="openCart()">Continuar con el pago</button>
+    <button type="button" class="action ghost" style="width:100%;margin-top:10px" onclick="closeModal()">Seguir viendo</button>`);
+}
+
+// Si el sticker tiene colores, primero se elige uno
+function chooseColor(p) {
+  const list = colorsOf(p);
+  modal(`<h2>Elige tu color</h2><p><strong>${esc(p.name)}</strong></p>
+    <div class="color-pick">${list.map((n, k) => `<button type="button" class="color-opt${k === 0 ? ' on' : ''}" data-color="${esc(n)}"><span class="swatch big" style="background:${esc(colorHex(n))}"></span>${esc(n)}</button>`).join('')}</div>
+    <button type="button" class="action" style="width:100%" data-confirm-color="${esc(p.id)}">Agregar al carrito</button>`);
+}
+$('modalContent').addEventListener('click', e => {
+  const opt = e.target.closest('.color-opt');
+  if (opt) { opt.parentElement.querySelectorAll('.color-opt').forEach(b => b.classList.toggle('on', b === opt)); return; }
+  const ok = e.target.closest('[data-confirm-color]');
+  if (ok) addToCart(ok.dataset.confirmColor, ok.parentElement.querySelector('.color-opt.on')?.dataset.color || '');
+});
+
 const onGrid = e => {
   const img = e.target.closest('.product-image img');
   if (img) return modal(`<img class="zoom-image" src="${esc(img.src)}" alt="${esc(img.alt)}"><h2 style="margin-top:12px">${esc(img.alt)}</h2>`);
   const id = e.target.closest('[data-add]')?.dataset.add;
   if (!id) return;
   const p = products.find(x => x.id === id);
-  const item = cart.find(i => i.id === id);
-  const limit = p ? maxQty(p) : 1000;
-  const limited = (item?.qty || 0) >= limit;
-  if (!limited) { if (item) item.qty++; else cart.push({ id, qty: 1 }); save(); }
-  const qty = cart.find(i => i.id === id)?.qty || 0;
-  modal(`<h2>${limited ? 'Ya tienes todas las piezas' : 'Agregado al carrito'}</h2>
-    <p><strong>${esc(p?.name || 'Sticker')}</strong> × ${qty}</p>
-    ${limited ? `<p class="muted">Solo hay ${limit} disponibles de este sticker.</p>` : ''}
-    <button type="button" class="action" style="width:100%" onclick="openCart()">Continuar con el pago</button>
-    <button type="button" class="action ghost" style="width:100%;margin-top:10px" onclick="closeModal()">Seguir viendo</button>`);
+  if (p && colorsOf(p).length) return chooseColor(p);
+  addToCart(id, '');
 };
 $('products').addEventListener('click', onGrid);
 $('featured').addEventListener('click', onGrid);
@@ -78,13 +110,18 @@ let quote = null;
 
 // Calcula siempre con los precios actuales del catálogo
 function totals() {
+  // El precio de mayoreo depende de cuántas piezas lleva de ese sticker (sumando sus colores)
+  const perProduct = {};
+  cart.forEach(i => { perProduct[i.id] = (perProduct[i.id] || 0) + i.qty; });
   const lines = cart.map(i => {
     const p = products.find(x => x.id === i.id);
     if (!p || !inStock(p)) return null;
-    i = { ...i, qty: Math.min(i.qty, maxQty(p)) };
-    const wholesale = i.qty >= settings.wholesaleMin && p.wholesalePrice > 0;
+    const color = i.color && colorsOf(p).includes(i.color) ? i.color : '';
+    if (colorsOf(p).length && !color) return null; // el color ya no existe: hay que elegir otro
+    const qty = Math.min(i.qty, maxQty(p));
+    const wholesale = Math.min(perProduct[i.id], maxQty(p)) >= settings.wholesaleMin && p.wholesalePrice > 0;
     const price = wholesale ? p.wholesalePrice : p.price;
-    return { id: p.id, name: p.name, qty: i.qty, price, wholesale, amount: price * i.qty };
+    return { id: p.id, name: p.name, color, qty, price, wholesale, amount: price * qty };
   }).filter(Boolean);
   const pieces = lines.reduce((n, l) => n + l.qty, 0);
   const subtotal = lines.reduce((n, l) => n + l.amount, 0);
@@ -153,9 +190,10 @@ window.openCart = () => {
       <div class="ci-img">${thumb(l.id)}</div>
       <div class="ci-info">
         <strong>${esc(l.name)}</strong>
+        ${l.color ? `<small class="ci-color"><span class="swatch" style="background:${esc(colorHex(l.color))}"></span>${esc(l.color)}</small>` : ''}
         <small>${money(l.price)} c/u${l.wholesale ? ' · precio de mayoreo' : ''}</small>
-        <div class="ci-ctrl"><span class="stepper"><button type="button" data-step="-1" data-id="${esc(l.id)}" aria-label="Quitar uno">−</button><input type="number" min="0" max="1000" value="${l.qty}" data-qty="${esc(l.id)}" aria-label="Cantidad"><button type="button" data-step="1" data-id="${esc(l.id)}" aria-label="Agregar uno">+</button></span>
-        <button type="button" class="ci-del" data-step="-9999" data-id="${esc(l.id)}">Quitar</button></div>
+        <div class="ci-ctrl"><span class="stepper"><button type="button" data-step="-1" data-id="${esc(l.id)}" data-color="${esc(l.color)}" aria-label="Quitar uno">−</button><input type="number" min="0" max="1000" value="${l.qty}" data-qty="${esc(l.id)}" data-color="${esc(l.color)}" aria-label="Cantidad"><button type="button" data-step="1" data-id="${esc(l.id)}" data-color="${esc(l.color)}" aria-label="Agregar uno">+</button></span>
+        <button type="button" class="ci-del" data-step="-9999" data-id="${esc(l.id)}" data-color="${esc(l.color)}">Quitar</button></div>
       </div>
       <strong class="ci-total">${money(l.amount)}</strong></div>`).join('')}</div>
     <div class="cart-summary">
@@ -199,17 +237,18 @@ document.addEventListener('atos-auth', () => {
   if ($('modal').classList.contains('open') && $('modalContent').querySelector('[data-gate],#shipForm,#orderForm')) window.openCart();
 });
 
-function setQty(id, qty) {
+function setQty(id, color, qty) {
   const p = products.find(x => x.id === id);
-  qty = Math.min(p ? maxQty(p) : 1000, Math.max(0, Math.floor(Number(qty) || 0)));
-  cart = cart.map(i => i.id === id ? { ...i, qty } : i).filter(i => i.qty > 0);
+  const others = cart.filter(i => i.id === id && !sameLine(i, id, color)).reduce((n, i) => n + i.qty, 0);
+  qty = Math.min(Math.max(0, (p ? maxQty(p) : 1000) - others), Math.max(0, Math.floor(Number(qty) || 0)));
+  cart = cart.map(i => sameLine(i, id, color) ? { ...i, qty } : i).filter(i => i.qty > 0);
   save();
   window.openCart();
 }
-$('modalContent').addEventListener('change', e => { if (e.target.dataset.qty) setQty(e.target.dataset.qty, e.target.value); });
+$('modalContent').addEventListener('change', e => { if (e.target.dataset.qty) setQty(e.target.dataset.qty, e.target.dataset.color, e.target.value); });
 $('modalContent').addEventListener('click', e => {
   const b = e.target.closest('[data-step]');
-  if (b) setQty(b.dataset.id, (cart.find(i => i.id === b.dataset.id)?.qty || 0) + Number(b.dataset.step));
+  if (b) setQty(b.dataset.id, b.dataset.color, (cart.find(i => sameLine(i, b.dataset.id, b.dataset.color))?.qty || 0) + Number(b.dataset.step));
 });
 
 async function placeOrder(e) {
@@ -226,7 +265,7 @@ async function placeOrder(e) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        items: t.lines.map(({ id, qty }) => ({ id, qty })),
+        items: t.lines.map(({ id, qty, color }) => ({ id, qty, color })),
         name: f.get('name').trim(), phone: f.get('phone').trim(), email: String(f.get('email') || '').trim(),
         address: f.get('address').trim(), area: f.get('area') || '', plan: f.get('plan') || 'total',
         shipTo: t.rate && !t.free ? { zip_to: t.rate.zip_to, state: t.rate.state, city: t.rate.city, neighborhood: t.rate.neighborhood } : undefined,
@@ -259,15 +298,17 @@ async function placeOrder(e) {
 }
 
 window.openWholesale = () => {
-  modal(`<h2>Cotización de mayoreo</h2><form id="wsForm">
-    <div class="field"><label>Medida en cm</label><input name="size" required placeholder="Ej. 7x7"></div>
-    <div class="field"><label>Cantidad</label><input name="qty" type="number" min="${Number(settings.wholesaleMin)}" required></div>
-    <div class="field"><label>Detalles del diseño</label><textarea name="notes"></textarea></div>
-    <button class="action" style="width:100%">Enviar por WhatsApp</button></form>`);
+  modal(`<h2>Personalizados</h2>
+    <p class="muted">Dinos las medidas y qué quieres. Se abre WhatsApp con tu mensaje listo: ahí adjuntas tu <strong>foto o imagen</strong> y te cotizamos.</p>
+    <form id="wsForm">
+    <div class="field"><label>Medidas (cm)</label><input name="size" required maxlength="40" placeholder="Ej. 7x7"></div>
+    <div class="field"><label>Cantidad</label><input name="qty" type="number" min="1" required></div>
+    <div class="field"><label>Detalles del diseño</label><textarea name="notes" maxlength="400" placeholder="Colores, acabado, para qué lo quieres..."></textarea></div>
+    <button class="action" style="width:100%">Abrir WhatsApp y mandar mi imagen</button></form>`);
   $('wsForm').onsubmit = e => {
     e.preventDefault();
     const f = new FormData(e.target);
-    window.open(wa(`Cotización mayoreo ASTOZ\nMedida: ${f.get('size')} cm\nCantidad: ${f.get('qty')}\nDetalles: ${f.get('notes')}`), '_blank');
+    window.open(wa(`Hola ASTOZ, quiero un sticker personalizado.\nMedidas: ${f.get('size')} cm\nCantidad: ${f.get('qty')}\nDetalles: ${f.get('notes') || '-'}\n(Te mando mi foto o imagen en el siguiente mensaje)`), '_blank');
   };
 };
 
@@ -286,10 +327,12 @@ fetch('/api/reviews').then(r => r.json()).then(({ count, average, recent }) => {
 badge();
 initCompras(db, () => settings);
 try {
-  const [list, config] = await Promise.all([getDocs(collection(db, 'products')), getDoc(doc(db, 'settings', 'store'))]);
+  const [list, config, palette] = await Promise.all([getDocs(collection(db, 'products')), getDoc(doc(db, 'settings', 'store')), getDoc(doc(db, 'settings', 'colors')).catch(() => null)]);
+  colors = palette?.exists() ? (palette.data().list || []) : [];
   settings = { ...defaults, ...(config.exists() ? config.data() : {}) };
   products = list.docs.map(d => ({ id: d.id, ...d.data() }));
   renderProducts();
+  refreshFreeShip();
 } catch (err) {
   console.error('Catálogo:', err);
 }
