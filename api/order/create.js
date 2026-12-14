@@ -170,6 +170,7 @@ module.exports = async (req, res) => {
       if (cents(now.lines.reduce((n, l) => n + l.amount, 0)) !== subtotal) throw fail(409, 'Cambió un precio. Revisa el carrito antes de pagar.');
       now.updates.forEach((upd, n) => { if (Object.keys(upd).length) tx.update(refs[n], upd); });
       tx.set(ref, order);
+      tx.set(d.doc(`settings/estado_${ref.id}`), { status: 'pendiente', folio }); // estado público: lo usa el enlace del pedido
     });
     res.status(200).json({ id: ref.id, folio, due, total, items: order.items.map(({ name, qty }) => ({ name, qty })) });
   } catch (err) {

@@ -117,7 +117,7 @@ const sameLine = (i, id, color) => i.id === id && (i.color || '') === (color || 
 const qtyOf = id => cart.filter(i => i.id === id).reduce((n, i) => n + i.qty, 0);
 
 // Agrega al carrito respetando el stock de cada color y avisa con un mensaje corto
-function addMany(id, picks) {
+function addMany(id, picks, now) {
   const p = products.find(x => x.id === id);
   const done = [];
   picks.forEach(({ color, qty }) => {
@@ -129,6 +129,7 @@ function addMany(id, picks) {
   });
   save();
   window.closeModal();
+  if (now && qtyOf(id)) return window.openCart(); // "Comprar ahora": directo al carrito
   toast(done.length
     ? `<span class="t-ok" aria-hidden="true">✓</span><span class="t-txt"><strong>Agregado al carrito</strong><small>${done.join(' · ')}</small></span><button type="button" onclick="openCart()">Ver carrito</button>`
     : `<span class="t-txt"><strong>Ya tienes todas las piezas</strong><small>No hay más disponibles de ${esc(p?.name || 'este sticker')}.</small></span><button type="button" onclick="openCart()">Ver carrito</button>`);
@@ -153,7 +154,8 @@ function chooseColor(p) {
       <div class="qty-row"><span class="stepper big"><button type="button" data-qstep="-1" aria-label="Quitar uno">−</button><input id="qtyInput" type="number" inputmode="numeric" min="1" value="1" aria-label="Cantidad"><button type="button" data-qstep="1" aria-label="Agregar uno">+</button></span><span class="qty-total" id="qtyTotal"></span></div>
       <p class="muted" id="qtyHint"></p>
     </div>
-    <button type="button" class="action pick-add" id="pickAdd" data-confirm-color="${esc(p.id)}" disabled>Elige un color</button>`);
+    <button type="button" class="action pick-add" id="pickAdd" data-confirm-color="${esc(p.id)}" disabled>Elige un color</button>
+    <button type="button" class="pick-now" id="pickNow" data-confirm-color="${esc(p.id)}" data-now="1" disabled>Comprar ahora</button>`);
 }
 const unitFor = (p, qty) => p.wholesalePrice && qtyOf(p.id) + qty >= settings.wholesaleMin ? p.wholesalePrice : p.price;
 function syncQty() {
@@ -167,7 +169,7 @@ function syncQty() {
   $('qtyTotal').innerHTML = `Total <strong>${money(unitFor(p, q) * q)}</strong>`;
   $('qtyHint').textContent = over ? `Solo hay ${max} disponibles en ${dot.dataset.pick}.` : max < 100000 ? `Disponibles: ${max}${Number(dot.dataset.have) ? ` (ya tienes ${dot.dataset.have} en el carrito)` : ''}` : '';
   $('pickAdd').textContent = `Agregar ${q} al carrito`;
-  $('pickAdd').disabled = false;
+  $('pickAdd').disabled = false; $('pickNow').disabled = false;
 }
 $('modalContent').addEventListener('click', e => {
   const dot = e.target.closest('.dot[data-pick]');
@@ -185,7 +187,7 @@ $('modalContent').addEventListener('click', e => {
     const d = document.querySelector('.dots .dot.on');
     if (!d) return;
     syncQty();
-    addMany(ok.dataset.confirmColor, [{ color: d.dataset.pick, qty: Math.floor(Number($('qtyInput').value)) || 1 }]);
+    addMany(ok.dataset.confirmColor, [{ color: d.dataset.pick, qty: Math.floor(Number($('qtyInput').value)) || 1 }], !!ok.dataset.now);
   }
 });
 $('modalContent').addEventListener('change', e => { if (e.target.id === 'qtyInput') syncQty(); });
@@ -268,7 +270,7 @@ const shippingForm = () => { const p = savedAddr(); return `<form id="shipForm">
     <div class="field"><label>Estado</label><input name="state" required maxlength="80"></div>
     <div class="field"><label>Municipio o alcaldía</label><input name="city" required maxlength="80"></div>
     <div class="field"><label>Colonia</label><input name="neighborhood" required maxlength="80"></div>
-    <label class="check-row"><input type="checkbox" name="saveAddr"> Guardar como mi dirección de entrega</label>
+    ${window.atosAuth?.user ? '<label class="check-row"><input type="checkbox" name="saveAddr"> Guardar como mi dirección de entrega</label>' : ''}
   </div>
   <button type="submit" class="action" style="width:100%">Ver total a pagar</button>
   <div id="shipError"></div>
@@ -303,7 +305,6 @@ async function getShipping(e) {
 
 // Compra por pasos: 1) carrito  2) dirección de envío  3) datos y pedido
 let cartStep = 'cart';
-let resumeCheckout = false; // tocó "Finalizar compra" sin sesión: al entrar continúa solo
 const sv = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
   tag: sv('<path d="M3 12.5V4h8.5L21 13.5 13.5 21 3 12.5z"/><circle cx="7.5" cy="8.5" r="1.4" fill="currentColor"/>'),
@@ -319,7 +320,6 @@ function renderCart() {
   const t = totals();
   if (!t.lines.length) return cartModal('<div class="ck"><div class="ck-head"><div><h2>Tu carrito</h2></div></div><p class="muted">Todavía no agregas stickers.</p><button type="button" class="ck-go" onclick="closeModal()">Ver stickers</button></div>');
   const logged = !!window.atosAuth?.user;
-  if (!logged && cartStep !== 'cart') cartStep = 'cart';
   if (cartStep === 'data' && t.shipping === null) cartStep = 'ship';
   if (cartStep === 'ship') return renderShipStep(t);
   if (cartStep === 'data') return renderDataStep(t);
@@ -350,9 +350,10 @@ function renderCart() {
     </div>
     <div class="ck-rows">
       <button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.truck}</span><span class="ck-rt"><strong>Envío</strong><small>${shipText}</small></span>${IC.chev}</button>
-      ${logged ? `<button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.pin}</span><span class="ck-rt"><strong>Enviar a</strong><small>${addr ? esc(addr) : 'Agrega tu dirección de entrega'}</small></span>${IC.chev}</button>` : ''}
+      ${true ? `<button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.pin}</span><span class="ck-rt"><strong>Enviar a</strong><small>${addr ? esc(addr) : 'Agrega tu dirección de entrega'}</small></span>${IC.chev}</button>` : ''}
     </div>
     <p class="guarantee">Compra protegida: si tu pedido no te llega, te devolvemos tu dinero.</p>
+    ${logged ? '' : '<p class="ck-login">Compra sin crear cuenta. <button type="button" data-login>¿Ya tienes cuenta? Entra</button> para usar tus datos y cupones.</p>'}
     <button type="button" class="ck-go" data-go>${IC.lock}Finalizar compra · ${money(t.total)}</button>
     <button type="button" class="ck-more" onclick="closeModal()">← Seguir viendo más stickers</button>
   </div>`);
@@ -379,26 +380,27 @@ function renderDataStep(t) {
       <div class="field"><label>Calle, número y referencias</label><textarea name="address" required maxlength="150"></textarea></div>
       ${t.free ? '<div class="field"><label>Colonia, municipio, estado y C.P.</label><input name="area" required maxlength="140"></div>' : ''}
       ${t.wholesale ? `<div class="field"><label>¿Cuánto pagas ahora?</label><select name="plan"><option value="anticipo">Anticipo ${settings.depositPercent}%: ${money(t.total * settings.depositPercent / 100)}</option><option value="total">Total: ${money(t.total)}</option></select></div>` : ''}
-      <label class="check-row"><input type="checkbox" name="saveAddr"> Guardar esta dirección en mi cuenta</label>
+      ${window.atosAuth?.user ? '<label class="check-row"><input type="checkbox" name="saveAddr"> Guardar esta dirección en mi cuenta</label>' : ''}
       <button type="submit" class="ck-go">${IC.lock}Hacer pedido y ver datos de transferencia</button>
       <div id="orderError"></div>
     </form>
   </div>`);
   $('orderForm')?.addEventListener('submit', placeOrder);
+  try { const g = JSON.parse(localStorage.getItem('atos_guest') || '{}'), fm = $('orderForm'); if (fm) for (const k of ['name', 'phone', 'email']) if (g[k] && !fm.elements[k].value) fm.elements[k].value = g[k]; } catch {}
   if (otherAddr) { const a = $('orderForm')?.elements.address; if (a) a.value = ''; }
 }
 
 // Botones del carrito por pasos
 $('modalContent').addEventListener('click', e => {
   if (!$('modalContent').querySelector('.ck')) return;
-  const needLogin = () => { resumeCheckout = true; window.openAccount?.(); };
+  if (e.target.closest('[data-login]')) return window.openAccount?.();
   if (e.target.closest('[data-clear]')) {
     if (confirm('¿Vaciar tu carrito?')) { cart = []; coupon = coupon?.mine ? coupon : null; quote = null; save(); window.closeModal(); }
     return;
   }
   if (e.target.closest('[data-back]')) return window.openCart('cart');
-  if (e.target.closest('[data-go-ship]')) return window.atosAuth?.user ? window.openCart('ship') : needLogin();
-  if (e.target.closest('[data-go]')) return window.atosAuth?.user ? window.openCart(totals().shipping === null ? 'ship' : 'data') : needLogin();
+  if (e.target.closest('[data-go-ship]')) return window.openCart('ship');
+  if (e.target.closest('[data-go]')) return window.openCart(totals().shipping === null ? 'ship' : 'data');
 });
 
 // Cupón de descuento (lo genera el admin; el servidor lo valida)
@@ -452,7 +454,6 @@ async function loadMyCoupons() {
 document.addEventListener('atos-auth', () => {
   loadMyCoupons();
   if (!$('modal').classList.contains('open') || !$('modalContent').querySelector('.ck')) return;
-  if (resumeCheckout && window.atosAuth?.user) { resumeCheckout = false; return window.openCart(totals().shipping === null ? 'ship' : 'data'); }
   window.openCart(cartStep);
 });
 
@@ -511,6 +512,7 @@ async function placeOrder(e) {
     shown(`No pudimos registrar tu pedido. <a href="${wa('Hola ASTOZ, no pude registrar mi pedido')}" target="_blank" rel="noopener"><u>Escríbenos por WhatsApp</u></a>.`);
     return;
   }
+  try { localStorage.setItem('atos_guest', JSON.stringify({ name: f.get('name').trim(), phone: f.get('phone').trim(), email: String(f.get('email') || '').trim() })); } catch {}
   if (f.get('saveAddr')) window.saveAddress?.({ street: String(f.get('address') || '').trim().slice(0, 120), ...(t.rate && !t.free && { zip: t.rate.zip_to, state: t.rate.state, city: t.rate.city, neighborhood: t.rate.neighborhood }) }).catch(() => {});
   otherAddr = false;
   coupon = null;

@@ -3,7 +3,7 @@ const { db, FieldValue } = require('./admin');
 const sendMail = require('./mail');
 const push = require('./push');
 
-function draft(o, stage) {
+function draft(o, stage, id) {
   const guide = o.trackingNumber ? `\nPaquetería: ${o.carrier || ''}\nGuía: ${o.trackingNumber}${o.trackingUrl ? `\nRastreo: ${o.trackingUrl}` : ''}` : '';
   const [subject, body] = {
     preparacion: ['Estamos preparando tu pedido', `Recibimos tu pago y ya estamos preparando tus stickers.${o.total - o.paid > 0.01 ? `\nSaldo pendiente: $${(o.total - o.paid).toFixed(2)}` : ''}`],
@@ -11,7 +11,7 @@ function draft(o, stage) {
     reparto: ['Tu pedido está en reparto', `La paquetería ya lo lleva a tu domicilio.${guide}`],
     entregado: ['Tu pedido fue entregado', 'La paquetería reporta que tu pedido ya fue entregado. ¡Que disfrutes tus stickers!\n\n¿Cómo te fue? Califica tu compra con estrellas en Mis compras, nos ayuda mucho:\nhttps://atosstickers.vercel.app/#compras']
   }[stage];
-  return [`${subject} · ${o.folio}`, `Hola ${o.name},\n\n${body}\n\nGracias por comprar en ASTOZ.`];
+  return [`${subject} · ${o.folio}`, `Hola ${o.name},\n\n${body}\n\n${id ? `Ve el estado de tu pedido aquí (sin cuenta): https://atosstickers.vercel.app/?pedido=${id}\n\n` : ''}Gracias por comprar en ASTOZ.`];
 }
 
 function stageOf(o) {
@@ -34,7 +34,7 @@ function claim(ref, forced, prefix, usable) {
 async function pushStage(orderId, ref, forced) {
   const c = await claim(ref, forced, 'push_', () => true);
   if (!c) return;
-  const [subject, text] = draft(c.o, c.stage);
+  const [subject, text] = draft(c.o, c.stage, orderId);
   await push.toCustomer(orderId, subject.split(' · ')[0], text.split('\n\n')[1].split('\n')[0]);
   if (c.stage === 'reparto' || c.stage === 'entregado') {
     await push.toAdmins(c.stage === 'reparto' ? '🚚 En reparto' : '✅ Entregado', `${c.o.name} · ${c.o.folio}`);
@@ -49,7 +49,7 @@ module.exports = async function notify(orderId, forced) {
   const c = await claim(ref, forced, '', o => !!o.email);
   if (!c) return false;
   try {
-    await sendMail(c.o.email, ...draft(c.o, c.stage), c.stage);
+    await sendMail(c.o.email, ...draft(c.o, c.stage, orderId), c.stage);
     return true;
   } catch (err) {
     await ref.update({ [`notified.${c.stage}`]: FieldValue.delete() });

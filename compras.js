@@ -45,6 +45,12 @@ const find = id => orders.find(o => o.id === id);
 
 function modal(html) { $('modalContent').innerHTML = html; $('modal').classList.add('open'); }
 
+const orderLink = id => `${location.origin}/?pedido=${id}`;
+// Enlace para ver el pedido sin cuenta, desde cualquier teléfono
+const linkBox = id => `<div class="pay-link"><small>Guarda el enlace de tu pedido: con él lo ves desde cualquier teléfono, sin cuenta.</small>
+  <div class="pay-link-row"><button type="button" class="rate-select-btn" data-copy="${esc(orderLink(id))}">Copiar enlace</button>
+  <a class="rate-select-btn" href="${wa(`Mi pedido en ASTOZ: ${orderLink(id)}`)}" target="_blank" rel="noopener">Mandarlo por WhatsApp</a></div></div>`;
+
 export function startPayment(order) {
   orders.unshift({ ...order, createdAt: Date.now() });
   store();
@@ -64,7 +70,8 @@ function stepTransfer(id) {
     <h2>Transfiere ${money(o.due)}</h2>
     <p class="guarantee">Compra protegida: si tu pedido no te llega, te devolvemos tu dinero.</p>
     ${row('Beneficiario', s.beneficiary)}${row('Banco', s.bank)}${row('CLABE', s.clabe)}${row('Concepto', reference(id))}
-    <button type="button" class="action pay-main" data-receipt="${id}">Ya transferí →</button>`);
+    <button type="button" class="action pay-main" data-receipt="${id}">Ya transferí →</button>
+    ${linkBox(id)}`);
 }
 
 function stepReceipt(id) {
@@ -88,7 +95,8 @@ function stepFolio(id) {
     ${folio
       ? `<h2>¡Pago confirmado!</h2><p class="muted">Este es tu folio. Guárdalo.</p>${row('Folio', folio)}`
       : `<h2>Estamos verificando tu pago</h2><div class="notice">Tu folio aparecerá aquí y en <strong>Mis compras</strong> cuando confirmemos la transferencia.</div>`}
-    <button type="button" class="action pay-main" data-go-orders>Ver mis compras</button>`);
+    <button type="button" class="action pay-main" data-go-orders>Ver mis compras</button>
+    ${linkBox(id)}`);
 }
 
 async function compress(file) {
@@ -308,9 +316,27 @@ async function refresh() {
   if (open && $('modal').classList.contains('open') && folioOf(find(open))) stepFolio(open);
 }
 
+// Abre un pedido desde su enlace (?pedido=ID): se agrega a "Mis compras" de este teléfono
+async function adoptLink() {
+  const id = new URLSearchParams(location.search).get('pedido');
+  if (!id || !/^[A-Za-z0-9]{5,40}$/.test(id)) return;
+  try {
+    const snap = await getDoc(doc(db, 'settings', 'estado_' + id));
+    if (snap.exists() && !find(id)) {
+      orders.unshift({ id, folio: snap.data().folio || '', items: [], receipt: snap.data().status !== 'pendiente', createdAt: Date.now() });
+      store();
+      syncPush({ orderIds: orders.map(o => o.id) });
+    }
+    history.replaceState(null, '', location.pathname + '#compras');
+    await refresh();
+    location.hash = 'compras';
+  } catch (err) { console.error('Enlace de pedido:', err); }
+}
+
 export function initCompras(database, settingsGetter) {
   db = database;
   getSettings = settingsGetter;
+  adoptLink();
 
   document.addEventListener('click', async e => {
     const t = e.target.closest('[data-copy],[data-receipt],[data-transfer],[data-go-orders],[data-show],[data-cancel],[data-refund],[data-tab],[data-hide]');
