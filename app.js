@@ -123,12 +123,20 @@ function renderProducts() {
   if (!products.length) return;
   if (chip !== 'Todos' && chip !== 'Mayoreo' && !products.some(p => (p.category || '').trim() === chip)) chip = 'Todos';
   renderChips();
-  $('products').innerHTML = products.map(card).join('');
+  // Catálogo: si hay categorías, cada una es una fila que se desliza a la izquierda
+  const catOf = p => (p.category || '').trim();
+  const cats = [...new Set(products.map(catOf).filter(Boolean))];
+  const grouped = cats.length > 0;
+  $('products').classList.toggle('cats', grouped);
+  $('products').innerHTML = grouped
+    ? [...cats, ''].map(c => ({ c, list: products.filter(p => catOf(p) === c) })).filter(g => g.list.length)
+        .map(g => `<div class="cat-sec"><h3 class="cat-head">${esc(g.c || 'Más stickers')} <small>${g.list.length}</small></h3><div class="products rail">${g.list.map(card).join('')}</div></div>`).join('')
+    : products.map(card).join('');
   // Inicio: 4 de muestra; con una categoría elegida se ven todos los de esa categoría
   const sorted = [...products].sort((a, b) => inStock(b) - inStock(a));
   const shown = chip === 'Todos' ? sorted.slice(0, FEATURED) : sorted.filter(p => chip === 'Mayoreo' ? p.wholesalePrice > 0 : (p.category || '').trim() === chip);
   const rail = chip === 'Todos';
-  $('featured').classList.toggle('rail', rail);
+  $('featured').classList.add('rail'); // con una categoría elegida también se desliza a la izquierda
   $('featured').innerHTML = shown.map(card).join('') + (rail && products.length > shown.length ? `<a class="rail-all" href="#catalogo"><strong>Ver todo</strong><span>${products.length} stickers →</span></a>` : '');
   $('featuredMore').hidden = chip !== 'Todos' || products.length <= FEATURED;
   $('featuredMore').textContent = `Ver todo el catálogo (${products.length}) →`;
