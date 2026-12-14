@@ -28,8 +28,20 @@ const badge = () => {
   $('cartCount2').textContent = n;
   $('cartCount2').hidden = !n;
 };
-function modal(html) { $('modalContent').innerHTML = html; window.prefill?.($('modalContent')); $('modal').classList.add('open'); }
-window.closeModal = () => $('modal').classList.remove('open');
+function modal(html) { $('modal').classList.remove('cart-mode'); $('modalContent').innerHTML = html; window.prefill?.($('modalContent')); $('modal').classList.add('open'); }
+// El carrito ocupa toda la pantalla debajo del encabezado
+function cartModal(html) { $('modalContent').innerHTML = html; window.prefill?.($('modalContent')); $('modal').classList.add('open', 'cart-mode'); $('modal').scrollTop = 0; }
+window.closeModal = () => $('modal').classList.remove('open', 'cart-mode');
+// Aviso corto al agregar al carrito (sin ventanas que estorben)
+let toastTimer;
+function toast(html) {
+  let t = $('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.innerHTML = html;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
+}
 
 const FEATURED = 2; // el inicio solo muestra una muestra; el resto está en "Ver todo el catálogo"
 const stockOf = p => (typeof p.stock === 'number' ? p.stock : Infinity);
@@ -104,41 +116,7 @@ function renderProducts() {
 const sameLine = (i, id, color) => i.id === id && (i.color || '') === (color || '');
 const qtyOf = id => cart.filter(i => i.id === id).reduce((n, i) => n + i.qty, 0);
 
-function addToCart(id, color) {
-  const p = products.find(x => x.id === id);
-  const limited = p ? qtyOf(id) >= maxQty(p) || (cart.find(i => sameLine(i, id, color))?.qty || 0) >= maxLine(p, color) : false;
-  const limit = p ? maxLine(p, color) : 1000;
-  if (!limited) {
-    const item = cart.find(i => sameLine(i, id, color));
-    if (item) item.qty++; else cart.push({ id, qty: 1, ...(color && { color }) });
-    save();
-  }
-  const qty = cart.find(i => sameLine(i, id, color))?.qty || 0;
-  modal(`<h2>${limited ? 'Ya tienes todas las piezas' : 'Agregado al carrito'}</h2>
-    <p><strong>${esc(p?.name || 'Sticker')}</strong>${color ? ` · ${esc(color)}` : ''} × ${qty}</p>
-    ${limited ? `<p class="muted">Solo hay ${limit} disponibles${color ? ` en ${esc(color)}` : ' de este sticker'}.</p>` : ''}
-    <button type="button" class="action" style="width:100%" onclick="openCart()">Continuar con el pago</button>
-    <button type="button" class="action ghost" style="width:100%;margin-top:10px" onclick="closeModal()">Seguir viendo</button>`);
-}
-
-// Si el sticker tiene colores, se elige cuántas piezas de cada uno (uno o varios colores a la vez)
-function chooseColor(p) {
-  const list = colorsOf(p);
-  const firstOk = list.find(n => colorLeft(p, n) > 0);
-  const room = Math.max(0, maxQty(p) - qtyOf(p.id)); // lo que todavía puede agregar de este sticker
-  modal(`<h2>Elige tus colores</h2><p><strong>${esc(p.name)}</strong><br><span class="muted">Pon cuántas piezas quieres de cada color.</span></p>
-    <div class="color-rows" data-room="${room === Infinity ? 100000 : room}">${list.map(n => {
-      const have = cart.find(i => sameLine(i, p.id, n))?.qty || 0;
-      const left = Math.max(0, colorLeft(p, n) - have), out = left <= 0;
-      return `<div class="crow${out ? ' out' : ''}" data-color="${esc(n)}" data-max="${left === Infinity ? 100000 : left}">
-        <span class="swatch big" style="background:${esc(colorHex(n))}"></span>
-        <div class="cname"><strong>${esc(n)}</strong><small>${out ? (have ? 'Ya tienes todas' : 'Agotado') : colorLeft(p, n) <= 50 && colorLeft(p, n) !== Infinity ? `Quedan ${colorLeft(p, n)}` : 'Disponible'}</small></div>
-        <span class="step"><button type="button" data-cstep="-1" aria-label="Quitar uno de ${esc(n)}" ${out ? 'disabled' : ''}>−</button><output>${n === firstOk && room > 0 && !out ? 1 : 0}</output><button type="button" data-cstep="1" aria-label="Agregar uno de ${esc(n)}" ${out ? 'disabled' : ''}>+</button></span></div>`;
-    }).join('')}</div>
-    <p class="muted" id="pickMsg" role="alert"></p>
-    <button type="button" class="action" style="width:100%" data-confirm-color="${esc(p.id)}">Agregar al carrito</button>`);
-}
-// Agrega varios colores de un mismo sticker respetando el stock de cada color
+// Agrega al carrito respetando el stock de cada color y avisa con un mensaje corto
 function addMany(id, picks) {
   const p = products.find(x => x.id === id);
   const done = [];
@@ -147,34 +125,71 @@ function addMany(id, picks) {
     const n = Math.max(0, Math.min(qty, p ? maxLine(p, color) - have : qty, p ? maxQty(p) - qtyOf(id) : qty));
     if (!n) return;
     if (have) cart.find(i => sameLine(i, id, color)).qty += n; else cart.push({ id, qty: n, ...(color && { color }) });
-    done.push(`${esc(color)} × ${n}`);
+    done.push(`${n} × ${esc(p?.name || 'Sticker')}${color ? ` · ${esc(color)}` : ''}`);
   });
   save();
-  modal(`<h2>${done.length ? 'Agregado al carrito' : 'Ya tienes todas las piezas'}</h2>
-    <p><strong>${esc(p?.name || 'Sticker')}</strong>${done.length ? `<br>${done.join(' · ')}` : ''}</p>
-    ${done.length ? '' : '<p class="muted">No hay más piezas disponibles de esos colores.</p>'}
-    <button type="button" class="action" style="width:100%" onclick="openCart()">Continuar con el pago</button>
-    <button type="button" class="action ghost" style="width:100%;margin-top:10px" onclick="closeModal()">Seguir viendo</button>`);
+  window.closeModal();
+  toast(done.length
+    ? `<span class="t-ok" aria-hidden="true">✓</span><span class="t-txt"><strong>Agregado al carrito</strong><small>${done.join(' · ')}</small></span><button type="button" onclick="openCart()">Ver carrito</button>`
+    : `<span class="t-txt"><strong>Ya tienes todas las piezas</strong><small>No hay más disponibles de ${esc(p?.name || 'este sticker')}.</small></span><button type="button" onclick="openCart()">Ver carrito</button>`);
+}
+const addToCart = (id, color) => addMany(id, [{ color: color || '', qty: 1 }]);
+
+// Stickers con colores: 1) elegir un color (círculos)  2) escribir o ajustar la cantidad  3) agregar
+function chooseColor(p) {
+  const list = colorsOf(p);
+  const room = Math.max(0, maxQty(p) - qtyOf(p.id)); // lo que todavía puede agregar de este sticker
+  const img = String(p.image).startsWith('data:image/') ? `<img class="pick-img" src="${esc(p.image)}" alt="">` : '';
+  modal(`<div class="pick-top">${img}<div><h2>${esc(p.name)}</h2><span class="muted">${money(p.price)} c/u${p.wholesalePrice ? ` · mayoreo ${money(p.wholesalePrice)} c/u` : ''}</span></div></div>
+    <p class="pick-label"><b>1</b> Elige un color</p>
+    <div class="dots" role="radiogroup" aria-label="Color" data-pid="${esc(p.id)}">${list.map(n => {
+      const have = cart.find(i => sameLine(i, p.id, n))?.qty || 0;
+      const left = Math.max(0, colorLeft(p, n) - have), max = Math.min(left, room), out = max <= 0;
+      return `<button type="button" class="dot${out ? ' out' : ''}" role="radio" aria-checked="false" data-pick="${esc(n)}" data-max="${max === Infinity ? 100000 : max}" data-have="${have}" data-left="${colorLeft(p, n) === Infinity ? '' : colorLeft(p, n)}" ${out ? 'disabled' : ''} aria-label="${esc(n)}${out ? ' (agotado)' : ''}"><span style="background:${esc(colorHex(n))}"></span></button>`;
+    }).join('')}</div>
+    <p class="pick-name" id="pickName">Toca un color</p>
+    <div id="qtyStep" hidden>
+      <p class="pick-label"><b>2</b> ¿Cuántos quieres?</p>
+      <div class="qty-row"><span class="stepper big"><button type="button" data-qstep="-1" aria-label="Quitar uno">−</button><input id="qtyInput" type="number" inputmode="numeric" min="1" value="1" aria-label="Cantidad"><button type="button" data-qstep="1" aria-label="Agregar uno">+</button></span><span class="qty-total" id="qtyTotal"></span></div>
+      <p class="muted" id="qtyHint"></p>
+    </div>
+    <button type="button" class="action pick-add" id="pickAdd" data-confirm-color="${esc(p.id)}" disabled>Elige un color</button>`);
+}
+const unitFor = (p, qty) => p.wholesalePrice && qtyOf(p.id) + qty >= settings.wholesaleMin ? p.wholesalePrice : p.price;
+function syncQty() {
+  const dot = document.querySelector('.dots .dot.on');
+  if (!dot) return;
+  const p = products.find(x => x.id === dot.closest('.dots').dataset.pid), max = Number(dot.dataset.max), inp = $('qtyInput');
+  let q = Math.floor(Number(inp.value) || 1);
+  const over = q > max;
+  q = Math.min(Math.max(1, q), max);
+  inp.value = q; inp.max = max;
+  $('qtyTotal').innerHTML = `Total <strong>${money(unitFor(p, q) * q)}</strong>`;
+  $('qtyHint').textContent = over ? `Solo hay ${max} disponibles en ${dot.dataset.pick}.` : max < 100000 ? `Disponibles: ${max}${Number(dot.dataset.have) ? ` (ya tienes ${dot.dataset.have} en el carrito)` : ''}` : '';
+  $('pickAdd').textContent = `Agregar ${q} al carrito`;
+  $('pickAdd').disabled = false;
 }
 $('modalContent').addEventListener('click', e => {
-  const st = e.target.closest('[data-cstep]');
-  if (st) {
-    const rows = st.closest('.color-rows'), row = st.closest('.crow'), out = row.querySelector('output');
-    const total = [...rows.querySelectorAll('output')].reduce((n, o) => n + Number(o.textContent), 0);
-    const cur = Number(out.textContent), want = cur + Number(st.dataset.cstep);
-    if (want < 0 || want > Number(row.dataset.max)) return;
-    if (want > cur && total >= Number(rows.dataset.room)) { $('pickMsg').textContent = 'Es el máximo de piezas disponibles de este sticker.'; return; }
-    $('pickMsg').textContent = '';
-    out.textContent = want;
+  const dot = e.target.closest('.dot[data-pick]');
+  if (dot && !dot.disabled) {
+    document.querySelectorAll('.dots .dot').forEach(d => { d.classList.toggle('on', d === dot); d.setAttribute('aria-checked', d === dot); });
+    $('pickName').innerHTML = `<strong>${esc(dot.dataset.pick)}</strong>${dot.dataset.left !== '' && Number(dot.dataset.left) <= 50 ? ` · quedan ${dot.dataset.left}` : ''}`;
+    $('qtyStep').hidden = false;
+    syncQty();
     return;
   }
+  const st = e.target.closest('[data-qstep]');
+  if (st) { $('qtyInput').value = (Math.floor(Number($('qtyInput').value) || 1)) + Number(st.dataset.qstep); syncQty(); return; }
   const ok = e.target.closest('[data-confirm-color]');
   if (ok) {
-    const picks = [...ok.parentElement.querySelectorAll('.crow')].map(r => ({ color: r.dataset.color, qty: Number(r.querySelector('output').textContent) })).filter(x => x.qty > 0);
-    if (!picks.length) { $('pickMsg').textContent = 'Elige al menos una pieza.'; return; }
-    addMany(ok.dataset.confirmColor, picks);
+    const d = document.querySelector('.dots .dot.on');
+    if (!d) return;
+    syncQty();
+    addMany(ok.dataset.confirmColor, [{ color: d.dataset.pick, qty: Math.floor(Number($('qtyInput').value)) || 1 }]);
   }
 });
+$('modalContent').addEventListener('change', e => { if (e.target.id === 'qtyInput') syncQty(); });
+$('modalContent').addEventListener('input', e => { if (e.target.id === 'qtyInput' && e.target.value !== '') { const dot = document.querySelector('.dots .dot.on'); if (dot) $('qtyTotal').innerHTML = `Total <strong>${money(unitFor(products.find(x => x.id === dot.closest('.dots').dataset.pid), Math.max(1, Math.floor(Number(e.target.value) || 1))) * Math.max(1, Math.floor(Number(e.target.value) || 1)))}</strong>`; } });
 
 // Lista de favoritos (modal)
 window.openFavs = () => {
@@ -277,7 +292,7 @@ async function getShipping(e) {
     const data = await res.json();
     if (!res.ok || !data.rates?.length) throw new Error(data.error || 'Sin cobertura');
     quote = { ...data.rates[0], ...address, pieces }; // la tarifa más económica
-    window.openCart();
+    window.openCart('data');
   } catch (err) {
     console.error('Envío:', err);
     button.disabled = false;
@@ -286,50 +301,105 @@ async function getShipping(e) {
   }
 }
 
-window.openCart = () => {
+// Compra por pasos: 1) carrito  2) dirección de envío  3) datos y pedido
+let cartStep = 'cart';
+let resumeCheckout = false; // tocó "Finalizar compra" sin sesión: al entrar continúa solo
+const sv = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  tag: sv('<path d="M3 12.5V4h8.5L21 13.5 13.5 21 3 12.5z"/><circle cx="7.5" cy="8.5" r="1.4" fill="currentColor"/>'),
+  truck: sv('<path d="M2 6h11v10H2zM13 9h4.5L21 12.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>'),
+  pin: sv('<path d="M12 21s-7-6.2-7-11.2A7 7 0 0119 9.8C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.6"/>'),
+  trash: sv('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>'),
+  lock: sv('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>'),
+  chev: sv('<path d="M9 6l6 6-6 6"/>')
+};
+window.openCart = step => { cartStep = typeof step === 'string' ? step : 'cart'; renderCart(); };
+
+function renderCart() {
   const t = totals();
-  if (!t.lines.length) return modal('<div class="cart-head"><h2>Tu carrito</h2></div><p class="muted">Todavía no agregas stickers.</p><button type="button" class="action" style="width:100%;margin-top:14px" onclick="closeModal()">Ver stickers</button>');
+  if (!t.lines.length) return cartModal('<div class="ck"><div class="ck-head"><div><h2>Tu carrito</h2></div></div><p class="muted">Todavía no agregas stickers.</p><button type="button" class="ck-go" onclick="closeModal()">Ver stickers</button></div>');
+  const logged = !!window.atosAuth?.user;
+  if (!logged && cartStep !== 'cart') cartStep = 'cart';
+  if (cartStep === 'data' && t.shipping === null) cartStep = 'ship';
+  if (cartStep === 'ship') return renderShipStep(t);
+  if (cartStep === 'data') return renderDataStep(t);
   const thumb = id => { const img = products.find(x => x.id === id)?.image; return String(img).startsWith('data:image/') ? `<img src="${esc(img)}" alt="">` : ''; };
-  modal(`<div class="cart-head"><h2>Tu carrito</h2><span>${t.pieces} ${t.pieces === 1 ? 'pieza' : 'piezas'}</span></div>
-    <div class="cart-items">${t.lines.map(l => `<div class="ci">
-      <div class="ci-img">${thumb(l.id)}</div>
-      <div class="ci-info">
-        <strong>${esc(l.name)}</strong>
-        ${l.color ? `<small class="ci-color"><span class="swatch" style="background:${esc(colorHex(l.color))}"></span>${esc(l.color)}</small>` : ''}
-        <small>${money(l.price)} c/u${l.wholesale ? ' · precio de mayoreo' : ''}</small>
-        <div class="ci-ctrl"><span class="stepper"><button type="button" data-step="-1" data-id="${esc(l.id)}" data-color="${esc(l.color)}" aria-label="Quitar uno">−</button><input type="number" min="0" max="1000" value="${l.qty}" data-qty="${esc(l.id)}" data-color="${esc(l.color)}" aria-label="Cantidad"><button type="button" data-step="1" data-id="${esc(l.id)}" data-color="${esc(l.color)}" aria-label="Agregar uno">+</button></span>
-        <button type="button" class="ci-del" data-step="-9999" data-id="${esc(l.id)}" data-color="${esc(l.color)}">Quitar</button></div>
+  const addr = quote?.zip_to ? `${quote.neighborhood}, ${quote.city}, ${quote.state} · CP ${quote.zip_to}` : (() => { const p = savedAddr(); return p ? `${p.street ? p.street + ', ' : ''}${p.neighborhood}, ${p.city}, ${p.state} · CP ${p.zip}` : ''; })();
+  const shipText = t.free ? 'Envío gratis en tu compra' : t.rate ? `${money(t.shipping)}${Number(t.rate.days) > 0 ? ` · llega en ${Number(t.rate.days)} ${Number(t.rate.days) === 1 ? 'día' : 'días'}` : ''}` : 'Se calcula con tu dirección';
+  cartModal(`<div class="ck">
+    <div class="ck-head"><div><h2>Tu carrito</h2><span>${t.pieces} ${t.pieces === 1 ? 'producto' : 'productos'}</span></div>
+      <button type="button" class="ck-clear" data-clear>${IC.trash}Vaciar carrito</button></div>
+    <div class="ck-items">${t.lines.map(l => `<div class="ck-item">
+      <div class="ck-img">${thumb(l.id)}</div>
+      <div class="ck-info">
+        <strong class="ck-name">${esc(l.name)}</strong>
+        ${l.color ? `<span class="ck-color"><i style="background:${esc(colorHex(l.color))}"></i>${esc(l.color)}</span>` : ''}
+        <b class="ck-price">${money(l.amount)}</b>
+        <small>${money(l.price)} c/u${l.wholesale ? ' · mayoreo' : ''}</small>
+        <span class="stepper ck-step"><button type="button" data-step="-1" data-id="${esc(l.id)}" data-color="${esc(l.color)}" aria-label="Quitar uno">−</button><input type="number" inputmode="numeric" min="0" max="1000" value="${l.qty}" data-qty="${esc(l.id)}" data-color="${esc(l.color)}" aria-label="Cantidad"><button type="button" data-step="1" data-id="${esc(l.id)}" data-color="${esc(l.color)}" aria-label="Agregar uno">+</button></span>
       </div>
-      <strong class="ci-total">${money(l.amount)}</strong></div>`).join('')}</div>
-    <div class="coupon-box">${t.coupon
-      ? `<div class="coupon-on"><span>${t.coupon.mine ? 'Tu cupón' : 'Cupón'} <strong>${esc(t.coupon.code)}</strong> aplicado · −${Number(t.coupon.percent)}%</span><button type="button" data-coupon="remove">Quitar</button></div>`
-      : `<details class="coupon-in"><summary>¿Tienes un cupón?</summary><div class="coupon-form"><input id="couponInput" maxlength="24" autocapitalize="characters" autocomplete="off" placeholder="Escribe tu código"><button type="button" data-coupon="apply">Aplicar</button></div><p id="couponMsg" class="muted" role="alert"></p></details>`}</div>
-    <div class="cart-summary">
+      <button type="button" class="ck-trash" data-step="-9999" data-id="${esc(l.id)}" data-color="${esc(l.color)}" aria-label="Quitar del carrito">${IC.trash}</button></div>`).join('')}</div>
+    ${t.coupon
+      ? `<div class="ck-coupon on"><span class="ck-ico">${IC.tag}</span><span class="ck-ctext">${t.coupon.mine ? 'Tu cupón' : 'Cupón'} <strong>${esc(t.coupon.code)}</strong> aplicado<small><b>−${Number(t.coupon.percent)}%</b> en tu compra</small></span><button type="button" data-coupon="remove">Eliminar</button></div>`
+      : `<details class="ck-coupon"><summary><span class="ck-ico">${IC.tag}</span>¿Tienes un cupón?</summary><div class="coupon-form"><input id="couponInput" maxlength="24" autocapitalize="characters" autocomplete="off" placeholder="Escribe tu código"><button type="button" data-coupon="apply">Aplicar</button></div><p id="couponMsg" class="muted" role="alert"></p></details>`}
+    <div class="ck-sum">
       <div><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
       ${t.discount ? `<div class="disc"><span>Cupón ${esc(t.coupon.code)} (−${Number(t.coupon.percent)}%)</span><span>−${money(t.discount)}</span></div>` : ''}
-      <div><span>Envío</span><span>${t.free ? 'Gratis' : t.rate ? money(t.shipping) : 'Se calcula con tu dirección'}</span></div>
-      ${t.rate && Number(t.rate.days) > 0 ? `<div><span>Tiempo estimado de entrega</span><span>${Number(t.rate.days)} ${Number(t.rate.days) === 1 ? 'día' : 'días'}</span></div>` : ''}
-      ${t.shipping === null ? '' : `<div class="grand"><span>Total a pagar</span><strong>${money(t.total)}</strong></div>`}
+      ${t.shipping === null ? '' : `<div><span>Envío</span><span>${t.free ? 'Gratis' : money(t.shipping)}</span></div>`}
+      <div class="grand"><span>Total</span><strong>${money(t.total)}</strong></div>
+    </div>
+    <div class="ck-rows">
+      <button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.truck}</span><span class="ck-rt"><strong>Envío</strong><small>${shipText}</small></span>${IC.chev}</button>
+      ${logged ? `<button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.pin}</span><span class="ck-rt"><strong>Enviar a</strong><small>${addr ? esc(addr) : 'Agrega tu dirección de entrega'}</small></span>${IC.chev}</button>` : ''}
     </div>
     <p class="guarantee">Compra protegida: si tu pedido no te llega, te devolvemos tu dinero.</p>
-    <button type="button" class="cart-more" onclick="closeModal()">← Seguir viendo más stickers</button>
-    ${!window.atosAuth?.user ? gate : t.shipping === null
-      ? shippingForm()
-      : `<form id="orderForm">
-          <div class="field"><label>Nombre completo</label><input name="name" required maxlength="80"></div>
-          <div class="field"><label>WhatsApp</label><input name="phone" type="tel" required pattern="[0-9 +]{10,16}" maxlength="16"></div>
-          <div class="field"><label>Correo (opcional, para avisos de tu pedido)</label><input name="email" type="email" maxlength="120"></div>
-          <div class="field"><label>Calle, número y referencias</label><textarea name="address" required maxlength="150"></textarea></div>
-          ${t.free ? '<div class="field"><label>Colonia, municipio, estado y C.P.</label><input name="area" required maxlength="140"></div>' : ''}
-          ${t.wholesale ? `<div class="field"><label>¿Cuánto pagas ahora?</label><select name="plan"><option value="anticipo">Anticipo ${settings.depositPercent}%: ${money(t.total * settings.depositPercent / 100)}</option><option value="total">Total: ${money(t.total)}</option></select></div>` : ''}
-          <label class="check-row"><input type="checkbox" name="saveAddr"> Guardar esta dirección en mi cuenta</label>
-          <button type="submit" class="action" style="width:100%">Hacer pedido y ver datos de transferencia</button>
-          <div id="orderError"></div>
-        </form>`}`);
-  $('orderForm')?.addEventListener('submit', placeOrder);
+    <button type="button" class="ck-go" data-go>${IC.lock}Finalizar compra · ${money(t.total)}</button>
+    <button type="button" class="ck-more" onclick="closeModal()">← Seguir viendo más stickers</button>
+  </div>`);
+}
+
+function renderShipStep(t) {
+  cartModal(`<div class="ck">
+    <button type="button" class="ck-back" data-back>← Tu carrito</button>
+    <div class="ck-head"><div><h2>¿A dónde lo enviamos?</h2><span>Paso 1 de 2</span></div></div>
+    ${shippingForm()}
+  </div>`);
   $('shipForm')?.addEventListener('submit', getShipping);
+}
+
+function renderDataStep(t) {
+  cartModal(`<div class="ck">
+    <button type="button" class="ck-back" data-back>← Tu carrito</button>
+    <div class="ck-head"><div><h2>Tus datos</h2><span>Paso 2 de 2 · último paso</span></div></div>
+    <div class="ck-mini"><span>${t.pieces} ${t.pieces === 1 ? 'producto' : 'productos'}${t.discount ? ` · cupón −${Number(t.coupon.percent)}%` : ''}${t.free ? ' · envío gratis' : t.rate ? ` · envío ${money(t.shipping)}` : ''}</span><strong>${money(t.total)}</strong></div>
+    <form id="orderForm">
+      <div class="field"><label>Nombre completo</label><input name="name" required maxlength="80" autocomplete="name"></div>
+      <div class="field"><label>WhatsApp</label><input name="phone" type="tel" required pattern="[0-9 +]{10,16}" maxlength="16" autocomplete="tel"></div>
+      <div class="field"><label>Correo (opcional, para avisos de tu pedido)</label><input name="email" type="email" maxlength="120" autocomplete="email"></div>
+      <div class="field"><label>Calle, número y referencias</label><textarea name="address" required maxlength="150"></textarea></div>
+      ${t.free ? '<div class="field"><label>Colonia, municipio, estado y C.P.</label><input name="area" required maxlength="140"></div>' : ''}
+      ${t.wholesale ? `<div class="field"><label>¿Cuánto pagas ahora?</label><select name="plan"><option value="anticipo">Anticipo ${settings.depositPercent}%: ${money(t.total * settings.depositPercent / 100)}</option><option value="total">Total: ${money(t.total)}</option></select></div>` : ''}
+      <label class="check-row"><input type="checkbox" name="saveAddr"> Guardar esta dirección en mi cuenta</label>
+      <button type="submit" class="ck-go">${IC.lock}Hacer pedido y ver datos de transferencia</button>
+      <div id="orderError"></div>
+    </form>
+  </div>`);
+  $('orderForm')?.addEventListener('submit', placeOrder);
   if (otherAddr) { const a = $('orderForm')?.elements.address; if (a) a.value = ''; }
-};
+}
+
+// Botones del carrito por pasos
+$('modalContent').addEventListener('click', e => {
+  if (!$('modalContent').querySelector('.ck')) return;
+  const needLogin = () => { resumeCheckout = true; window.openAccount?.(); };
+  if (e.target.closest('[data-clear]')) {
+    if (confirm('¿Vaciar tu carrito?')) { cart = []; coupon = coupon?.mine ? coupon : null; quote = null; save(); window.closeModal(); }
+    return;
+  }
+  if (e.target.closest('[data-back]')) return window.openCart('cart');
+  if (e.target.closest('[data-go-ship]')) return window.atosAuth?.user ? window.openCart('ship') : needLogin();
+  if (e.target.closest('[data-go]')) return window.atosAuth?.user ? window.openCart(totals().shipping === null ? 'ship' : 'data') : needLogin();
+});
 
 // Cupón de descuento (lo genera el admin; el servidor lo valida)
 $('modalContent').addEventListener('click', async e => {
@@ -377,11 +447,13 @@ async function loadMyCoupons() {
     if (!coupon && window.myCoupons[0]) coupon = { ...window.myCoupons[0], mine: true };
   }
   document.dispatchEvent(new Event('atos-coupons'));
-  if ($('modal').classList.contains('open') && $('modalContent').querySelector('.cart-summary')) window.openCart();
+  if ($('modal').classList.contains('open') && $('modalContent').querySelector('.ck')) window.openCart(cartStep);
 }
 document.addEventListener('atos-auth', () => {
   loadMyCoupons();
-  if ($('modal').classList.contains('open') && $('modalContent').querySelector('[data-gate],#shipForm,#orderForm')) window.openCart();
+  if (!$('modal').classList.contains('open') || !$('modalContent').querySelector('.ck')) return;
+  if (resumeCheckout && window.atosAuth?.user) { resumeCheckout = false; return window.openCart(totals().shipping === null ? 'ship' : 'data'); }
+  window.openCart(cartStep);
 });
 
 function setQty(id, color, qty) {
