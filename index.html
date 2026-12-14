@@ -1703,6 +1703,25 @@
     .ck-choice p { margin: 0; text-align: center; font-weight: 800; font-size: 14px; }
     .ck-login-btn { width: 100%; padding: 13px; border: 2px solid #d8d2ee; border-radius: 16px; background: #fff; color: #14161c; font: inherit; font-weight: 800; cursor: pointer; }
     .ck-login-btn small { font-weight: 500; color: #6b7280; }
+  
+    /* Tarjetas de producto más tranquilas: menos color fuerte y letras más finas */
+    .tag { top: 10px; left: 10px; padding: 3px 9px; font-size: 10.5px; font-weight: 700; border: 0; backdrop-filter: blur(4px); }
+    .tag.available { background: #e7f5ec; color: #166534; }
+    .tag.few { background: #fdf0e1; color: #9a4a06; }
+    .tag.low, .tag.unavailable { background: #fde8ea; color: #a3151f; }
+    .tag.soldout { background: #eceef2; color: #4b5260; }
+    .tag.personalized { background: #efeafd; color: #5b21b6; }
+    .product h3 { font-size: 14px; font-weight: 600; margin: 10px 0 2px; }
+    .product .price { font-size: 16px; font-weight: 700; }
+    .product .price small { font-size: 10.5px; font-weight: 500; color: #8a8f99; }
+    .product .wprice { font-size: 12px; color: #7a808b; font-weight: 500; margin: 0 0 4px; }
+    .product .action[data-add] { min-height: 40px; padding: 0 12px; margin-top: 8px; font-size: 13px; font-weight: 700; background: #f1ecfd; color: #5b21b6; border: 0; box-shadow: none; }
+    .product .action[data-add]:hover { background: #e6dcfb; }
+    .product .action[data-add]:disabled { background: #eceef2; color: #8a8f99; }
+    .product .action[data-add] .ico { width: 15px; height: 15px; }
+    .fav { width: 30px; height: 30px; bottom: 6px; right: 6px; background: rgba(255,255,255,.85); border-color: transparent; }
+    .fav svg { width: 17px; height: 17px; }
+    .swatch { width: 14px; height: 14px; }
   </style>
 </head>
 <body>
