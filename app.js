@@ -353,8 +353,9 @@ function renderCart() {
       ${true ? `<button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.pin}</span><span class="ck-rt"><strong>Enviar a</strong><small>${addr ? esc(addr) : 'Agrega tu dirección de entrega'}</small></span>${IC.chev}</button>` : ''}
     </div>
     <p class="guarantee">Compra protegida: si tu pedido no te llega, te devolvemos tu dinero.</p>
-    ${logged ? '' : '<p class="ck-login">Compra sin crear cuenta. <button type="button" data-login>¿Ya tienes cuenta? Entra</button> para usar tus datos y cupones.</p>'}
-    <button type="button" class="ck-go" data-go>${IC.lock}Finalizar compra · ${money(t.total)}</button>
+    ${logged ? `<button type="button" class="ck-go" data-go>${IC.lock}Finalizar compra · ${money(t.total)}</button>` : `<div class="ck-choice"><p>¿Cómo quieres comprar?</p>
+      <button type="button" class="ck-go" data-go>${IC.lock}Seguir como invitado · ${money(t.total)}</button>
+      <button type="button" class="ck-login-btn" data-login>Entrar con Google <small>(usa tus datos y cupones)</small></button></div>`}
     <button type="button" class="ck-more" onclick="closeModal()">← Seguir viendo más stickers</button>
   </div>`);
 }
