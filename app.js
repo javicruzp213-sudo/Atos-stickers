@@ -268,7 +268,7 @@ window.openCart = () => {
       </div>
       <strong class="ci-total">${money(l.amount)}</strong></div>`).join('')}</div>
     <div class="coupon-box">${t.coupon
-      ? `<div class="coupon-on"><span>Cupón <strong>${esc(t.coupon.code)}</strong> aplicado · −${Number(t.coupon.percent)}%</span><button type="button" data-coupon="remove">Quitar</button></div>`
+      ? `<div class="coupon-on"><span>${t.coupon.mine ? 'Tu cupón' : 'Cupón'} <strong>${esc(t.coupon.code)}</strong> aplicado · −${Number(t.coupon.percent)}%</span><button type="button" data-coupon="remove">Quitar</button></div>`
       : `<details class="coupon-in"><summary>¿Tienes un cupón?</summary><div class="coupon-form"><input id="couponInput" maxlength="24" autocapitalize="characters" autocomplete="off" placeholder="Escribe tu código"><button type="button" data-coupon="apply">Aplicar</button></div><p id="couponMsg" class="muted" role="alert"></p></details>`}</div>
     <div class="cart-summary">
       <div><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
@@ -307,7 +307,7 @@ $('modalContent').addEventListener('click', async e => {
   if (!code) { msg.textContent = 'Escribe tu código.'; return; }
   b.disabled = true; msg.textContent = 'Revisando…';
   try {
-    const res = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'coupon', code }) });
+    const res = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'coupon', code, idToken: await window.getIdToken?.() }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || 'No se pudo revisar el cupón.');
     coupon = { code: data.code, percent: data.percent };
@@ -326,7 +326,27 @@ $('modalContent').addEventListener('click', e => {
 });
 
 // Al iniciar o cerrar sesión, el carrito se actualiza solo
+// Cupón asignado a esta cuenta: se busca al entrar y se aplica solo
+let myCouponsFor = null;
+async function loadMyCoupons() {
+  const uid = window.atosAuth?.uid || null;
+  if (uid === myCouponsFor) return;
+  myCouponsFor = uid;
+  window.myCoupons = [];
+  if (coupon?.mine) coupon = null;
+  if (uid) {
+    try {
+      const res = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'mine', idToken: await window.getIdToken() }) });
+      const data = await res.json().catch(() => ({}));
+      window.myCoupons = Array.isArray(data.coupons) ? data.coupons : [];
+    } catch {}
+    if (!coupon && window.myCoupons[0]) coupon = { ...window.myCoupons[0], mine: true };
+  }
+  document.dispatchEvent(new Event('atos-coupons'));
+  if ($('modal').classList.contains('open') && $('modalContent').querySelector('.cart-summary')) window.openCart();
+}
 document.addEventListener('atos-auth', () => {
+  loadMyCoupons();
   if ($('modal').classList.contains('open') && $('modalContent').querySelector('[data-gate],#shipForm,#orderForm')) window.openCart();
 });
 
@@ -363,6 +383,7 @@ async function placeOrder(e) {
         address: f.get('address').trim(), area: f.get('area') || '', plan: f.get('plan') || 'total',
         shipTo: t.rate && !t.free ? { zip_to: t.rate.zip_to, state: t.rate.state, city: t.rate.city, neighborhood: t.rate.neighborhood } : undefined,
         coupon: coupon?.code || undefined,
+        idToken: coupon ? await window.getIdToken?.() : undefined,
         expectedTotal: t.total
       })
     });

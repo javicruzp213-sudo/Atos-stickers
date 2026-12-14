@@ -1,6 +1,6 @@
 // Crea el pedido en el servidor: el total y el envío se calculan aquí (no se confía en el navegador)
 // y el stock se aparta en la misma operación, así nadie puede pedir lo que ya se apartó.
-const { db, FieldValue } = require('../_lib/admin');
+const { db, FieldValue, userFromToken } = require('../_lib/admin');
 const { getRates } = require('../skydropx/_rates');
 const push = require('../_lib/push');
 
@@ -23,6 +23,8 @@ const couponLimited = req => {
   return list.length > 20;
 };
 const couponCode = v => String(v || '').trim().toUpperCase();
+// Un cupón ligado a una cuenta (campo "email") solo lo puede usar esa cuenta ya verificada
+const couponForUser = (c, user) => !c.email || (!!user && user.verified && user.email === String(c.email).toLowerCase());
 const couponOk = c => !!c && c.active !== false && Number(c.percent) > 0 && Number(c.percent) <= 100 && (!Number(c.maxUses) || Number(c.uses || 0) < Number(c.maxUses));
 const text = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
 const cents = n => Math.round(n * 100) / 100;
@@ -50,11 +52,21 @@ module.exports = async (req, res) => {
   try {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     if (b.kind === 'custom') return await createCustom(b, res);
+    if (b.kind === 'mine') {
+      // cupones asignados a la cuenta que inició sesión
+      const user = await userFromToken(b.idToken);
+      if (!user || !user.verified) return res.status(200).json({ coupons: [] });
+      if (couponLimited(req)) throw fail(429, 'Demasiados intentos. Espera unos minutos.');
+      const snap = await db().collection('coupons').where('email', '==', user.email).get();
+      const list = snap.docs.filter(d => couponOk(d.data())).map(d => ({ code: d.id, percent: Number(d.data().percent) })).sort((a, z) => z.percent - a.percent);
+      return res.status(200).json({ coupons: list });
+    }
     if (b.kind === 'coupon') {
       if (couponLimited(req)) throw fail(429, 'Demasiados intentos. Espera unos minutos.');
       const code = couponCode(b.code);
       const c = /^[A-Z0-9-]{3,24}$/.test(code) ? (await db().doc(`coupons/${code}`).get()) : null;
       if (!c || !c.exists || !couponOk(c.data())) throw fail(409, 'Ese cupón no es válido.');
+      if (!couponForUser(c.data(), await userFromToken(b.idToken))) throw fail(409, 'Ese cupón es de otra cuenta. Entra con tu cuenta para usarlo.');
       return res.status(200).json({ code, percent: Number(c.data().percent) });
     }
     if (!Array.isArray(b.items) || !b.items.length || b.items.length > 40) throw fail(400, 'Carrito no válido');
@@ -115,6 +127,7 @@ module.exports = async (req, res) => {
     if (couponRef) {
       const c = await couponRef.get();
       if (!c.exists || !couponOk(c.data())) throw fail(409, 'Ese cupón ya no es válido. Quítalo para continuar.');
+      if (!couponForUser(c.data(), await userFromToken(b.idToken))) throw fail(409, 'Ese cupón es de otra cuenta. Quítalo para continuar.');
       coupon = { code, percent: Number(c.data().percent) };
     }
     const discount = coupon ? cents(subtotal * coupon.percent / 100) : 0;

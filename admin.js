@@ -199,10 +199,12 @@ function renderCoupons() {
   if (coupons === null) { $('couponList').innerHTML = '<p class="warn">Falta publicar la regla de Firestore para los cupones.</p>'; return; }
   $('couponList').innerHTML = coupons.map(c => {
     const used = Number(c.uses || 0), max = Number(c.maxUses || 0), spent = max && used >= max;
-    const text = `Hola, este es tu cupón de ASTOZ: ${c.id} (${Number(c.percent)}% de descuento). Escríbelo en tu carrito antes de pagar: ${COUPON_URL}`;
+    const text = c.email
+      ? `Hola, te di un cupón de ${Number(c.percent)}% de descuento en ASTOZ. Entra con tu cuenta de Google (${c.email}) y se aplica solo en tu carrito: ${COUPON_URL}`
+      : `Hola, este es tu cupón de ASTOZ: ${c.id} (${Number(c.percent)}% de descuento). Escríbelo en tu carrito antes de pagar: ${COUPON_URL}`;
     return `<div class="coupon-row ${c.active === false || spent ? 'off' : ''}">
       <span class="code">${esc(c.id)}</span><strong>−${Number(c.percent)}%</strong>
-      <div class="meta">Usos: ${used}${max ? ` de ${max}` : ' (sin límite)'}${spent ? ' · agotado' : c.active === false ? ' · en pausa' : ' · activo'}${c.note ? ` · ${esc(c.note)}` : ''}</div>
+      <div class="meta">Usos: ${used}${max ? ` de ${max}` : ' (sin límite)'}${spent ? ' · agotado' : c.active === false ? ' · en pausa' : ' · activo'}${c.email ? ` · 👤 ${esc(c.email)}` : ''}${c.note ? ` · ${esc(c.note)}` : ''}</div>
       <button type="button" class="alt" data-cpcopy="${esc(c.id)}">Copiar</button>
       <a class="btn alt" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">WhatsApp</a>
       <button type="button" class="alt" data-cptoggle="${esc(c.id)}">${c.active === false ? 'Activar' : 'Pausar'}</button>
@@ -220,7 +222,7 @@ $('couponForm').onsubmit = async e => {
   if (code.length < 3) return alert('El código debe tener al menos 3 letras o números.');
   if (coupons.some(c => c.id === code)) return alert('Ya existe un cupón con ese código.');
   try {
-    await setDoc(doc(db, 'coupons', code), { percent, maxUses, uses: 0, active: true, note: f.note.value.trim(), createdAt: serverTimestamp() });
+    await setDoc(doc(db, 'coupons', code), { percent, maxUses, uses: 0, active: true, note: f.note.value.trim(), ...(f.email.value.trim() && { email: f.email.value.trim().toLowerCase() }), createdAt: serverTimestamp() });
     e.target.reset();
     await load();
     $('couponBox').open = true;

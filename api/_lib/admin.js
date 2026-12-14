@@ -23,4 +23,16 @@ async function isAdmin(req) {
   return !!user?.emailVerified && CORREOS_AUTORIZADOS.includes(String(user.email).toLowerCase());
 }
 
-module.exports = { db: () => getFirestore(app()), FieldValue, isAdmin };
+// Cuenta de Google/correo del cliente a partir de su token (para cupones ligados a una cuenta)
+async function userFromToken(idToken) {
+  if (!idToken || typeof idToken !== 'string' || idToken.length > 4000) return null;
+  try {
+    const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${process.env.FIREBASE_WEB_API_KEY}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken })
+    });
+    const u = (await res.json())?.users?.[0];
+    return u && u.email ? { uid: u.localId, email: String(u.email).toLowerCase(), verified: !!u.emailVerified } : null;
+  } catch { return null; }
+}
+
+module.exports = { db: () => getFirestore(app()), FieldValue, isAdmin, userFromToken };

@@ -50,6 +50,7 @@ async function saveProfile(data) {
   await setDoc(doc(db, 'users', user.uid), clean, { merge: true });
 }
 
+window.getIdToken = () => (user ? user.getIdToken() : Promise.resolve(null));
 window.saveAddress = data => user ? saveProfile(data).then(header) : Promise.reject(new Error('sin sesión'));
 
 // Rellena formularios de compra (nombre, correo, dirección) si el campo está vacío
@@ -91,6 +92,7 @@ function sheet() {
   if (user) return `
     <div class="a-who"><span class="acc-avatar big">${esc((profile.name || user.email || '?')[0].toUpperCase())}</span>
       <div><strong>${esc(profile.name || 'Mi cuenta')}</strong><small>${esc(user.email || '')}</small></div></div>
+    ${(window.myCoupons || []).map(c => `<div class="a-coupon">🎟️ Tienes un cupón: <strong>${esc(c.code)}</strong> · −${Number(c.percent)}%<small>Se aplica solo en tu carrito.</small></div>`).join('')}
     ${!user.emailVerified && user.providerData.some(p => p.providerId === 'password') ? '<p class="a-note">Confirma tu correo con el enlace que te enviamos. <button type="button" class="a-link" data-a="verify">Reenviar</button></p>' : ''}
     <form id="authForm" novalidate data-form="profile">
       <h3>Mis datos</h3>
@@ -204,6 +206,7 @@ export function initAccount(app, firestore) {
   bg.addEventListener('click', click);
   bg.addEventListener('submit', submit);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  document.addEventListener('atos-coupons', () => { if ($('authBg').classList.contains('open')) render(); });
   $('accountBtn').addEventListener('click', open);
   getRedirectResult(auth).catch(e => { open(); msg(fail(e)); });
   header();

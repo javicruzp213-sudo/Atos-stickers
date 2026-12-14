@@ -408,6 +408,9 @@
           </div>
           <label>Código (vacío = lo genero yo)</label>
           <input name="code" maxlength="20" autocapitalize="characters" placeholder="Ej. AMIGOS10">
+          <label>Solo para esta cuenta (correo de Google, opcional)</label>
+          <input name="email" type="email" inputmode="email" autocapitalize="none" maxlength="80" placeholder="cliente@gmail.com">
+          <p class="muted" style="margin:4px 0 0">Si lo llenas, solo esa persona puede usarlo y le sale aplicado solo cuando entra a su cuenta.</p>
           <label>Para quién (opcional, solo tú lo ves)</label>
           <input name="note" maxlength="60" placeholder="Ej. Laura, tienda del centro">
           <div class="actions"><button type="submit">Crear cupón</button></div>
