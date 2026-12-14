@@ -1686,6 +1686,10 @@
     #toast small { color: #c7cad4; font-size: 12px; }
     #toast button { border: 0; border-radius: 12px; background: #8b5cf6; color: #fff; font: inherit; font-weight: 700; padding: 9px 12px; cursor: pointer; }
     @media (min-width: 900px) { #toast { bottom: 24px; } }
+  
+    /* Encabezado a todo lo ancho, como el diseño: logo a la izquierda y menú a la derecha */
+    header .wrap.nav { max-width: none; width: 100%; padding-left: clamp(14px, 4.5vw, 76px); padding-right: clamp(14px, 4.5vw, 76px); }
+    header .hd-search { flex: 0 1 clamp(260px, 36vw, 640px); }
   </style>
 </head>
 <body>
