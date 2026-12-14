@@ -63,7 +63,7 @@ function toast(html) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
 }
 
-const FEATURED = 2; // el inicio solo muestra una muestra; el resto está en "Ver todo el catálogo"
+const FEATURED = 9; // el inicio muestra 2 a la vista y unos 7 más al deslizar a la izquierda; el resto está en "Ver todo el catálogo"
 const stockOf = p => (typeof p.stock === 'number' ? p.stock : Infinity);
 const inStock = p => p.available && stockOf(p) > 0;
 const maxQty = p => Math.min(1000, stockOf(p));
@@ -127,7 +127,9 @@ function renderProducts() {
   // Inicio: 4 de muestra; con una categoría elegida se ven todos los de esa categoría
   const sorted = [...products].sort((a, b) => inStock(b) - inStock(a));
   const shown = chip === 'Todos' ? sorted.slice(0, FEATURED) : sorted.filter(p => chip === 'Mayoreo' ? p.wholesalePrice > 0 : (p.category || '').trim() === chip);
-  $('featured').innerHTML = shown.map(card).join('');
+  const rail = chip === 'Todos';
+  $('featured').classList.toggle('rail', rail);
+  $('featured').innerHTML = shown.map(card).join('') + (rail && products.length > shown.length ? `<a class="rail-all" href="#catalogo"><strong>Ver todo</strong><span>${products.length} stickers →</span></a>` : '');
   $('featuredMore').hidden = chip !== 'Todos' || products.length <= FEATURED;
   $('featuredMore').textContent = `Ver todo el catálogo (${products.length}) →`;
   window.filterProducts?.();
