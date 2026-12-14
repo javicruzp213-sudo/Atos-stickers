@@ -1554,6 +1554,68 @@
     .hero-center .hero-sticker.b { width: 74px; height: 74px; right: 6%; top: 4%; }
     .hero-center .hero-sticker.b svg { width: 44px; height: 44px; }
     .hero-center .hero-sticker.c { font-size: 15px; right: 2%; bottom: 8%; padding: 6px 12px; }
+
+    /* ===== Encabezado nuevo (barra oscura con brillo morado) ===== */
+    header { height: 78px; background: #0a0a0f; border-bottom: 0; border-radius: 0 0 22px 22px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    header::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #7c3aed 14%, #a100ff 50%, #7c3aed 86%, transparent); box-shadow: 0 0 14px rgba(150,70,255,.85); pointer-events: none; }
+    header .nav { min-height: 0; gap: 14px; justify-content: flex-start; }
+    a.brand.logo { filter: drop-shadow(0 0 7px rgba(139,69,245,.65)); }
+    header .nav-divider.hd-div { display: block; width: 1px; height: 46px; background: #2b2b36; flex: none; }
+    .hd-search { flex: 1 1 auto; max-width: 560px; min-width: 0; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 18px; border: 1.5px solid #2c2c38; border-radius: 999px; background: #14141b; color: #a1a1b2; cursor: text; }
+    .hd-search:focus-within { border-color: #8b45f5; box-shadow: 0 0 0 3px rgba(139,69,245,.2); }
+    .hd-search svg { width: 22px; height: 22px; flex: none; }
+    .hd-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: #fff; font: inherit; font-size: 15.5px; }
+    .hd-search input::placeholder { color: #9a9aab; }
+    .hd-search input::-webkit-search-cancel-button { filter: invert(1); opacity: .6; }
+    header .nav-actions { margin-left: auto; gap: 0; }
+    .vdiv { display: block; width: 1px; height: 46px; margin: 0 10px; background: #2b2b36; flex: none; }
+    .hd-searchbtn { display: none !important; }
+    .accountbtn:not(.user) { display: inline-flex; height: 44px; margin-right: 6px; }
+    .accountbtn.user { width: auto; height: 46px; padding: 0 12px 0 6px; gap: 6px; border: 0; background: rgba(255,255,255,.03); border-radius: 999px; }
+    .accountbtn.user .acc-avatar { width: 40px; height: 40px; font-size: 18px; background: #8a2be2; }
+    .accountbtn.user::after { content: ""; width: 14px; height: 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") center/contain no-repeat; }
+    .nav-actions .iconbtn { width: 46px; height: 46px; }
+    .nav-actions .iconbtn svg { width: 27px; height: 27px; }
+    .hd-fav { position: relative; }
+    .hd-fav.has::after { content: ""; position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: #a855f7; border: 2px solid #0a0a0f; }
+    .nav-actions .iconbtn[aria-label="Abrir carrito"] { border: 0; background: none; border-radius: 12px; }
+    .nav-actions .iconbtn[aria-label="Abrir carrito"] .count { top: 0; right: -2px; min-width: 22px; padding: 2px 6px; background: #7c3aed; border: 0; font-size: 12.5px; line-height: 1.15; }
+    /* Menú siempre desplegable (como el botón de las tres rayas) */
+    header #mainNav { display: none; position: absolute; top: calc(100% + 8px); right: 14px; left: auto; width: min(300px, calc(100vw - 28px)); flex-direction: column; align-items: stretch; gap: 2px; padding: 8px; background: #0e0e14; border: 1px solid #2a2a36; border-radius: 18px; box-shadow: 0 18px 40px rgba(0,0,0,.5); z-index: 40; }
+    header #mainNav.open { display: flex; }
+    header #mainNav a { padding: 12px 14px; border-radius: 12px; justify-content: flex-start; }
+    header #mainNav a.active { background: rgba(124,58,237,.28); }
+    .nav-actions .menu { display: inline-flex; }
+    /* Favoritos */
+    .product { position: relative; }
+    .product-image { position: relative; }
+    .fav { position: absolute; bottom: 8px; right: 8px; z-index: 3; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border: 1px solid #e4e4ec; border-radius: 50%; background: rgba(255,255,255,.92); color: #6b7280; cursor: pointer; }
+    .fav svg { width: 19px; height: 19px; }
+    .fav.on { color: #e11d48; border-color: #fecdd3; }
+    .fav.on svg { fill: currentColor; }
+    .fav-list { display: grid; gap: 10px; margin-top: 12px; }
+    .fav-row { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid #e4e4ec; border-radius: 14px; }
+    .fav-row img, .fav-ph { width: 54px; height: 54px; flex: none; border-radius: 10px; object-fit: cover; background: #f1f1f6; }
+    .fav-info { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; }
+    .fav-info span { color: #6b7280; font-size: 13px; }
+    .fav-row .action { width: auto; min-height: 38px; padding: 0 14px; font-size: 13.5px; }
+    .fav-x { flex: none; width: 32px; height: 32px; border: 0; background: none; color: #6b7280; font-size: 22px; cursor: pointer; }
+    @media (max-width: 860px) { .hd-search { max-width: none; } }
+    @media (max-width: 720px) {
+      header { height: 66px; border-radius: 0 0 18px 18px; }
+      header .nav-divider.hd-div, .hd-vfav, .hd-fav { display: none; }
+      .hd-searchbtn { display: inline-flex !important; }
+      .hd-search { display: none; position: absolute; left: 12px; right: 12px; top: calc(100% + 8px); height: 48px; max-width: none; z-index: 41; box-shadow: 0 14px 30px rgba(0,0,0,.45); }
+      header.searching .hd-search { display: flex; }
+      .vdiv { height: 30px; margin: 0 4px; }
+      .accountbtn:not(.user) { display: none; }
+      .accountbtn.user { padding: 0 6px 0 4px; height: 42px; }
+      .accountbtn.user .acc-avatar { width: 34px; height: 34px; font-size: 16px; }
+      .accountbtn.user::after { width: 12px; height: 12px; }
+      .nav-actions .iconbtn { width: 42px; height: 42px; }
+      .nav-actions .iconbtn svg { width: 25px; height: 25px; }
+      header .nav { gap: 8px; }
+    }
 </style>
 </head>
 <body>
@@ -1581,7 +1643,11 @@
   <header>
     <div class="wrap nav">
       <a class="brand logo" href="#inicio" aria-label="ASTOZ — inicio"></a>
-      <div class="nav-divider" aria-hidden="true"></div>
+      <div class="nav-divider hd-div" aria-hidden="true"></div>
+      <label class="hd-search" id="hdSearchBox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" id="hdSearch" placeholder="Buscar stickers, diseños..." autocomplete="off" enterkeyhint="search" aria-label="Buscar stickers">
+      </label>
       <nav id="mainNav" aria-label="Navegación principal">
         <a href="#" id="menuAccount" onclick="closeMenu();openAccount();return false">Entrar / Crear cuenta</a>
         <a href="#inicio" class="active" onclick="closeMenu()">
@@ -1589,6 +1655,7 @@
           Inicio
         </a>
         <a href="#catalogo" onclick="closeMenu()">Ver todos / Catálogo</a>
+        <a href="#" onclick="closeMenu();openFavs();return false">Mis favoritos</a>
         <a href="#personaliza" onclick="closeMenu()">Personaliza</a>
         <a href="#compras" onclick="closeMenu()">Mis compras</a>
         <a href="#rastreo" onclick="closeMenu()">Rastrear envío</a>
@@ -1596,14 +1663,17 @@
       </nav>
       <div class="nav-actions">
         <button type="button" class="accountbtn" id="accountBtn" aria-label="Iniciar sesión o crear cuenta"><span class="acc-text">Entrar</span></button>
-        <button type="button" class="iconbtn" aria-label="Buscar en catálogo" onclick="openSearch()">
+        <button type="button" class="iconbtn hd-searchbtn" id="hdSearchBtn" aria-label="Buscar stickers">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         </button>
-        <div class="nav-divider" aria-hidden="true"></div>
+        <i class="vdiv" aria-hidden="true"></i>
+        <button type="button" class="iconbtn hd-fav" id="favBtn" aria-label="Mis favoritos" onclick="openFavs()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.4 4.8 6.6 4.8c2 0 3.7 1.1 5.4 3.2 1.7-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.4-1.8 4.7-9.3 9.3-9.3 9.3z"/></svg></button>
+        <i class="vdiv hd-vfav" aria-hidden="true"></i>
         <button type="button" class="iconbtn" aria-label="Abrir carrito" onclick="openCart()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 001 .8h9.6a1 1 0 001-.8L21 7H6"/></svg>
           <span class="count" id="cartCount">0</span>
         </button>
+        <i class="vdiv" aria-hidden="true"></i>
         <button type="button" class="iconbtn menu" id="menuBtn" aria-label="Abrir menú" aria-expanded="false" aria-controls="mainNav" onclick="toggleMenu()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
@@ -1879,6 +1949,24 @@
       return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    // Buscador del encabezado: filtra el catálogo mientras se escribe
+    (function () {
+      const box = document.getElementById('hdSearchBox'), input = document.getElementById('hdSearch');
+      const hd = document.querySelector('header');
+      input.addEventListener('input', () => {
+        document.getElementById('searchInput').value = input.value;
+        if (input.value.trim() && location.hash !== '#catalogo') location.hash = 'catalogo';
+        filterProducts();
+      });
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') { location.hash = 'catalogo'; input.blur(); } });
+      document.addEventListener('click', e => { if (hd.classList.contains('searching') && !e.target.closest('header')) hd.classList.remove('searching'); });
+      document.getElementById('hdSearchBtn').addEventListener('click', () => {
+        closeMenu();
+        const on = hd.classList.toggle('searching');
+        if (on) input.focus(); else input.blur();
+      });
+    })();
+
     function openSearch() {
       const input = document.getElementById('searchInput');
       input.hidden = false;
@@ -1902,6 +1990,7 @@
     function toggleMenu() {
       const nav = document.getElementById('mainNav');
       const btn = document.getElementById('menuBtn');
+      document.querySelector('header').classList.remove('searching');
       const isOpen = nav.classList.toggle('open');
       btn.setAttribute('aria-expanded', String(isOpen));
     }

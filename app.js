@@ -46,10 +46,25 @@ function stockLevel(p) {
   if (n <= 50) return { cls: 'few', text: `Por agotarse · ${n}` };
   return { cls: 'available', text: 'Disponible' };
 }
+// Favoritos: se guardan en este dispositivo
+let favs = [];
+try { favs = JSON.parse(localStorage.getItem('atos_fav') || '[]').filter(x => typeof x === 'string'); } catch {}
+const isFav = id => favs.includes(id);
+function toggleFav(id) {
+  favs = isFav(id) ? favs.filter(x => x !== id) : [...favs, id];
+  try { localStorage.setItem('atos_fav', JSON.stringify(favs)); } catch {}
+  syncFavs();
+}
+function syncFavs() {
+  document.querySelectorAll('[data-fav]').forEach(b => { const on = isFav(b.dataset.fav); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('favBtn')?.classList.toggle('has', favs.length > 0);
+}
+syncFavs();
 const card = p => `
     <article class="product">
       <span class="tag ${stockLevel(p).cls}">${stockLevel(p).text}</span>
-      <div class="product-image">${String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : '<div class="no-image">Sin imagen</div>'}</div>
+      <div class="product-image">
+      <button type="button" class="fav${isFav(p.id) ? ' on' : ''}" data-fav="${esc(p.id)}" aria-pressed="${isFav(p.id)}" aria-label="Guardar ${esc(p.name)} en favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.4 4.8 6.6 4.8c2 0 3.7 1.1 5.4 3.2 1.7-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.4-1.8 4.7-9.3 9.3-9.3 9.3z"/></svg></button>${String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : '<div class="no-image">Sin imagen</div>'}</div>
       <h3>${esc(p.name)}</h3>
       <div class="price">${money(p.price)} <small>MXN</small></div>
       ${p.wholesalePrice ? `<p class="wprice">Mayoreo: ${money(p.wholesalePrice)} c/u</p>` : ''}
@@ -161,7 +176,26 @@ $('modalContent').addEventListener('click', e => {
   }
 });
 
+// Lista de favoritos (modal)
+window.openFavs = () => {
+  const list = favs.map(id => products.find(p => p.id === id)).filter(Boolean);
+  modal(`<h2>Mis favoritos</h2>
+    ${list.length ? `<div class="fav-list">${list.map(p => `<div class="fav-row">
+      ${String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="">` : '<span class="fav-ph"></span>'}
+      <div class="fav-info"><strong>${esc(p.name)}</strong><span>${money(p.price)} MXN</span></div>
+      <button type="button" class="action" data-favadd="${esc(p.id)}" ${inStock(p) ? '' : 'disabled'}>${inStock(p) ? 'Agregar' : 'Agotado'}</button>
+      <button type="button" class="fav-x" data-favdel="${esc(p.id)}" aria-label="Quitar de favoritos">×</button></div>`).join('')}</div>`
+      : '<p class="muted">Todavía no tienes favoritos. Toca el corazón de un sticker para guardarlo aquí.</p>'}`);
+};
+$('modalContent').addEventListener('click', e => {
+  const add = e.target.closest('[data-favadd]')?.dataset.favadd;
+  if (add) { const p = products.find(x => x.id === add); return p && colorsOf(p).length ? chooseColor(p) : addToCart(add, ''); }
+  const del = e.target.closest('[data-favdel]')?.dataset.favdel;
+  if (del) { toggleFav(del); window.openFavs(); }
+});
 const onGrid = e => {
+  const fav = e.target.closest('[data-fav]');
+  if (fav) return toggleFav(fav.dataset.fav);
   const img = e.target.closest('.product-image img');
   if (img) return modal(`<img class="zoom-image" src="${esc(img.src)}" alt="${esc(img.alt)}"><h2 style="margin-top:12px">${esc(img.alt)}</h2>`);
   const id = e.target.closest('[data-add]')?.dataset.add;
