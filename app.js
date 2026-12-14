@@ -32,6 +32,26 @@ function modal(html) { $('modal').classList.remove('cart-mode'); $('modalContent
 // El carrito ocupa toda la pantalla debajo del encabezado
 function cartModal(html) { $('modalContent').innerHTML = html; window.prefill?.($('modalContent')); $('modal').classList.add('open', 'cart-mode'); $('modal').scrollTop = 0; }
 window.closeModal = () => $('modal').classList.remove('open', 'cart-mode');
+// Botón "atrás" del teléfono o del navegador: regresa un paso o cierra la ventana (en vez de salirse de la tienda)
+{
+  const bg = $('modal');
+  let pushed = false, silent = false;
+  new MutationObserver(() => {
+    const open = bg.classList.contains('open');
+    if (open && !pushed) { history.pushState({ m: 1 }, ''); pushed = true; }
+    else if (!open && pushed) { pushed = false; if (history.state?.m) { silent = true; history.back(); } }
+  }).observe(bg, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('popstate', () => {
+    if (silent) { silent = false; return; }
+    if (!bg.classList.contains('open')) return;
+    pushed = false;
+    if (bg.classList.contains('cart-mode') && (cartStep === 'ship' || cartStep === 'data') && bg.querySelector('.ck-back')) {
+      history.pushState({ m: 1 }, ''); pushed = true; // se queda en la ventana: solo regresa un paso
+      return window.openCart('cart');
+    }
+    window.closeModal();
+  });
+}
 // Aviso corto al agregar al carrito (sin ventanas que estorben)
 let toastTimer;
 function toast(html) {
@@ -327,6 +347,7 @@ function renderCart() {
   const addr = quote?.zip_to ? `${quote.neighborhood}, ${quote.city}, ${quote.state} · CP ${quote.zip_to}` : (() => { const p = savedAddr(); return p ? `${p.street ? p.street + ', ' : ''}${p.neighborhood}, ${p.city}, ${p.state} · CP ${p.zip}` : ''; })();
   const shipText = t.free ? 'Envío gratis en tu compra' : t.rate ? `${money(t.shipping)}${Number(t.rate.days) > 0 ? ` · llega en ${Number(t.rate.days)} ${Number(t.rate.days) === 1 ? 'día' : 'días'}` : ''}` : 'Se calcula con tu dirección';
   cartModal(`<div class="ck">
+    <button type="button" class="ck-back" onclick="closeModal()">← Volver</button>
     <div class="ck-head"><div><h2>Tu carrito</h2><span>${t.pieces} ${t.pieces === 1 ? 'producto' : 'productos'}</span></div>
       <button type="button" class="ck-clear" data-clear>${IC.trash}Vaciar carrito</button></div>
     <div class="ck-items">${t.lines.map(l => `<div class="ck-item">
