@@ -93,15 +93,15 @@ function syncFavs() {
 }
 syncFavs();
 const card = p => `
-    <article class="product">
+    <article class="product" data-open="${esc(p.id)}">
       <span class="tag ${stockLevel(p).cls}">${stockLevel(p).text}</span>
       <div class="product-image" data-open="${esc(p.id)}">
       <button type="button" class="fav${isFav(p.id) ? ' on' : ''}" data-fav="${esc(p.id)}" aria-pressed="${isFav(p.id)}" aria-label="Guardar ${esc(p.name)} en favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.4 4.8 6.6 4.8c2 0 3.7 1.1 5.4 3.2 1.7-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.4-1.8 4.7-9.3 9.3-9.3 9.3z"/></svg></button>${String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : '<div class="no-image">Sin imagen</div>'}</div>
       <h3 data-open="${esc(p.id)}">${esc(p.name)}</h3>
       <div class="price">${money(p.price)} <small>MXN</small></div>
-      ${p.wholesalePrice ? `<p class="wprice">Mayoreo: ${money(p.wholesalePrice)} c/u</p>` : ''}
+      ${p.wholesalePrice ? `<p class="wprice">Mayoreo ${money(p.wholesalePrice)} c/u</p>` : ''}
       ${colorsOf(p).length ? `<div class="swatches" aria-label="Colores disponibles">${colorsOf(p).map(n => `<span class="swatch" title="${esc(n)}" style="background:${esc(colorHex(n))}"></span>`).join('')}</div>` : ''}
-      <button type="button" class="action" data-add="${esc(p.id)}" ${inStock(p) ? '' : 'disabled'}><svg class="ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Agregar al carrito</button>
+      <p class="ship-via"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h11v10H2zM13 9h4.5L21 12.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Envío vía Skydropx</p>
     </article>`;
 
 // Categorías: las pone el admin en cada sticker; "Personalizados" abre el formulario y "Mayoreo" filtra por precio de mayoreo
@@ -109,6 +109,7 @@ let chip = 'Todos';
 function renderChips() {
   const cats = [...new Set(products.map(p => (p.category || '').trim()).filter(Boolean))];
   const list = ['Todos', ...cats, 'Personalizados', ...(products.some(p => p.wholesalePrice > 0) ? ['Mayoreo'] : [])];
+  $('chips').hidden = !cats.length;
   $('chips').innerHTML = list.map(c => `<button type="button" class="chip${c === chip ? ' on' : ''}" data-chip="${esc(c)}">${esc(c)}</button>`).join('');
 }
 $('chips').addEventListener('click', e => {
@@ -144,6 +145,9 @@ function renderProducts() {
   if (!products.length) return;
   if (chip !== 'Todos' && chip !== 'Mayoreo' && !products.some(p => (p.category || '').trim() === chip)) chip = 'Todos';
   renderChips();
+  const wmin = Math.min(...products.filter(p => p.wholesalePrice > 0).map(p => p.wholesalePrice));
+  if ($('heroMay')) $('heroMay').textContent = Number.isFinite(wmin) ? money(wmin).replace(/\.00$/, '') : '';
+  $('heroMay')?.closest('.hc-may')?.toggleAttribute('hidden', !Number.isFinite(wmin));
   // Catálogo: si hay categorías, cada una es una fila que se desliza a la izquierda
   const catOf = p => (p.category || '').trim();
   const cats = [...new Set(products.map(catOf).filter(Boolean))];
@@ -727,3 +731,15 @@ try {
   console.error('Catálogo:', err);
 }
 
+
+// Accesos rápidos del inicio
+document.querySelector('.quick')?.addEventListener('click', e => {
+  const q = e.target.closest('[data-q]')?.dataset.q;
+  if (!q) return;
+  if (q === 'personaliza') return window.openWholesale();
+  if (q === 'envios') { location.hash = 'envios'; return; }
+  if (q === 'pulpo') return window.toggleAI?.();
+  chip = q === 'mayoreo' ? 'Mayoreo' : 'Todos';
+  renderProducts();
+  $('destacados')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});

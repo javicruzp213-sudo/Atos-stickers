@@ -1834,6 +1834,49 @@
     .ev-card > * { min-width: 0; }
     .orders-tabs { display: flex; gap: 8px; }
     .orders-tabs button { padding: 9px 14px; }
+  
+    /* ===== Inicio estilo tienda en línea (según diseño) ===== */
+    .loc-strip { background: #1a1a22; color: #d7d7e0; font-size: 13px; }
+    .loc-strip .wrap { display: flex; align-items: center; gap: 8px; padding: 10px 0; }
+    .loc-strip svg { width: 18px; height: 18px; flex: none; color: #b5b5c2; }
+    .home-top { background: #f6f5fb; padding-bottom: 4px; }
+    .hero-card { display: flex; align-items: center; gap: 8px; margin: 16px 0 14px; padding: 18px 14px 18px 18px; border-radius: 18px; background: linear-gradient(120deg, #1d0f3a 0%, #2b1356 60%, #3b1a78 100%); color: #fff; box-shadow: 0 8px 22px rgba(43,19,86,.28); overflow: hidden; }
+    .hc-text { flex: 1 1 52%; min-width: 0; display: grid; gap: 6px; align-content: space-between; min-height: 120px; }
+    .hc-text h1 { margin: 0; font-size: clamp(19px, 5.6vw, 28px); line-height: 1.1; letter-spacing: -.01em; color: #fff; }
+    .hc-may { margin: 0; font-size: clamp(16px, 4.6vw, 22px); font-weight: 800; color: #b9a2f5; }
+    .hc-tag { margin: 6px 0 0; font-size: 14px; color: #e6e0f7; }
+    .hc-tag em { color: #b9a2f5; font-style: normal; }
+    .hero-card .hero-art { flex: 0 0 46%; position: relative; height: 130px; margin: 0; width: auto; max-width: none; transform: none; }
+    .hero-card .hero-art:before { display: none; }
+    .hero-card .hero-sticker.a { left: 0; top: 18%; padding: 5px 7px; border-width: 3px; transform: rotate(-6deg); }
+    .hero-card .hero-sticker.a .logo { width: 84px; }
+    .hero-card .hero-sticker.b { width: 52px; height: 52px; right: 2%; top: 0; border-width: 3px; }
+    .hero-card .hero-sticker.b svg { width: 32px; height: 32px; }
+    .hero-card .hero-sticker.c { font-size: 11px; right: 0; bottom: 2%; padding: 4px 9px; border-width: 3px; }
+    @media (min-width: 900px) { .hero-card { padding: 28px 36px; } .hero-card .hero-art { height: 190px; } .hero-card .hero-sticker.a .logo { width: 150px; } .hero-card .hero-sticker.b { width: 84px; height: 84px; } .hero-card .hero-sticker.b svg { width: 52px; height: 52px; } .hero-card .hero-sticker.c { font-size: 17px; } }
+    .quick { display: flex; justify-content: space-between; gap: 6px; padding: 4px 0 8px; overflow-x: auto; scrollbar-width: none; }
+    .quick::-webkit-scrollbar { display: none; }
+    .quick button { flex: 1 0 auto; min-width: 58px; display: grid; justify-items: center; gap: 6px; border: 0; background: none; padding: 0; color: #14161c; font: inherit; font-size: 12px; cursor: pointer; }
+    .quick button > svg, .quick button > img { width: 54px; height: 54px; padding: 14px; border-radius: 50%; background: #fff; border: 1.5px solid #e3e5ea; color: #4b5260; box-sizing: border-box; }
+    .quick button > img { padding: 2px; border: 2px solid #8b5cf6; object-fit: cover; }
+    /* tarjetas */
+    .product { cursor: pointer; }
+    .product h3 { font-size: 14.5px; line-height: 1.3; }
+    .product .price { font-size: 22px; }
+    .product .wprice { display: inline-flex; align-items: center; gap: 5px; margin: 4px 0 0; padding: 5px 10px; border-radius: 8px; background: #efeafd; color: #5b21b6; font-size: 12.5px; font-weight: 700; }
+    .ship-via { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; color: #4b5260; font-size: 12.5px; }
+    .ship-via svg { width: 17px; height: 17px; color: #6d28d9; flex: none; }
+    .product .wprice svg { width: 14px; height: 14px; }
+    @media (max-width: 720px) {
+      header .nav { gap: 10px; }
+      header .hd-search { display: flex; position: static; flex: 1 1 auto; max-width: none; height: 42px; padding: 0 12px; background: #fff; border-color: #fff; box-shadow: none; }
+      header .hd-search input { color: #14161c; font-size: 14px; }
+      header .hd-search input::placeholder { color: #6b7280; }
+      header .hd-search svg { width: 19px; height: 19px; color: #6b7280; }
+      header .brand.logo { width: 72px; flex: none; }
+      header .hd-search input { font-size: 13px; }
+      #hdSearchBtn, .hd-fav, .vdiv, .accountbtn { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -1864,7 +1907,7 @@
       <div class="nav-divider hd-div" aria-hidden="true"></div>
       <label class="hd-search" id="hdSearchBox">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input type="search" id="hdSearch" placeholder="Buscar stickers, diseños..." autocomplete="off" enterkeyhint="search" aria-label="Buscar stickers">
+        <input type="search" id="hdSearch" placeholder="Buscar stickers..." autocomplete="off" enterkeyhint="search" aria-label="Buscar stickers">
       </label>
       <nav id="mainNav" aria-label="Navegación principal">
         <a href="#" id="menuAccount" onclick="closeMenu();openAccount();return false">Entrar / Crear cuenta</a>
@@ -1903,30 +1946,23 @@
   <div class="auth-bg" id="authBg"></div>
 
   <main>
-    <div class="hero" id="inicio" data-view="inicio">
-      <div class="wrap hero-center">
-        <span class="eyebrow-pill">STICKERS DE VINILO</span>
-        <h1>Decora. Personaliza. <em>Destaca.</em></h1>
-        <p class="hero-sub">Stickers de vinilo premium, resistentes al agua y de larga duración.</p>
-        <div class="hero-cta-row">
-          <a class="primary" href="#catalogo"><svg class="ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 001 .8h9.6a1 1 0 001-.8L21 7H6"/></svg>Comprar ahora</a>
-          <button type="button" class="ghost-btn" onclick="toggleAI()"><img class="pulpo-mini" src="don-pulpo.jpg" alt="" width="28" height="28">Cotizar con Don Pulpo</button>
-        </div>
-        <div class="hero-art" aria-label="Stickers die-cut ASTOZ">
-          <div class="hero-sticker a"><span class="logo" role="img" aria-label="ASTOZ"></span></div>
-          <div class="hero-sticker b">
-            <svg width="78" height="78" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <path d="M21 23l5 5m0-5l-5 5M38 23l5 5m0-5l-5 5" stroke="#111" stroke-width="4" stroke-linecap="round"/>
-              <path d="M19 38c3.5 6 22.5 6 26 0" stroke="#111" stroke-width="4" stroke-linecap="round"/>
-            </svg>
+    <div class="home-top" id="inicio" data-view="inicio">
+      <div class="loc-strip"><div class="wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.2A7 7 0 0119 9.8C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.6"/></svg><span>Enviar a todo México · Envío gratis desde <span data-free-min>$799</span></span></div></div>
+      <div class="wrap">
+        <div class="hero-card">
+          <div class="hc-text"><h1>STICKERS DE VINILO</h1><p class="hc-may">Mayoreo desde <span id="heroMay">$23</span> c/u</p><p class="hc-tag">Decora. Personaliza. <em>Destaca.</em></p></div>
+          <div class="hero-art" aria-label="Stickers die-cut ASTOZ">
+            <div class="hero-sticker a"><span class="logo" role="img" aria-label="ASTOZ"></span></div>
+            <div class="hero-sticker b"><svg width="60" height="60" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M21 23l5 5m0-5l-5 5M38 23l5 5m0-5l-5 5" stroke="#111" stroke-width="4" stroke-linecap="round"/><path d="M19 38c3.5 6 22.5 6 26 0" stroke="#111" stroke-width="4" stroke-linecap="round"/></svg></div>
+            <div class="hero-sticker c">TU <em>ESTILO</em></div>
           </div>
-          <div class="hero-sticker c">TU <em>ESTILO</em></div>
         </div>
-        </div>
-        <div class="hero-points">
-          <span><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Calidad Premium</span>
-          <span><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.7C8 7.5 6 10.6 6 14a6 6 0 0 0 12 0c0-3.4-2-6.5-6-11.3z"/></svg>Resistentes al agua</span>
-          <span><svg class="ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5"/></svg>Menudeo y mayoreo</span>
+        <div class="quick" role="navigation" aria-label="Accesos rápidos">
+          <button type="button" data-q="todos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="14" height="14" rx="2"/><path d="M8 3h12v12"/></svg><span>Todos</span></button>
+          <button type="button" data-q="personaliza"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L15 9"/><path d="M14 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2zM19 12l.7 1.3L21 14l-1.3.7L19 16l-.7-1.3L17 14l1.3-.7L19 12z"/></svg><span>Personalizar</span></button>
+          <button type="button" data-q="mayoreo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg><span>Mayoreo</span></button>
+          <button type="button" data-q="envios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h11v10H2zM13 9h4.5L21 12.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Envíos</span></button>
+          <button type="button" data-q="pulpo"><img src="don-pulpo.jpg" alt="" width="52" height="52"><span>Don Pulpo</span></button>
         </div>
       </div>
     </div>
