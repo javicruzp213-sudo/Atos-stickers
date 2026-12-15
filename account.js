@@ -213,7 +213,7 @@ export function initAccount(app, firestore) {
   onAuthStateChanged(auth, async u => {
     const wasOut = !user; user = u;
     window.atosProfile = null; // no mostrar datos de la cuenta anterior mientras carga la nueva
-    window.atosAuth = { ready: true, user: !!u, uid: u?.uid || null };
+    window.atosAuth = { ready: true, user: !!u, uid: u?.uid || null, email: u?.email || '' };
     document.dispatchEvent(new Event('atos-auth'));
     if (u) {
       await loadProfile();
@@ -222,7 +222,7 @@ export function initAccount(app, firestore) {
       else if (wasOut && u.providerData.some(p => p.providerId === 'google.com')) saveProfile({}).catch(() => {});
     } else { profile = {}; window.atosProfile = null; }
     header();
-    window.atosAuth = { ready: true, user: !!u, uid: u?.uid || null };
+    window.atosAuth = { ready: true, user: !!u, uid: u?.uid || null, email: u?.email || '' };
     document.dispatchEvent(new Event('atos-auth'));
     // si entró desde el carrito, regresa directo a su compra
     if (u && wasOut && $('modal')?.classList.contains('open')) close();

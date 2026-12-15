@@ -48,6 +48,8 @@ async function createCustom(b, res) {
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
+  const peek = req.body && typeof req.body === 'object' ? req.body : {};
+  if (String(peek.kind || '').startsWith('vendor')) return require('../_lib/vendors').handle(req, res, peek); // registro y revisión de vendedores
   if (limited(req)) return res.status(429).json({ error: 'Demasiados intentos. Espera unos minutos.' });
   try {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});

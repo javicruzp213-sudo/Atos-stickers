@@ -30,6 +30,7 @@ const badge = () => {
 };
 function modal(html) { $('modal').classList.remove('cart-mode'); $('modalContent').innerHTML = html; window.prefill?.($('modalContent')); $('modal').classList.add('open'); }
 // El carrito ocupa toda la pantalla debajo del encabezado
+window.cartModal = html => cartModal(html);
 function cartModal(html) { $('modalContent').innerHTML = html; window.prefill?.($('modalContent')); $('modal').classList.add('open', 'cart-mode'); $('modal').scrollTop = 0; }
 window.closeModal = () => $('modal').classList.remove('open', 'cart-mode');
 // Botón "atrás" del teléfono o del navegador: regresa un paso o cierra la ventana (en vez de salirse de la tienda)

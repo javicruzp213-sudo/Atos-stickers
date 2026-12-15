@@ -1176,3 +1176,49 @@ document.addEventListener('change', e => {
     .then(() => setDoc(doc(db, 'settings', 'estado_' + id), { status, ...extra }, { merge: true }))
     .then(() => autoMail(id)).then(load).catch(fail);
 });
+
+// ---- Vendedores: lista, revisión de documentos y decisión ----
+const vcall = async body => {
+  const res = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` }, body: JSON.stringify({ kind: 'vendorAdmin', ...body }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'No se pudo completar');
+  return data;
+};
+const VST = { revision: ['En revisión', '#b45309', '#fdf0e1'], aprobado: ['Aprobado', '#166534', '#e7f5ec'], rechazado: ['Rechazado', '#a3151f', '#fde8ea'] };
+let vendors = [];
+async function loadVendors() {
+  try {
+    vendors = (await vcall({ action: 'list' })).vendors;
+    const pend = vendors.filter(v => v.status === 'revision').length;
+    $('vendBadge').textContent = pend ? `(${pend} por revisar)` : '';
+    $('sellerList').innerHTML = vendors.filter(v => v.status === 'aprobado').map(v => `<option value="${esc(v.storeName)}">`).join('');
+    $('vendList').innerHTML = vendors.map(v => { const s = VST[v.status] || VST.revision; return `<div class="card"><strong>${esc(v.storeName)}</strong> <span style="background:${s[2]};color:${s[1]};padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700">${s[0]}</span>
+      <p class="muted">${esc(v.email)} · CLABE ****${esc(v.clabeLast4 || '')}${v.createdAt ? ' · ' + new Date(v.createdAt).toLocaleDateString('es-MX') : ''}</p>
+      <button type="button" class="alt" data-vview="${esc(v.id)}">Revisar documentos</button></div>`; }).join('') || '<p class="muted">Todavía no hay registros.</p>';
+  } catch (e) { $('vendList').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+}
+$('vendBox').addEventListener('toggle', () => { if ($('vendBox').open) loadVendors(); });
+document.addEventListener('click', async e => {
+  const view = e.target.closest('[data-vview]')?.dataset.vview;
+  const dec = e.target.closest('[data-vdecide]');
+  const purge = e.target.closest('[data-vpurge]')?.dataset.vpurge;
+  try {
+    if (view) {
+      $('vendDetail').innerHTML = '<p class="muted">Descifrando…</p>'; $('vendDialog').showModal();
+      const v = await vcall({ action: 'view', id: view }), s = VST[v.status] || VST.revision;
+      $('vendDetail').innerHTML = `<h3>${esc(v.storeName)} <small style="color:${s[1]}">${s[0]}</small></h3>
+        <p><strong>Nombre:</strong> ${esc(v.fullName)}<br><strong>Nacimiento:</strong> ${esc(v.birth)}<br><strong>CURP:</strong> ${esc(v.curp)}<br><strong>CLABE:</strong> ${esc(v.clabe)}<br><strong>Correo:</strong> ${esc(v.email)}${v.reason ? `<br><strong>Motivo de rechazo:</strong> ${esc(v.reason)}` : ''}</p>
+        <p class="muted">Compara la selfie con la foto de la INE. Toca una foto para verla en grande.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${['selfie', 'ineFront', 'ineBack'].map(k => `<div><small>${{ selfie: 'Selfie', ineFront: 'INE frente', ineBack: 'INE reverso' }[k]}</small><img data-zoom src="${esc(v.photos[k])}" alt="" style="width:100%;border-radius:8px;object-fit:cover;aspect-ratio:3/4"></div>`).join('')}</div>
+        <div class="actions two" style="margin-top:12px"><button type="button" class="btn" data-vdecide="aprobado" data-id="${esc(v.id)}">Aprobar</button><button type="button" class="alt" data-vdecide="rechazado" data-id="${esc(v.id)}">Rechazar</button></div>
+        <button type="button" class="alt" style="margin-top:8px;width:100%" data-vpurge="${esc(v.id)}">Eliminar sus datos y documentos</button>`;
+    }
+    if (dec) {
+      const reason = dec.dataset.vdecide === 'rechazado' ? prompt('Motivo del rechazo (se le envía por correo):') : '';
+      if (dec.dataset.vdecide === 'rechazado' && !reason) return;
+      await vcall({ action: 'decide', id: dec.dataset.id, decision: dec.dataset.vdecide, reason });
+      $('vendDialog').close(); loadVendors();
+    }
+    if (purge && confirm('¿Eliminar para siempre los datos y documentos de este vendedor?')) { await vcall({ action: 'purge', id: purge }); $('vendDialog').close(); loadVendors(); }
+  } catch (err) { alert(err.message); }
+});

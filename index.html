@@ -1877,6 +1877,10 @@
       header .hd-search input { font-size: 13px; }
       #hdSearchBtn, .hd-fav, .vdiv, .accountbtn { display: none !important; }
     }
+      .vend .v-prev { display: block; max-height: 140px; margin-top: 8px; border-radius: 12px; object-fit: cover; }
+    .vend .field small { display: block; margin-top: 4px; }
+    .vend .check-row { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; margin: 12px 0; }
+    .vend .check-row input { margin-top: 3px; flex: none; }
   </style>
 </head>
 <body>
@@ -1921,6 +1925,7 @@
         <a href="#envios" onclick="closeMenu()">Envíos</a>
         <a href="#compras" onclick="closeMenu()">Mis compras</a>
         <a href="#rastreo" onclick="closeMenu()">Rastrear envío</a>
+        <a href="#" onclick="closeMenu();openVendor();return false">Vende en ASTOZ</a>
         <a href="#contacto" onclick="closeMenu()">Contacto</a>
       </nav>
       <div class="nav-actions">
@@ -2400,5 +2405,6 @@
   </script>
   <script src="./views.js"></script>
   <script type="module" src="./app.js"></script>
+  <script type="module" src="./vendedor.js"></script>
 </body>
 </html>

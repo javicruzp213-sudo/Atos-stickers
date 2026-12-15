@@ -347,7 +347,7 @@
             <div><label>Mayoreo ($)</label><input name="wholesalePrice" type="number" inputmode="decimal" min="0" step="0.01"></div>
           </div>
           <label>Vendedor (nombre que verá el cliente)</label>
-          <input name="seller" maxlength="60" placeholder="ASTOZ">
+          <input name="seller" maxlength="60" placeholder="ASTOZ" list="sellerList"><datalist id="sellerList"></datalist>
           <label>Stock (cuántos tienes)</label>
           <input name="stock" type="number" inputmode="numeric" min="0" step="1" placeholder="Vacío = sin límite">
           <label>Categoría (para filtrar en la tienda)</label>
@@ -399,6 +399,11 @@
           <button type="button" class="danger" data-clean="todos">Borrar TODOS los pedidos</button>
           <button type="button" class="danger" data-clean="dinero">Borrar historial de dinero</button>
         </div>
+      </details>
+      <details class="box" id="vendBox">
+        <summary>Vendedores <span id="vendBadge"></span></summary>
+        <p class="muted">Registros de nuevos vendedores. Sus datos están cifrados y solo se descifran aquí, con tu sesión de administrador.</p>
+        <div id="vendList"></div>
       </details>
       <details class="box" id="couponBox">
         <summary>Cupones de descuento</summary>
@@ -470,6 +475,10 @@
   </div>
 </main>
 
+<dialog id="vendDialog" class="imgview" style="max-width:520px;width:94vw;text-align:left">
+  <div id="vendDetail"></div>
+  <button type="button" class="alt" onclick="document.getElementById('vendDialog').close()">Cerrar</button>
+</dialog>
 <dialog id="imgDialog" class="imgview">
   <img id="zoomImg" alt="Imagen del cliente">
   <button type="button" class="alt" onclick="document.getElementById('imgDialog').close()">Cerrar</button>
