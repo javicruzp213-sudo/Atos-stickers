@@ -41,7 +41,8 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 const CORREOS_AUTORIZADOS = [
   'cruzpablojavier552@gmail.com',
-  'mxdinocruz@gmail.com'
+  'mxdinocruz@gmail.com',
+  'contactodesarrollotecnologico@gmail.com'
 ];
 
 const $ = id => document.getElementById(id);
