@@ -13,7 +13,7 @@ const day = t => new Date(t).toLocaleDateString('es-MX', { day: 'numeric', month
 // El concepto de la transferencia sale del id del pedido (el panel calcula el mismo)
 export const reference = id => 'REF' + id.slice(-6).toUpperCase();
 
-let db, getSettings, chosen = null, open = null, tab = 'curso';
+let db, getSettings, chosen = null, open = null, tab = 'todos';
 const live = {}; // estado actual de cada pedido
 
 function read() {
@@ -171,6 +171,10 @@ function rating(o) {
   </form>`;
 }
 
+const sentOut = o => !delivered(o) && (!!live[o.id]?.trackingNumber || live[o.id]?.status === 'enviado');
+const stageOf = o => delivered(o) ? 4 : sentOut(o) ? 3 : (live[o.id]?.status === 'en preparación' ? 3 : 2); // paso activo (1 pedido, 2 pago, 3 en ruta, 4 entregado)
+const inTab = o => tab === 'todos' || (tab === 'ent' ? finished(o) : tab === 'camino' ? sentOut(o) : !finished(o) && !sentOut(o));
+const progress = o => { const a = stageOf(o), alert = a === 2 && !o.receipt; return `<ol class="op-steps">${['Pedido', 'Pago', 'En ruta', 'Entregado'].map((t, i) => { const n = i + 1, cls = n < a || a === 4 ? 'done' : n === a ? (alert ? 'alert' : 'now') : ''; return `<li class="${cls}"><i>${cls === 'done' ? '✓' : cls === 'alert' ? '!' : ''}</i><span>${n}. ${t}</span></li>`; }).join('')}</ol>`; };
 const finished = o => delivered(o) || live[o.id]?.status === 'cancelado';
 const canCancel = o => !delivered(o) && !live[o.id]?.trackingNumber && !['enviado', 'cancelado'].includes(live[o.id]?.status);
 
@@ -223,13 +227,15 @@ function card(o) {
     <summary><div class="order-top">
       <div><strong>${folio ? 'Folio ' + esc(folio) : 'Folio pendiente'}</strong><small>${o.createdAt ? day(o.createdAt) : ''}</small></div>
       <span class="order-state ${tone}">${esc(text)}</span>
-    </div></summary>
+    </div>${progress(o)}</summary>
     <p>${(o.items || []).map(i => `${Number(i.qty)} × ${esc(i.name)}`).join(', ')}</p>
     ${o.total ? `<p><strong>${money(o.total)}</strong></p>` : ''}
     ${s.trackingNumber ? `<p class="muted">Guía ${esc(s.carrier)}: ${esc(s.trackingNumber)}</p>
       <button type="button" class="quote-link" data-show="${o.id}">Ver estado del envío</button>` : ''}
     ${delivered(o) ? `<p class="delivered">✓ Envío finalizado${end ? ' el ' + day(end) : ''}</p>` : ''}
-    ${!o.receipt && !folio ? `<button type="button" class="quote-link" data-transfer="${o.id}">Pagar y mandar comprobante</button>` : ''}
+    ${!o.receipt && !folio ? `<button type="button" class="op-main" data-transfer="${o.id}">Subir comprobante de pago</button>` : ''}
+    ${s.trackingNumber ? `<button type="button" class="op-sec" data-show="${o.id}">Rastrear envío</button>` : ''}
+    ${finished(o) && !live[o.id]?.status?.includes('cancel') ? '<a class="op-sec" href="#catalogo">Volver a comprar</a>' : ''}
     ${canCancel(o) ? (o.cancelAsked
       ? `<p class="muted">Pediste cancelar. Te confirmaremos pronto. <a target="_blank" rel="noopener" href="${wa(`Hola ASTOZ, quiero cancelar mi pedido ${folio || reference(o.id)}`)}"><u>Escribir por WhatsApp</u></a></p>`
       : `<button type="button" class="quote-link" data-cancel="${o.id}">Cancelar pedido</button>`) : ''}
@@ -278,11 +284,10 @@ function render() {
   // no borrar una calificación que el cliente está escribiendo
   if (!list.contains(document.activeElement) || document.activeElement.tagName === 'SUMMARY') {
     const opened = new Set([...list.querySelectorAll('details[open]')].map(d => d.dataset.order));
-    const done = orders.filter(finished).length;
-    $('comprasTabs').innerHTML = `<button type="button" data-tab="curso" class="${tab === 'curso' ? 'on' : ''}">En curso (${orders.length - done})</button>
-      <button type="button" data-tab="fin" class="${tab === 'fin' ? 'on' : ''}">Terminadas (${done})</button>`;
-    list.innerHTML = orders.filter(o => finished(o) === (tab === 'fin')).map(card).join('')
-      || `<div class="empty-catalog"><strong>${tab === 'fin' ? 'Sin compras terminadas.' : 'No tienes compras en curso.'}</strong></div>`;
+    const cnt = { todos: orders.length, pend: orders.filter(o => !finished(o) && !sentOut(o)).length, camino: orders.filter(sentOut).length, ent: orders.filter(finished).length };
+    $('comprasTabs').innerHTML = [['todos', 'Todos'], ['pend', 'Pendientes'], ['camino', 'En camino'], ['ent', 'Entregados']].map(([k, t]) => `<button type="button" data-tab="${k}" class="${tab === k ? 'on' : ''}">${t}${cnt[k] ? ` (${cnt[k]})` : ''}</button>`).join('');
+    list.innerHTML = orders.filter(inTab).map(card).join('')
+      || `<div class="empty-catalog"><strong>${tab === 'todos' ? 'Aún no tienes compras.' : 'No hay pedidos en esta pestaña.'}</strong></div>`;
     list.querySelectorAll('details').forEach(d => { d.open = opened.has(d.dataset.order); });
   }
   renderShipment();

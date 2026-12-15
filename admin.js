@@ -596,7 +596,7 @@ $('productForm').onsubmit = async e => {
     const old = products.find(p => p.id === f.id.value);
     const ref = old ? doc(db, 'products', old.id) : doc(collection(db, 'products'));
     await setDoc(ref, {
-      name: f.name.value.trim(), details: f.details.value.trim(), price: Number(f.price.value),
+      name: f.name.value.trim(), seller: (f.seller?.value || '').trim().slice(0, 60), details: f.details.value.trim(), price: Number(f.price.value),
       wholesalePrice: Number(f.wholesalePrice.value) || 0, available: f.available.checked,
       stock: perColor ? Object.values(cs).reduce((n, v) => n + v, 0) : f.stock.value === '' ? null : Math.max(0, Math.floor(Number(f.stock.value) || 0)),
       colorStock: perColor ? cs : null,
@@ -1044,7 +1044,7 @@ document.addEventListener('click', async e => {
       const p = products.find(x => x.id === d.edit);
       const f = $('productForm').elements;
       f.id.value = p.id; f.name.value = p.name; f.details.value = p.details; f.price.value = p.price;
-      f.wholesalePrice.value = p.wholesalePrice || ''; f.available.checked = p.available; f.stock.value = typeof p.stock === 'number' ? p.stock : ''; f.file.value = '';
+      f.wholesalePrice.value = p.wholesalePrice || ''; if (f.seller) f.seller.value = p.seller || ''; f.available.checked = p.available; f.stock.value = typeof p.stock === 'number' ? p.stock : ''; f.file.value = '';
       f.category.value = p.category || '';
       renderColors(p.colors || []);
       renderColorStock(p.colorStock || {});

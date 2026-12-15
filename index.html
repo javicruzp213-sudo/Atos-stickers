@@ -1759,6 +1759,81 @@
       header::after { display: none; }
       header .nav-divider, header .vdiv { display: none; }
     }
+  
+    /* ===== Interfaz móvil: detalle, mayoreo, envíos, pedidos, personalizar ===== */
+    .pd-img { position: relative; background: #f1f2f6; border-radius: 18px; min-height: 220px; display: grid; place-items: center; overflow: hidden; margin: 6px 0 12px; }
+    .pd-img img { width: 100%; max-height: 320px; object-fit: contain; }
+    .pd-img .tag { position: absolute; top: 10px; left: 10px; }
+    .pd-ph { color: #8a8f99; }
+    .pd-name { font-size: 20px; margin: 0 0 4px; }
+    .pd-price strong { font-size: 26px; }
+    .pd-price small { color: #8a8f99; }
+    .pd-chip { display: inline-block; margin: 6px 0; padding: 5px 11px; border-radius: 999px; background: #efeafd; color: #5b21b6; font-size: 12.5px; font-weight: 700; }
+    .pd-det { color: #4b5260; font-size: 14px; margin: 4px 0; }
+    .pd-box { background: #fff; border-radius: 16px; padding: 14px; margin: 12px 0; box-shadow: 0 2px 10px rgba(60,30,120,.07); }
+    .pd-box h3 { margin: 0 0 8px; font-size: 15px; }
+    .pd-feat { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 6px; }
+    .pd-feat span { padding: 5px 10px; border: 1px solid #e3e5ea; border-radius: 999px; font-size: 12px; }
+    .pd-seller { margin: 6px 0 0; font-size: 13px; color: #6b7280; }
+    .pd-zip { display: flex; gap: 8px; margin: 6px 0; }
+    .pd-zip input { flex: 1; min-width: 0; padding: 11px 12px; border: 1.5px solid #dcdfe6; border-radius: 12px; }
+    .pd-zip button { padding: 0 16px; border: 0; border-radius: 12px; background: #6d28d9; color: #fff; font-weight: 700; }
+    .pd-ok { margin: 6px 0; padding: 7px 10px; border-radius: 10px; background: #e7f5ec; color: #166534; font-size: 13px; font-weight: 600; }
+    .pd-bar { position: sticky; bottom: 0; z-index: 3; display: grid; gap: 8px; padding: 10px 0 4px; background: linear-gradient(to top, #f6f5fb 80%, rgba(246,245,251,0)); }
+    .pd-bar .pick-add, .pd-bar .pick-now { margin: 0; }
+    .ws-wrap { flex: 0 0 100%; min-width: 0; }
+    .ws-banner { display: grid; gap: 4px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, #2a1052, #6d28d9); color: #fff; }
+    .ws-banner strong { font-size: 18px; }
+    .ws-banner span { font-size: 13px; opacity: .85; }
+    .ws-scale { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+    .ws-scale > div { position: relative; display: grid; gap: 2px; padding: 10px 6px; text-align: center; border: 1.5px solid #e3e5ea; border-radius: 14px; background: #fff; }
+    .ws-scale small { font-size: 11px; color: #6b7280; }
+    .ws-scale strong { font-size: 14px; }
+    .ws-scale .rec { border-color: #6d28d9; }
+    .ws-scale .rec em { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 6px; background: #6d28d9; color: #fff; font-size: 8.5px; font-style: normal; font-weight: 800; white-space: nowrap; }
+    .ws-title { margin: 6px 0 8px; font-size: 16px; }
+    .ws-title small { color: #6b7280; font-weight: 500; font-size: 12px; }
+    .ws-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    @media (min-width: 900px) { .ws-grid { grid-template-columns: repeat(4, 1fr); } }
+    .wcard { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 8px; background: #fff; border: 1px solid #e3e5ea; border-radius: 16px; min-width: 0; }
+    .ws-min { position: absolute; top: 14px; left: 14px; z-index: 2; padding: 2px 8px; border-radius: 8px; background: #efeafd; color: #5b21b6; font-size: 10.5px; font-weight: 700; }
+    .ws-img { height: 120px; border-radius: 12px; background: #f1f2f6; display: grid; place-items: center; overflow: hidden; cursor: pointer; }
+    .ws-img img { width: 100%; height: 100%; object-fit: contain; }
+    .wcard h4 { margin: 2px 0 0; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .ws-price strong { color: #6d28d9; font-size: 16px; }
+    .ws-price s { color: #8a8f99; font-size: 12px; }
+    .ws-add { margin-top: auto; padding: 9px 6px; border: 1.5px solid #6d28d9; border-radius: 10px; background: #fff; color: #6d28d9; font-weight: 700; font-size: 12.5px; }
+    .ws-add:disabled { opacity: .45; }
+    .ev h2 { margin: 6px 0 12px; }
+    .ev-card { display: grid; gap: 6px; padding: 14px; margin-bottom: 10px; background: #fff; border: 1px solid #e3e5ea; border-radius: 16px; }
+    .ev-card small { color: #5b616c; font-size: 12.5px; line-height: 1.45; }
+    .ev-list { list-style: none; margin: 4px 0 0; padding: 0; }
+    .ev-list li { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-top: 1px solid #eceef2; font-size: 14px; font-weight: 600; }
+    .ev-list span { padding: 3px 9px; border-radius: 8px; background: #efeafd; color: #5b21b6; font-size: 11.5px; }
+    .op-steps { display: grid; grid-template-columns: repeat(4, 1fr); list-style: none; margin: 10px 0; padding: 0; text-align: center; font-size: 10.5px; color: #8a8f99; }
+    .op-steps li { position: relative; display: grid; justify-items: center; gap: 4px; }
+    .op-steps li:not(:last-child)::after { content: ""; position: absolute; top: 10px; left: 50%; width: 100%; height: 2px; background: #e3e5ea; }
+    .op-steps i { position: relative; z-index: 1; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid #d4d7de; font-style: normal; font-size: 11px; font-weight: 800; }
+    .op-steps .done { color: #14161c; } .op-steps .done i { background: #6d28d9; border-color: #6d28d9; color: #fff; } .op-steps .done::after { background: #6d28d9 !important; }
+    .op-steps .now { color: #14161c; font-weight: 700; } .op-steps .now i { border-color: #6d28d9; }
+    .op-steps .alert { color: #6d28d9; font-weight: 800; } .op-steps .alert i { border-color: #6d28d9; color: #6d28d9; }
+    .op-main, .op-sec { display: block; width: 100%; margin-top: 8px; padding: 12px; border-radius: 12px; text-align: center; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+    .op-main { border: 0; background: #6d28d9; color: #fff; }
+    .op-sec { border: 1.5px solid #6d28d9; background: #fff; color: #6d28d9; }
+    .orders-tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+    .orders-tabs button { white-space: nowrap; flex: none; }
+    .chp { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .chp label { cursor: pointer; }
+    .chp input { position: absolute; opacity: 0; pointer-events: none; }
+    .chp span { display: inline-block; padding: 8px 14px; border: 1.5px solid #dcdfe6; border-radius: 999px; background: #fff; font-size: 13px; font-weight: 600; }
+    .chp input:checked + span { background: #6d28d9; border-color: #6d28d9; color: #fff; }
+    .chp input:focus-visible + span { outline: 2px solid #6d28d9; outline-offset: 2px; }
+    #szOther { width: 100%; margin: 0 0 8px; padding: 10px 12px; border: 1.5px solid #dcdfe6; border-radius: 12px; }
+      .pd-bar .action { padding: 15px; }
+    .pd-zip { min-width: 0; } .pd-zip input { width: 0; }
+    .ev-card > * { min-width: 0; }
+    .orders-tabs { display: flex; gap: 8px; }
+    .orders-tabs button { padding: 9px 14px; }
   </style>
 </head>
 <body>
@@ -1800,6 +1875,7 @@
         <a href="#catalogo" onclick="closeMenu()">Ver todos / Catálogo</a>
         <a href="#" onclick="closeMenu();openFavs();return false">Mis favoritos</a>
         <a href="#personaliza" onclick="closeMenu()">Personaliza</a>
+        <a href="#envios" onclick="closeMenu()">Envíos</a>
         <a href="#compras" onclick="closeMenu()">Mis compras</a>
         <a href="#rastreo" onclick="closeMenu()">Rastrear envío</a>
         <a href="#contacto" onclick="closeMenu()">Contacto</a>
@@ -1905,6 +1981,20 @@
             <span><i></i>Recibido</span><span><i></i>Preparación</span><span><i></i>Enviado</span><span><i></i>Entregado</span>
           </div>
         </a>
+      </div>
+    </section>
+
+    <section class="section-tight" id="envios" data-view="envios">
+      <div class="wrap ev">
+        <h2>Envíos a todo México</h2>
+        <div class="ev-card"><strong>Envío gratis en compras desde <span id="evMin" data-free-min>$799</span> MXN</strong><small>Cobertura nacional en todas tus compras · válido para toda la República Mexicana</small></div>
+        <div class="ev-card"><strong>Calcula el envío a tu código postal</strong>
+          <div class="pd-zip"><input id="evZip" inputmode="numeric" maxlength="5" placeholder="Ingresa tu CP (ej. 86400)" aria-label="Código postal"><button type="button" id="evZipBtn">Calcular</button></div>
+          <small id="evMsg">Consulta costos y tiempos estimados de entrega. Agrega stickers al carrito y calculamos tu envío exacto.</small></div>
+        <div class="ev-card"><strong>Paqueterías vía Skydropx</strong><small>Envíos rápidos con rastreo en tiempo real</small>
+          <ul class="ev-list"><li>Vía Skydropx<span>2 a 4 días hábiles</span></li><li>DHL Express<span>2 a 4 días hábiles</span></li><li>FedEx<span>2 a 4 días hábiles</span></li></ul></div>
+        <div class="ev-card"><strong>Información de tus stickers</strong>
+          <small>*Resistentes a salpicaduras, lluvia y humedad superficial (no sumergibles ni aptos para lavavajillas).<br>*El precio de mayoreo aplica a partir de 10 stickers del mismo diseño o paquete cotizado.<br>*Envíos nacionales y guías gestionadas mediante Skydropx con rastreo garantizado.</small></div>
       </div>
     </section>
 

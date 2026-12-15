@@ -95,9 +95,9 @@ syncFavs();
 const card = p => `
     <article class="product">
       <span class="tag ${stockLevel(p).cls}">${stockLevel(p).text}</span>
-      <div class="product-image">
+      <div class="product-image" data-open="${esc(p.id)}">
       <button type="button" class="fav${isFav(p.id) ? ' on' : ''}" data-fav="${esc(p.id)}" aria-pressed="${isFav(p.id)}" aria-label="Guardar ${esc(p.name)} en favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.4 4.8 6.6 4.8c2 0 3.7 1.1 5.4 3.2 1.7-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.4-1.8 4.7-9.3 9.3-9.3 9.3z"/></svg></button>${String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : '<div class="no-image">Sin imagen</div>'}</div>
-      <h3>${esc(p.name)}</h3>
+      <h3 data-open="${esc(p.id)}">${esc(p.name)}</h3>
       <div class="price">${money(p.price)} <small>MXN</small></div>
       ${p.wholesalePrice ? `<p class="wprice">Mayoreo: ${money(p.wholesalePrice)} c/u</p>` : ''}
       ${colorsOf(p).length ? `<div class="swatches" aria-label="Colores disponibles">${colorsOf(p).map(n => `<span class="swatch" title="${esc(n)}" style="background:${esc(colorHex(n))}"></span>`).join('')}</div>` : ''}
@@ -119,6 +119,27 @@ $('chips').addEventListener('click', e => {
   renderProducts();
 });
 
+// Mayoreo: escalas de precio y catálogo por volumen
+function wholesaleHtml(list) {
+  if (!list.length) return '';
+  const min = settings.wholesaleMin || 10, low = Math.min(...list.map(p => p.wholesalePrice)), base = Math.min(...list.map(p => p.price));
+  const save = base > low ? Math.round((1 - low / base) * 100) : 0;
+  const thumb = p => String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : '';
+  return `<div class="ws-wrap"><div class="ws-banner"><strong>MAYOREO · ${money(low)} MXN c/u</strong><span>A partir de ${min} stickers del mismo diseño o paquete cotizado.</span></div>
+    <div class="ws-scale"><div><small>1 a ${min - 1} pzas</small><strong>${money(base)} c/u</strong></div>
+      <div class="rec"><em>RECOMENDADO</em><small>${min}+ pzas</small><strong>${money(low)} c/u</strong>${save ? `<small>Ahorras ${save}%</small>` : ''}</div>
+      <div><small>Paquetes</small><strong>Cotizar</strong><small>Desde 100+ pzas</small></div></div>
+    <h3 class="ws-title">Catálogo de Mayoreo <small>(Mínimo ${min} piezas por diseño)</small></h3>
+    <div class="ws-grid">${list.map(p => `<article class="wcard"><span class="ws-min">Mínimo ${min} pzas</span><div class="ws-img" data-open="${esc(p.id)}">${thumb(p)}</div>
+      <h4 data-open="${esc(p.id)}">${esc(p.name)}</h4><div class="ws-price"><strong>${money(p.wholesalePrice)} c/u</strong> <s>${money(p.price)}</s></div>
+      <button type="button" class="ws-add" data-addn="${esc(p.id)}" ${inStock(p) ? '' : 'disabled'}>+ Agregar ${min} pzas</button></article>`).join('')}</div></div>`;
+}
+document.addEventListener('click', e => {
+  const id = e.target.closest('[data-addn]')?.dataset.addn;
+  if (!id) return;
+  const p = products.find(x => x.id === id);
+  if (p) colorsOf(p).length ? chooseColor(p) : addMany(id, [{ color: '', qty: settings.wholesaleMin || 10 }]);
+});
 function renderProducts() {
   if (!products.length) return;
   if (chip !== 'Todos' && chip !== 'Mayoreo' && !products.some(p => (p.category || '').trim() === chip)) chip = 'Todos';
@@ -138,6 +159,7 @@ function renderProducts() {
   const rail = chip === 'Todos';
   $('featured').classList.add('rail'); // con una categoría elegida también se desliza a la izquierda
   $('featured').innerHTML = shown.map(card).join('') + (rail && products.length > shown.length ? `<a class="rail-all" href="#catalogo"><strong>Ver todo</strong><span>${products.length} stickers →</span></a>` : '');
+  if (chip === 'Mayoreo') $('featured').innerHTML = wholesaleHtml(shown);
   $('featuredMore').hidden = chip !== 'Todos' || products.length <= FEATURED;
   $('featuredMore').textContent = `Ver todo el catálogo (${products.length}) →`;
   window.filterProducts?.();
@@ -223,6 +245,49 @@ $('modalContent').addEventListener('click', e => {
 $('modalContent').addEventListener('change', e => { if (e.target.id === 'qtyInput') syncQty(); });
 $('modalContent').addEventListener('input', e => { if (e.target.id === 'qtyInput' && e.target.value !== '') { const dot = document.querySelector('.dots .dot.on'); if (dot) $('qtyTotal').innerHTML = `Total <strong>${money(unitFor(products.find(x => x.id === dot.closest('.dots').dataset.pid), Math.max(1, Math.floor(Number(e.target.value) || 1))) * Math.max(1, Math.floor(Number(e.target.value) || 1)))}</strong>`; } });
 
+// Detalle del sticker (estilo tienda en línea): decisión rápida, opciones, envío y botones fijos abajo
+const sellerOf = p => (p.seller || '').trim() || 'ASTOZ';
+window.openProduct = id => {
+  const p = products.find(x => x.id === id);
+  if (!p) return;
+  const list = colorsOf(p), room = Math.max(0, maxQty(p) - qtyOf(p.id)), n = stockOf(p), lv = stockLevel(p);
+  const img = String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : '<span class="pd-ph">Sin imagen</span>';
+  const dot = (c, hidden) => { const have = cart.find(i => sameLine(i, p.id, c))?.qty || 0, left = Math.max(0, colorLeft(p, c) - have), max = Math.min(left, room);
+    return `<button type="button" class="dot${max <= 0 ? ' out' : ''}${hidden ? ' on' : ''}" ${hidden ? 'hidden' : ''} role="radio" aria-checked="${!!hidden}" data-pick="${esc(c)}" data-max="${max === Infinity ? 100000 : max}" data-have="${have}" data-left="${colorLeft(p, c) === Infinity ? '' : colorLeft(p, c)}" ${max <= 0 ? 'disabled' : ''} aria-label="${esc(c || 'Único')}">${c ? `<span style="background:${esc(colorHex(c))}"></span>` : ''}</button>`; };
+  let zip = ''; try { zip = localStorage.getItem('atos_zip') || ''; } catch {}
+  cartModal(`<div class="ck pd">
+    <button type="button" class="ck-back" onclick="closeModal()">← Volver</button>
+    <div class="pd-img"><span class="tag ${lv.cls}">${lv.text}</span>${img}</div>
+    <h2 class="pd-name">${esc(p.name)}</h2>
+    <div class="pd-price"><strong>${money(p.price)}</strong> <small>MXN</small></div>
+    ${p.wholesalePrice ? `<span class="pd-chip">Mayoreo: ${money(p.wholesalePrice)} c/u (desde ${settings.wholesaleMin} pzas)</span>` : ''}
+    ${p.details ? `<p class="pd-det">${esc(p.details)}</p>` : ''}
+    <div class="pd-box"><h3>Opciones de compra</h3>
+      ${list.length ? `<p class="pick-label"><b>1</b> Elige un color</p>` : ''}
+      <div class="dots" role="radiogroup" aria-label="Color" data-pid="${esc(p.id)}">${list.length ? list.map(c => dot(c)).join('') : dot('', true)}</div>
+      <p class="pick-name" id="pickName">${list.length ? 'Toca un color' : ''}</p>
+      <div id="qtyStep" ${list.length ? 'hidden' : ''}>
+        <div class="qty-row"><span class="muted">Cantidad${n !== Infinity && n <= 50 ? ` (${n} disponibles)` : ''}</span><span class="stepper big"><button type="button" data-qstep="-1" aria-label="Quitar uno">−</button><input id="qtyInput" type="number" inputmode="numeric" min="1" value="1" aria-label="Cantidad"><button type="button" data-qstep="1" aria-label="Agregar uno">+</button></span></div>
+        <div class="qty-total" id="qtyTotal"></div><p class="muted" id="qtyHint"></p>
+      </div>
+      <div class="pd-feat"><span>💧 Vinilo resistente al agua</span><span>✂️ Corte a contorno</span></div>
+      <p class="pd-seller">Vendido y gestionado por <strong>${esc(sellerOf(p))}</strong></p>
+    </div>
+    <div class="pd-box"><h3>Envío a todo México</h3>
+      <div class="pd-zip"><input id="pdZip" inputmode="numeric" maxlength="5" placeholder="Tu código postal" value="${esc(zip)}" aria-label="Código postal"><button type="button" id="pdZipBtn">Guardar</button></div>
+      <p class="pd-ok">Envío gratis en compras desde ${money(settings.freeShippingMin)} MXN</p>
+      <p class="muted">Llega en 2 a 4 días hábiles vía DHL / FedEx. El costo exacto se calcula al finalizar tu compra.</p></div>
+    <div class="pd-bar"><button type="button" class="action pick-add" id="pickNow" data-confirm-color="${esc(p.id)}" data-now="1" ${list.length ? 'disabled' : ''}>Comprar ahora</button>
+      <button type="button" class="pick-now" id="pickAdd" data-confirm-color="${esc(p.id)}" ${list.length ? 'disabled' : ''}>${list.length ? 'Elige un color' : 'Agregar al carrito'}</button></div>
+  </div>`);
+  if (!list.length) syncQty();
+};
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-open]');
+  if (o && !e.target.closest('button')) return window.openProduct(o.dataset.open);
+  if (e.target.id === 'evZipBtn') { const z = $('evZip').value.trim(), m = $('evMsg'); if (!/^\d{5}$/.test(z)) { m.textContent = 'Escribe un código postal de 5 dígitos.'; return; } try { localStorage.setItem('atos_zip', z); } catch {} if (totals().lines.length) return window.openCart('ship'); m.textContent = `CP ${z} guardado. Agrega stickers al carrito y calculamos tu envío exacto con tiempos de entrega.`; }
+  if (e.target.id === 'pdZipBtn') { const z = $('pdZip').value.trim(); if (/^\d{5}$/.test(z)) { try { localStorage.setItem('atos_zip', z); } catch {} e.target.textContent = '✓ Guardado'; } else e.target.textContent = 'CP de 5 dígitos'; }
+});
 // Lista de favoritos (modal)
 window.openFavs = () => {
   const list = favs.map(id => products.find(p => p.id === id)).filter(Boolean);
@@ -296,7 +361,7 @@ const shippingForm = () => { const p = savedAddr(); return `<form id="shipForm">
     <span>${esc(p.neighborhood)}, ${esc(p.city)}, ${esc(p.state)} · CP ${esc(p.zip)}</span>
     <button type="button" class="addr-change" data-addr="change">Usar otra dirección</button></div>` : ''}
   <div id="shipFields" ${p ? 'hidden' : ''}>
-    <div class="field"><label>Código postal</label><input name="zip_to" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required></div>
+    <div class="field"><label>Código postal</label><input name="zip_to" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required value="${esc((() => { try { return localStorage.getItem('atos_zip') || ''; } catch { return ''; } })())}"></div>
     <div class="field"><label>Estado</label><input name="state" required maxlength="80"></div>
     <div class="field"><label>Municipio o alcaldía</label><input name="city" required maxlength="80"></div>
     <div class="field"><label>Colonia</label><input name="neighborhood" required maxlength="80"></div>
@@ -573,19 +638,31 @@ async function compressImage(file) {
 
 // Sticker personalizado: foto o imagen + medidas. Llega al panel y, si quiere, también por WhatsApp
 window.openWholesale = () => {
-  modal(`<h2>Sticker personalizado</h2>
-    <p class="muted">Sube tu foto o imagen y dinos las medidas. Nos llega al panel y te respondemos por WhatsApp.</p>
+  cartModal(`<div class="ck"><button type="button" class="ck-back" onclick="closeModal()">← Volver</button>
+    <h2>Crea tu sticker personalizado</h2>
+    <p class="muted">Diseña a tu gusto · Envío a todo México. Nos llega al panel y te respondemos por WhatsApp.</p>
     <form id="wsForm">
     <div class="field"><label>Foto o imagen</label><input name="file" type="file" accept="image/*" required></div>
     <img id="wsPreview" class="zoom-image" alt="" hidden style="max-height:160px;object-fit:contain;margin-bottom:10px">
-    <div class="field"><label>Medidas (cm)</label><input name="size" required maxlength="40" placeholder="Ej. 7x7"></div>
+    <div class="pd-box"><h3>Medidas y acabado</h3>
+      <p class="pick-label">Tamaño</p>
+      <div class="chp">${['5×5 cm', '8×8 cm', '10×10 cm', 'Otra medida'].map((t, i) => `<label><input type="radio" name="sz" value="${t}" ${i === 1 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
+      <input name="sizeOther" id="szOther" maxlength="30" placeholder="Ej. 7x12 cm" hidden>
+      <p class="pick-label">Acabado</p>
+      <div class="chp">${['Vinilo brillante', 'Vinilo mate'].map((t, i) => `<label><input type="radio" name="fin" value="${t}" ${i === 0 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
+      <p class="pick-label">Cantidad</p>
+      <div class="qty-row"><span class="stepper big"><button type="button" data-wq="-1" aria-label="Quitar uno">−</button><input name="qty" id="wsQty" type="number" inputmode="numeric" min="1" max="10000" value="10"><button type="button" data-wq="1" aria-label="Agregar uno">+</button></span><span class="pd-chip" id="wsMay">Aplica precio mayoreo</span></div></div>
     <div class="field"><label>Detalles (opcional)</label><textarea name="notes" maxlength="400" placeholder="Colores, acabado, para qué lo quieres..."></textarea></div>
     <div class="field"><label>Tu nombre</label><input name="name" required maxlength="80" autocomplete="name"></div>
     <div class="field"><label>Tu WhatsApp</label><input name="phone" type="tel" required pattern="[0-9 +]{10,16}" inputmode="tel" autocomplete="tel"></div>
-    <button class="action" style="width:100%">Enviar mi solicitud</button>
+    <button class="action" style="width:100%">Enviar foto y cotizar →</button>
+    <button type="button" class="pick-now" onclick="closeModal();toggleAI()"><img class="pulpo-mini" src="don-pulpo.jpg" alt="" width="22" height="22" style="vertical-align:middle;margin-right:6px">Cotizar con Don Pulpo</button>
     <div id="wsError"></div></form>
-    <button type="button" class="cart-more" id="wsOnlyWa">Prefiero mandarlo solo por WhatsApp</button>`);
+    <button type="button" class="cart-more" id="wsOnlyWa">Prefiero mandarlo solo por WhatsApp</button></div>`);
   const form = $('wsForm');
+  const syncWs = () => { const q = Math.max(1, Math.floor(Number($('wsQty').value) || 1)); $('wsQty').value = q; $('wsMay').hidden = q < (settings.wholesaleMin || 10); $('szOther').hidden = form.elements.sz.value !== 'Otra medida'; $('szOther').required = !$('szOther').hidden; };
+  form.addEventListener('click', e => { const w = e.target.closest('[data-wq]'); if (w) $('wsQty').value = (Math.floor(Number($('wsQty').value) || 1)) + Number(w.dataset.wq); syncWs(); });
+  form.addEventListener('change', syncWs); syncWs();
   form.elements.file.onchange = async e => {
     const f = e.target.files[0];
     $('wsPreview').hidden = !f;
@@ -602,7 +679,7 @@ window.openWholesale = () => {
       const image = await compressImage(f.get('file'));
       const res = await fetch('/api/order/create', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind: 'custom', image, size: f.get('size').trim(), notes: f.get('notes'), name: f.get('name').trim(), phone: f.get('phone').trim() })
+        body: JSON.stringify({ kind: 'custom', image, size: `${f.get('sz') === 'Otra medida' ? String(f.get('sizeOther') || '').trim() : f.get('sz')} · ${f.get('fin')}`.slice(0, 40), notes: `Cantidad: ${Number(f.get('qty')) || 1} pzas. ${f.get('notes') || ''}`.trim().slice(0, 400), name: f.get('name').trim(), phone: f.get('phone').trim() })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || res.status);
