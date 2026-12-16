@@ -97,13 +97,14 @@ module.exports = async (req, res) => {
       const lines = items.map(i => {
         const p = byId[i.id].data();
         const hasColors = Array.isArray(p.colors) && p.colors.length > 0;
+        if (p.pending) throw fail(409, `"${p.name}" todavía no está disponible.`);
         if (hasColors && !p.colors.includes(i.color)) throw fail(409, `Elige un color disponible para "${p.name}".`);
         if (perColor(p)) {
           const left = Number(p.colorStock[i.color]) || 0;
           if (left < i.qty) throw fail(409, left > 0 ? `De "${p.name}" en ${i.color} solo quedan ${left}.` : `"${p.name}" en ${i.color} se agotó.`);
         }
         const { price: unit, wholesale } = price(p, total[i.id], Number(cfg.wholesaleMin));
-        return { id: i.id, name: hasColors ? `${p.name} · ${i.color}` : String(p.name), color: hasColors ? i.color : '', qty: i.qty, price: unit, wholesale, amount: cents(unit * i.qty) };
+        return { id: i.id, name: hasColors ? `${p.name} · ${i.color}` : String(p.name), color: hasColors ? i.color : '', qty: i.qty, price: unit, wholesale, amount: cents(unit * i.qty), sellerId: String(p.sellerId || '') };
       });
       // Qué se actualiza en cada sticker: el total y, si lleva stock por color, el de cada color
       const updates = ids.map(id => {
@@ -157,7 +158,8 @@ module.exports = async (req, res) => {
     const order = {
       ...(email && { email }), folio, plan, due, name: b.name.trim(), phone: b.phone.trim(),
       address: [b.address.trim(), place || String(b.area).trim()].join(', ').slice(0, 300),
-      items: pre.map(({ id, name, qty, price, color }) => ({ id, name, qty, price, ...(color && { color }) })),
+      items: pre.map(({ id, name, qty, price, color, sellerId }) => ({ id, name, qty, price, ...(color && { color }), ...(sellerId && { sellerId }) })),
+      sellerIds: [...new Set(pre.map(l => l.sellerId).filter(Boolean))],
       ...(coupon && { coupon: { ...coupon, discount } }),
       shipping, carrier, total, paid: 0, status: 'pendiente', stockDeducted: true, createdAt: FieldValue.serverTimestamp()
     };
