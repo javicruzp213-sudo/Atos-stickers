@@ -34,6 +34,9 @@ const clabeOk = c => {
 };
 const isPhoto = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) && s.length <= 400000;
 const PHOTOS = ['selfie', 'ineFront', 'ineBack'];
+// Fotos extra de la verificación facial guiada (giro a la derecha, izquierda, arriba y abajo); opcionales
+const EXTRA = ['selfieR', 'selfieL', 'selfieU', 'selfieD'];
+const ALL = [...PHOTOS, ...EXTRA];
 
 const hits = new Map();
 const limited = req => {
@@ -60,6 +63,7 @@ async function submit(b, req) {
   if (!m || m[1] !== birth.slice(2, 4) || m[2] !== birth.slice(5, 7) || m[3] !== birth.slice(8, 10)) throw fail(400, 'La CURP no es válida o no coincide con tu fecha de nacimiento.');
   if (!clabeOk(clabe)) throw fail(400, 'La CLABE interbancaria no es válida (son 18 dígitos).');
   if (!PHOTOS.every(k => isPhoto(b[k]))) throw fail(400, 'Faltan fotos o son muy pesadas (selfie, INE frente y reverso).');
+  if (!EXTRA.every(k => b[k] == null || b[k] === '' || isPhoto(b[k]))) throw fail(400, 'Alguna foto de la verificación facial es inválida o muy pesada.');
   if (b.consent !== true) throw fail(400, 'Debes aceptar el aviso de privacidad.');
   if (limited(req)) throw fail(429, 'Demasiados intentos. Espera un rato.');
   const ref = db().doc(`vendors/${user.uid}`), old = await ref.get();
@@ -70,7 +74,7 @@ async function submit(b, req) {
     data: encrypt(JSON.stringify({ fullName, birth, curp, clabe }), key),
     createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
   });
-  for (const k of PHOTOS) batch.set(db().doc(`vendorDocs/${user.uid}_${k}`), { photo: encrypt(b[k], key), uid: user.uid });
+  for (const k of ALL.filter(k => b[k])) batch.set(db().doc(`vendorDocs/${user.uid}_${k}`), { photo: encrypt(b[k], key), uid: user.uid });
   await batch.commit();
   return { status: 'revision' };
 }
@@ -97,7 +101,7 @@ async function admin(b, req) {
     const key = keyBuf();
     if (!key) throw fail(503, 'Falta VENDOR_KEY en Vercel');
     const v = snap.data(), data = JSON.parse(decrypt(v.data, key)), photos = {};
-    for (const k of PHOTOS) { const p = await db().doc(`vendorDocs/${id}_${k}`).get(); photos[k] = p.exists ? decrypt(p.data().photo, key) : ''; }
+    for (const k of ALL) { const p = await db().doc(`vendorDocs/${id}_${k}`).get(); photos[k] = p.exists ? decrypt(p.data().photo, key) : ''; }
     await ref.update({ lastViewedAt: FieldValue.serverTimestamp() });
     return { id, storeName: v.storeName, email: v.email, status: v.status, reason: v.reason || '', commission: Number.isFinite(Number(v.commission)) ? Number(v.commission) : 10, ...data, photos };
   }
@@ -123,7 +127,7 @@ async function admin(b, req) {
   if (b.action === 'purge') {
     const batch = db().batch();
     batch.delete(ref);
-    for (const k of PHOTOS) batch.delete(db().doc(`vendorDocs/${id}_${k}`));
+    for (const k of ALL) batch.delete(db().doc(`vendorDocs/${id}_${k}`));
     await batch.commit();
     return { ok: true };
   }
