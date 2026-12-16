@@ -92,7 +92,7 @@ async function admin(b, req) {
   if (b.action === 'list') {
     const snap = await col.get();
     for (const d of snap.docs) { const v = d.data(); if (v.status === 'aprobado') await remind(d.ref, v).catch(() => {}); }
-    const pays = await db().collection('vendorDocs').where('status', '==', 'pendiente').get();
+    const pays = await db().collection('vendorDocs').where('status', '==', 'pendiente').get().catch(() => ({ docs: [] }));
     return { pendingPayments: pays.docs.filter(d => d.data().kind === 'pay').length, vendors: snap.docs.map(d => { const v = d.data(), pl = planOf(v); return { id: d.id, storeName: v.storeName, email: v.email, status: v.status, clabeLast4: v.clabeLast4, plan: v.status === 'aprobado' ? { state: pl.state, paidUntil: pl.paidUntil, proofPending: pl.proofPending } : null, createdAt: v.createdAt?.toMillis?.() || 0 }; }).sort((a, z) => z.createdAt - a.createdAt) };
   }
   if (b.action === 'payments') {
