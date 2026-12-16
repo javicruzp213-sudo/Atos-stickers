@@ -1,7 +1,7 @@
 // Página de registro de vendedores: login, datos, verificación facial guiada con cámara e INE.
 // Todo viaja por HTTPS y el servidor lo guarda cifrado.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, createUserWithEmailAndPassword, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { firebaseConfig, esc } from './config.js';
 
 const auth = getAuth(initializeApp(firebaseConfig));
@@ -30,8 +30,8 @@ async function shrink(file, max = 1000, q = .72) {
 const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
 onAuthStateChanged(auth, u => { user = u; if (u && sessionStorage.getItem('vend_go')) { sessionStorage.removeItem('vend_go'); open(); } });
 getRedirectResult(auth).catch(() => {});
-$('start').onclick = async () => {
-  if (user) return open();
+$('start').onclick = () => (user ? open() : form(''));
+const googleIn = async () => {
   sessionStorage.setItem('vend_go', '1');
   try { await signInWithPopup(auth, prov); } catch (e) {
     if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return signInWithRedirect(auth, prov);
@@ -106,7 +106,11 @@ function form(rejected) {
       <label>Fecha de nacimiento</label><input name="birth" type="date" required max="${new Date().toISOString().slice(0, 10)}">
       <label>CURP</label><input name="curp" required maxlength="18" autocapitalize="characters" style="text-transform:uppercase">
       <label>CLABE interbancaria (18 dígitos, para depositarte)</label><input name="clabe" required inputmode="numeric" maxlength="22">
-      <label>Correo electrónico</label><input value="${esc(user?.email || '')}" readonly>
+      ${user ? `<label>Correo electrónico</label><input value="${esc(user.email || '')}" readonly>` : `<div class="card" style="background:#f6f5fb;margin:14px 0 0"><strong>Tu cuenta de vendedor</strong><p class="muted" style="margin:4px 0 0">Con este correo y contraseña entrarás después a tu panel para ver si te aceptaron.</p>
+        <label>Correo electrónico</label><input name="email" type="email" autocomplete="email" inputmode="email">
+        <label>Contraseña (mínimo 6 caracteres)</label><input name="pass" type="password" autocomplete="new-password">
+        <label>Repite la contraseña</label><input name="pass2" type="password" autocomplete="new-password">
+        <button type="button" class="alt" id="gIn" style="margin-top:10px">Prefiero usar mi cuenta de Google</button></div>`}
       <label>Verificación facial</label>
       <div id="faceBox"><p class="muted">Usaremos tu cámara para tomar 5 fotos de tu cara: de frente, a la derecha, a la izquierda, arriba y abajo. Tendrás unos segundos en cada posición. No grabamos video.</p><button type="button" class="alt" id="faceGo">Abrir cámara y comenzar</button></div>
       ${file('ineFront', 'INE o IFE (frente)', 'Que se lean bien tus datos y tu foto.')}
@@ -116,6 +120,7 @@ function form(rejected) {
       <div id="vError"></div>
     </form>`);
   $('faceGo').onclick = runFace;
+  if ($('gIn')) $('gIn').onclick = googleIn;
   const f = $('vForm'), ine = {};
   f.addEventListener('change', async e => {
     const i = e.target, key = i.name || i.dataset.for; if (!['ineFront', 'ineBack'].includes(key)) return;
@@ -140,13 +145,23 @@ function form(rejected) {
     const sf = f.elements.selfieFile?.files?.[0];
     if (!shots.selfie && !sf) return err('Falta la verificación facial. Toca "Abrir cámara y comenzar".');
     if (!ine.ineFront || !ine.ineBack) return err('Faltan las dos fotos de tu INE.');
+    const em = String(v.email || '').trim().toLowerCase();
+    if (!auth.currentUser) {
+      if (!/^\S+@\S+\.\S+$/.test(em)) return err('Escribe un correo electrónico válido.');
+      if (String(v.pass || '').length < 6) return err('La contraseña debe tener al menos 6 caracteres.');
+      if (v.pass !== v.pass2) return err('Las contraseñas no coinciden.');
+    }
     if (!f.elements.consent.checked) return err('Debes aceptar el aviso de privacidad.');
     const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Enviando…';
     try {
+      if (!auth.currentUser) {
+        try { const cr = await createUserWithEmailAndPassword(auth, em, v.pass); sendEmailVerification(cr.user).catch(() => {}); }
+        catch (x) { throw new Error({ 'auth/email-already-in-use': 'Ese correo ya tiene una cuenta. Entra a tu panel con tu contraseña, o usa otro correo.', 'auth/weak-password': 'La contraseña es muy débil.', 'auth/invalid-email': 'El correo no es válido.' }[x.code] || 'No se pudo crear la cuenta. Intenta de nuevo.'); }
+      }
       const { ineFront, ineBack } = ine;
       const face = shots.selfie ? shots : { selfie: await shrink(sf, 800) };
       await call({ kind: 'vendorSubmit', storeName: v.storeName.trim(), fullName: v.fullName.trim(), birth: b, curp, clabe, ...face, ineFront, ineBack, consent: true });
-      stopCam(); show('<h2>¡Registro enviado!</h2><p class="muted">Tu registro está <strong>en revisión</strong>. Te avisaremos por correo cuando lo aprobemos.</p><a class="go" href="/">Volver a la tienda</a>');
+      stopCam(); show('<h2>¡Registro enviado!</h2><p class="muted">Tu cuenta quedó creada y tu registro está <strong>en revisión</strong>. Entra a tu panel con tu correo y contraseña para ver si ya te aceptaron; también te avisaremos por correo.</p><a class="go" href="/vendedor-panel.html">Ir a mi panel</a><a class="alt" href="/" style="display:block;text-align:center;text-decoration:none;margin-top:8px">Volver a la tienda</a>');
     } catch (ex) { btn.disabled = false; btn.textContent = 'Enviar registro'; err(ex.message); }
   });
 }

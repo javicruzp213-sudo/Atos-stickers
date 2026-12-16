@@ -49,7 +49,7 @@ const limited = req => {
 
 async function submit(b, req) {
   const user = await userFromToken(b.idToken);
-  if (!user || !user.verified) throw fail(401, 'Entra con tu cuenta de Google para registrarte.');
+  if (!user) throw fail(401, 'Crea tu cuenta o entra para registrarte.');
   const key = keyBuf();
   if (!key) throw fail(503, 'El registro de vendedores todavía no está activo.');
   const t = (v, min, max) => typeof v === 'string' && v.trim().length >= min && v.trim().length <= max;
@@ -81,7 +81,7 @@ async function submit(b, req) {
 
 async function status(b) {
   const user = await userFromToken(b.idToken);
-  if (!user || !user.verified) return { status: null };
+  if (!user) return { status: null };
   const s = await db().doc(`vendors/${user.uid}`).get();
   return s.exists ? { status: s.data().status, storeName: s.data().storeName, reason: s.data().reason || '' } : { status: null };
 }
@@ -142,7 +142,7 @@ const int = (v, max) => Math.min(max, Math.max(0, Math.floor(Number(v) || 0)));
 
 async function panel(b) {
   const user = await userFromToken(b.idToken);
-  if (!user || !user.verified) throw fail(401, 'Entra con tu cuenta de Google.');
+  if (!user) throw fail(401, 'Entra con tu correo y contraseña.');
   const vref = db().doc(`vendors/${user.uid}`), vs = await vref.get();
   if (!vs.exists || vs.data().status !== 'aprobado') throw fail(403, 'Tu registro todavía no está aprobado.');
   const vendor = vs.data(), uid = user.uid, commission = Number.isFinite(Number(vendor.commission)) ? Number(vendor.commission) : 10;

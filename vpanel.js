@@ -1,6 +1,6 @@
 // Panel del vendedor: cada vendedor solo ve y modifica lo suyo (el servidor lo valida con su cuenta)
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, sendPasswordResetEmail, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, money, esc } from './config.js';
 
@@ -19,12 +19,28 @@ const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'selec
 $('g').onclick = async () => { err(); try { await signInWithPopup(auth, prov); } catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return signInWithRedirect(auth, prov); err('No se pudo iniciar sesión.'); } };
 getRedirectResult(auth).catch(() => {});
 $('out').onclick = () => signOut(auth);
+$('lf').onsubmit = async e => {
+  e.preventDefault(); err(); const f = e.target.elements;
+  try { await signInWithEmailAndPassword(auth, f.email.value.trim(), f.pass.value); } catch { err('Correo o contraseña incorrectos.'); }
+};
+$('forgot').onclick = async () => {
+  const em = $('lf').elements.email.value.trim(); if (!em) return err('Escribe tu correo arriba y vuelve a tocar "Olvidé mi contraseña".');
+  try { await sendPasswordResetEmail(auth, em); err(''); alert('Si ese correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.'); } catch { err('No se pudo enviar el correo.'); }
+};
 
 onAuthStateChanged(auth, async user => {
   $('login').hidden = !!user; $('out').hidden = !user; $('tabs').hidden = true; $('box').hidden = true;
   ['products', 'orders', 'money'].forEach(t => { $('tab-' + t).hidden = true; });
   if (!user) return;
   try {
+    const st = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'vendorStatus', idToken: await user.getIdToken() }) }).then(r => r.json()).catch(() => ({}));
+    if (st.status !== 'aprobado') {
+      $('box').hidden = false;
+      $('box').innerHTML = st.status === 'revision' ? `<h2>Registro en revisión</h2><span class="pill wait">En revisión</span><p class="muted">Recibimos tu registro como <strong>${esc(st.storeName)}</strong>. Estamos revisando tus datos y documentos. Vuelve a entrar más tarde; también te avisaremos por correo.</p>`
+        : st.status === 'rechazado' ? `<h2>Registro no aprobado</h2><span class="pill off">Rechazado</span><p class="muted">${esc(st.reason || 'Revisa tus datos.')}</p><a class="main" href="/vender.html">Corregir y volver a enviar</a>`
+        : `<h2>Aún no te has registrado</h2><p class="muted">Tu cuenta existe pero falta llenar tu registro de vendedor.</p><a class="main" href="/vender.html">Completar mi registro</a>`;
+      return;
+    }
     me = await api({ action: 'me' });
     $('store').textContent = me.storeName;
     const pal = await getDoc(doc(db, 'settings', 'colors')).catch(() => null);
