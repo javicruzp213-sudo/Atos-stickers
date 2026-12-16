@@ -22,7 +22,7 @@ async function shrink(file, max = 1000, q = .72) {
   return new Promise((ok, no) => {
     const img = new Image(), url = URL.createObjectURL(file);
     img.onload = () => { URL.revokeObjectURL(url); ok(draw(img, img.naturalWidth, img.naturalHeight)); };
-    img.onerror = () => { URL.revokeObjectURL(url); no(new Error('No se pudo leer la foto de tu INE. Tómala de nuevo con la cámara o elige una imagen JPG o PNG.')); };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error('No se pudo leer la foto. Usa "Tomar foto" o elige una imagen JPG o PNG.')); };
     img.src = url;
   });
 }
@@ -95,7 +95,8 @@ async function runFace() {
 }
 
 function form(rejected) {
-  const file = (name, label, hint) => `<label>${label}</label><input type="file" name="${name}" accept="image/*" required><small class="muted">${hint}</small> <small data-st="${name}"></small>`;
+  const file = (name, label, hint) => `<label>${label}</label><input type="file" name="${name}" accept="image/*" hidden><input type="file" data-for="${name}" accept="image/*" capture="environment" hidden>
+      <div class="row2"><button type="button" class="alt" data-cam="${name}">📷 Tomar foto</button><button type="button" class="alt" data-gal="${name}">Elegir de galería</button></div><small class="muted">${hint}</small> <small data-st="${name}"></small>`;
   show(`<h2>Regístrate como vendedor</h2>
     ${rejected ? `<div class="err">Tu registro anterior no fue aprobado: ${esc(rejected)}. Corrige y vuelve a enviarlo.</div>` : ''}
     <p class="muted">Revisamos tu información antes de activar tu tienda.</p>
@@ -117,11 +118,16 @@ function form(rejected) {
   $('faceGo').onclick = runFace;
   const f = $('vForm'), ine = {};
   f.addEventListener('change', async e => {
-    const i = e.target; if (!['ineFront', 'ineBack'].includes(i.name)) return;
-    const n = i.parentElement.querySelector(`[data-st="${i.name}"]`); delete ine[i.name];
+    const i = e.target, key = i.name || i.dataset.for; if (!['ineFront', 'ineBack'].includes(key)) return;
+    const n = f.querySelector(`[data-st="${key}"]`); delete ine[key];
     if (!i.files[0]) return;
-    try { ine[i.name] = await shrink(i.files[0]); n.textContent = '✓ Foto lista'; n.style.color = '#166534'; }
-    catch (x) { n.textContent = x.message; n.style.color = '#991b1b'; i.value = ''; }
+    const heic = /hei[cf]/i.test(i.files[0].type + i.files[0].name);
+    try { ine[key] = await shrink(i.files[0]); n.textContent = '✓ Foto lista'; n.style.color = '#166534'; }
+    catch (x) { n.textContent = heic ? 'Esa foto está en formato HEIC y no se puede leer. Usa "Tomar foto" o elige una imagen JPG o PNG.' : x.message; n.style.color = '#991b1b'; i.value = ''; }
+  });
+  f.addEventListener('click', e => {
+    const c = e.target.closest('[data-cam]')?.dataset.cam, g = e.target.closest('[data-gal]')?.dataset.gal;
+    if (c) f.querySelector(`[data-for="${c}"]`).click(); if (g) f.elements[g].click();
   });
   f.addEventListener('submit', async e => {
     e.preventDefault();
