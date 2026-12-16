@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 let palette = [], products = [], me = null, orders = [];
 
 async function api(body) {
-  const res = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'vendorPanel', idToken: await auth.currentUser.getIdToken(), ...body }) });
+  const res = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'vendorPanel', idToken: await (auth.currentUser || curUser).getIdToken(), ...body }) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'No se pudo completar');
   return data;
@@ -28,12 +28,19 @@ $('forgot').onclick = async () => {
   try { await sendPasswordResetEmail(auth, em); err(''); alert('Si ese correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.'); } catch { err('No se pudo enviar el correo.'); }
 };
 
+let curUser = null, gen = 0;
 onAuthStateChanged(auth, async user => {
+  const my = ++gen;
+  // Firebase a veces avisa "sin sesión" un instante antes de confirmar la sesión: se espera para no mostrar el formulario por error
+  if (!user) { await new Promise(r => setTimeout(r, 1500)); if (my !== gen) return; if (auth.currentUser) user = auth.currentUser; }
+  curUser = user;
   $('login').hidden = !!user; $('out').hidden = !user; $('tabs').hidden = true; $('box').hidden = true;
   ['products', 'orders', 'money', 'ship'].forEach(t => { $('tab-' + t).hidden = true; });
   if (!user) return;
   try {
+    const stale = () => my !== gen;
     const st = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'vendorStatus', idToken: await user.getIdToken() }) }).then(r => r.json()).catch(() => ({}));
+    if (stale()) return;
     if (st.status !== 'aprobado') {
       $('box').hidden = false;
       $('box').innerHTML = st.status === 'revision' ? `<h2>Registro en revisión</h2><span class="pill wait">En revisión</span><p class="muted">Recibimos tu registro como <strong>${esc(st.storeName)}</strong>. Estamos revisando tus datos y documentos. Vuelve a entrar más tarde; también te avisaremos por correo.</p>`
@@ -42,6 +49,7 @@ onAuthStateChanged(auth, async user => {
       return;
     }
     me = await api({ action: 'me' });
+    if (stale()) return;
     $('store').textContent = me.storeName; $('av').textContent = (me.storeName || 'A').trim().charAt(0).toUpperCase();
     const pal = await getDoc(doc(db, 'settings', 'colors')).catch(() => null);
     palette = pal?.exists() ? pal.data().list || [] : [];
