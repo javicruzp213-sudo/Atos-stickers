@@ -187,9 +187,18 @@ async function panel(b) {
   if (b.action === 'delete') { await (await mine(b.id)).ref.delete(); return { ok: true }; }
   if (b.action === 'orders') {
     const snap = await db().collection('orders').where('sellerIds', 'array-contains', uid).limit(150).get();
+    const cents = n => Math.round(n * 100) / 100;
     const orders = snap.docs.map(d => d.data() && { id: d.id, ...d.data() }).filter(o => PAID.includes(o.status)).map(o => {
       const items = (o.items || []).filter(i => i.sellerId === uid).map(({ name, qty, price, color }) => ({ name, qty, price, color: color || '' }));
-      return { id: o.id, folio: o.folio, status: o.status, createdAt: o.createdAt?.toMillis?.() || 0, name: o.name, phone: o.phone, address: o.address, items, amount: items.reduce((n, i) => n + i.price * i.qty, 0), ship: o.vendorShip?.[uid] || null };
+      const amount = items.reduce((n, i) => n + i.price * i.qty, 0), all = (o.items || []).reduce((n, i) => n + i.price * i.qty, 0);
+      const sh = o.vendorShip?.[uid] || null, guideCost = sh && !sh.buying ? Number(sh.cost) || 0 : 0;
+      // El envío que pagó el cliente se reparte entre los vendedores según lo que vendió cada uno
+      const shipPaid = all > 0 ? cents(Number(o.shipping || 0) * amount / all) : 0, fee = cents(amount * commission / 100);
+      return {
+        id: o.id, folio: o.folio, status: o.status, createdAt: o.createdAt?.toMillis?.() || 0, name: o.name, phone: o.phone, address: o.address, items, amount,
+        fee, shipPaid, guideCost, net: cents(amount - fee + shipPaid - guideCost),
+        ship: sh && !sh.buying ? { carrier: sh.carrier, tracking: sh.tracking, trackingUrl: sh.trackingUrl || '', labelUrl: sh.labelUrl || '', auto: !!sh.auto } : null, buying: !!sh?.buying
+      };
     }).sort((a, z) => z.createdAt - a.createdAt);
     return { orders, commission };
   }
@@ -200,6 +209,43 @@ async function panel(b) {
     if (!carrier || !tracking) throw fail(400, 'Escribe la paquetería y el número de guía.');
     await ref.update({ [`vendorShip.${uid}`]: { carrier, tracking, at: Date.now() } });
     return { ok: true };
+  }
+  if (b.action === 'profile') {
+    if (b.save) {
+      const t = (v, n) => String(v || '').trim().slice(0, n), o = { name: t(b.name, 60), phone: t(b.phone, 20).replace(/\D/g, '').slice(-10), zip: t(b.zip, 5), state: t(b.state, 60), city: t(b.city, 60), neighborhood: t(b.neighborhood, 60), street: t(b.street, 45) };
+      if (!/^\d{5}$/.test(o.zip)) throw fail(400, 'El código postal debe tener 5 dígitos.');
+      if (o.phone.length !== 10) throw fail(400, 'El teléfono debe tener 10 dígitos.');
+      if (o.name.length < 2 || o.street.length < 3 || !o.state || !o.city || !o.neighborhood) throw fail(400, 'Completa nombre, calle, colonia, ciudad y estado.');
+      await vref.update({ origin: o });
+      return { origin: o };
+    }
+    return { origin: vendor.origin || null };
+  }
+  if (b.action === 'guide') {
+    const ref = db().doc(`orders/${String(b.orderId || '')}`);
+    if (!vendor.origin) throw fail(400, 'Primero captura tu dirección de envío (pestaña Mi envío).');
+    const o = await db().runTransaction(async tx => {
+      const s = await tx.get(ref), d = s.data();
+      if (!s.exists || !(d.sellerIds || []).includes(uid) || !PAID.includes(d.status)) throw fail(404, 'Pedido no disponible');
+      const cur = d.vendorShip?.[uid];
+      if (cur && (!cur.buying || Date.now() - (cur.at || 0) < 120000)) throw fail(409, cur.buying ? 'Ya se está generando la guía. Espera un momento.' : 'Este pedido ya tiene guía.');
+      tx.update(ref, { [`vendorShip.${uid}`]: { buying: true, at: Date.now() } });
+      return d;
+    });
+    const mineItems = (o.items || []).filter(i => i.sellerId === uid), qty = mineItems.reduce((n, i) => n + i.qty, 0), amount = mineItems.reduce((n, i) => n + i.price * i.qty, 0);
+    try {
+      const r = await require('../skydropx/_buy').buyLabel({
+        order: { name: o.name, phone: o.phone, address: o.address, email: o.email, carrier: o.carrier, total: amount },
+        box: { length: 23, width: 16, height: Math.min(12, 2 + Math.floor(qty / 20)), weight: Math.min(5, Math.max(0.3, 0.1 + qty * 0.02)) },
+        origin: vendor.origin
+      });
+      const rec = { carrier: r.carrier, tracking: r.trackingNumber, trackingUrl: r.trackingUrl, labelUrl: r.labelUrl, shipmentId: r.shipmentId, cost: r.cost, auto: true, at: Date.now() };
+      await ref.update({ [`vendorShip.${uid}`]: rec });
+      return { ok: true, ship: { carrier: rec.carrier, tracking: rec.tracking, trackingUrl: rec.trackingUrl, labelUrl: rec.labelUrl, auto: true }, cost: r.cost };
+    } catch (e) {
+      await ref.update({ [`vendorShip.${uid}`]: FieldValue.delete() }).catch(() => {});
+      throw fail(e.status && e.status < 600 ? e.status : 502, 'No se pudo generar la guía: ' + String(e.message || '').replace(/^Skydropx \d+: /, '').slice(0, 160));
+    }
   }
   throw fail(400, 'Acción inválida');
 }
