@@ -30,11 +30,15 @@ $('forgot').onclick = async () => {
   try { await sendPasswordResetEmail(auth, em); err(''); alert('Si ese correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.'); } catch { err('No se pudo enviar el correo.'); }
 };
 
-let curUser = null, gen = 0;
+let curUser = null, gen = 0, flowUid = null;
 onAuthStateChanged(auth, async user => {
-  const my = ++gen;
-  // Firebase a veces avisa "sin sesión" un instante antes de confirmar la sesión: se espera para no mostrar el formulario por error
-  if (!user) { await new Promise(r => setTimeout(r, 1500)); if (my !== gen) return; if (auth.currentUser) user = auth.currentUser; }
+  if (user && user.uid === flowUid) return; // aviso repetido de la misma sesión: no se vuelve a dibujar la pantalla
+  if (!user) {
+    // Firebase a veces avisa "sin sesión" un instante (o desde otra pestaña): se espera y se vuelve a revisar antes de mostrar el formulario
+    const g0 = gen; await new Promise(r => setTimeout(r, 1500)); if (g0 !== gen) return;
+    const c = auth.currentUser; if (c) { if (c.uid === flowUid) return; user = c; }
+  }
+  const my = ++gen; flowUid = user ? user.uid : null;
   curUser = user;
   $('login').hidden = !!user; $('out').hidden = !user; $('tabs').hidden = true; $('box').hidden = true;
   ['products', 'orders', 'money', 'ship'].forEach(t => { $('tab-' + t).hidden = true; });
