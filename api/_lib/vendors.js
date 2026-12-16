@@ -8,7 +8,9 @@ const fail = (code, message) => Object.assign(new Error(message), { code });
 const keyBuf = () => {
   const k = String(process.env.VENDOR_KEY || '').trim();
   const b = /^[0-9a-f]{64}$/i.test(k) ? Buffer.from(k, 'hex') : Buffer.from(k, 'base64');
-  return b.length === 32 ? b : null;
+  if (b.length === 32) return b;
+  // Frase larga (24+ caracteres): se convierte en clave con scrypt, para poder escribirla a mano desde el celular
+  return k.length >= 24 ? crypto.scryptSync(k, 'astoz-vendor-v1', 32) : null;
 };
 const encrypt = (plain, key) => {
   const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', key, iv);
