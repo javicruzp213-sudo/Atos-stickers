@@ -16,15 +16,16 @@ async function call(body) {
   if (!res.ok) throw new Error(data.error || 'No se pudo completar');
   return data;
 }
-function shrink(file, max = 1000, q = .72) {
+async function shrink(file, max = 1000, q = .72) {
+  const draw = (src, w, h) => { const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
+  try { const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); const r = draw(bmp, bmp.width, bmp.height); bmp.close?.(); return r; } catch {}
   return new Promise((ok, no) => {
     const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', q)); };
-    img.onerror = () => { URL.revokeObjectURL(url); no(new Error('No se pudo leer la foto')); };
+    img.onload = () => { URL.revokeObjectURL(url); ok(draw(img, img.naturalWidth, img.naturalHeight)); };
+    img.onerror = () => { URL.revokeObjectURL(url); no(new Error('No se pudo leer la foto de tu INE. Tómala de nuevo con la cámara o elige una imagen JPG o PNG.')); };
     img.src = url;
   });
 }
-
 // ---- Entrada ----
 const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
 onAuthStateChanged(auth, u => { user = u; if (u && sessionStorage.getItem('vend_go')) { sessionStorage.removeItem('vend_go'); open(); } });
@@ -94,7 +95,7 @@ async function runFace() {
 }
 
 function form(rejected) {
-  const file = (name, label, hint) => `<label>${label}</label><input type="file" name="${name}" accept="image/*" required><small class="muted">${hint}</small>`;
+  const file = (name, label, hint) => `<label>${label}</label><input type="file" name="${name}" accept="image/*" required><small class="muted">${hint}</small> <small data-st="${name}"></small>`;
   show(`<h2>Regístrate como vendedor</h2>
     ${rejected ? `<div class="err">Tu registro anterior no fue aprobado: ${esc(rejected)}. Corrige y vuelve a enviarlo.</div>` : ''}
     <p class="muted">Revisamos tu información antes de activar tu tienda.</p>
@@ -114,7 +115,14 @@ function form(rejected) {
       <div id="vError"></div>
     </form>`);
   $('faceGo').onclick = runFace;
-  const f = $('vForm');
+  const f = $('vForm'), ine = {};
+  f.addEventListener('change', async e => {
+    const i = e.target; if (!['ineFront', 'ineBack'].includes(i.name)) return;
+    const n = i.parentElement.querySelector(`[data-st="${i.name}"]`); delete ine[i.name];
+    if (!i.files[0]) return;
+    try { ine[i.name] = await shrink(i.files[0]); n.textContent = '✓ Foto lista'; n.style.color = '#166534'; }
+    catch (x) { n.textContent = x.message; n.style.color = '#991b1b'; i.value = ''; }
+  });
   f.addEventListener('submit', async e => {
     e.preventDefault();
     const err = m => { $('vError').innerHTML = `<div class="err">${esc(m)}</div>`; };
@@ -125,11 +133,11 @@ function form(rejected) {
     if (!clabeOk(clabe)) return err('La CLABE no es válida. Revisa los 18 dígitos.');
     const sf = f.elements.selfieFile?.files?.[0];
     if (!shots.selfie && !sf) return err('Falta la verificación facial. Toca "Abrir cámara y comenzar".');
-    if (!f.elements.ineFront.files[0] || !f.elements.ineBack.files[0]) return err('Faltan las dos fotos de tu INE.');
+    if (!ine.ineFront || !ine.ineBack) return err('Faltan las dos fotos de tu INE.');
     if (!f.elements.consent.checked) return err('Debes aceptar el aviso de privacidad.');
     const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Enviando…';
     try {
-      const [ineFront, ineBack] = await Promise.all([shrink(f.elements.ineFront.files[0]), shrink(f.elements.ineBack.files[0])]);
+      const { ineFront, ineBack } = ine;
       const face = shots.selfie ? shots : { selfie: await shrink(sf, 800) };
       await call({ kind: 'vendorSubmit', storeName: v.storeName.trim(), fullName: v.fullName.trim(), birth: b, curp, clabe, ...face, ineFront, ineBack, consent: true });
       stopCam(); show('<h2>¡Registro enviado!</h2><p class="muted">Tu registro está <strong>en revisión</strong>. Te avisaremos por correo cuando lo aprobemos.</p><a class="go" href="/">Volver a la tienda</a>');
