@@ -84,6 +84,7 @@ module.exports = async (req, res) => {
     const ids = [...new Set(items.map(i => i.id))];
     const refs = ids.map(id => d.doc(`products/${id}`));
     // Las piezas de un sticker se suman entre colores: el stock y el precio de mayoreo dependen del total
+    let planMap = null;
     const build = snaps => {
       const byId = Object.fromEntries(snaps.map(sn => [sn.id, sn]));
       const total = {};
@@ -98,6 +99,7 @@ module.exports = async (req, res) => {
         const p = byId[i.id].data();
         const hasColors = Array.isArray(p.colors) && p.colors.length > 0;
         if (p.pending) throw fail(409, `"${p.name}" todavía no está disponible.`);
+        if (planMap && p.sellerId && !(Number(planMap[p.sellerId]) > Date.now())) throw fail(409, `"${p.name}" no está disponible por ahora.`);
         if (hasColors && !p.colors.includes(i.color)) throw fail(409, `Elige un color disponible para "${p.name}".`);
         if (perColor(p)) {
           const left = Number(p.colorStock[i.color]) || 0;
@@ -119,6 +121,8 @@ module.exports = async (req, res) => {
       });
       return { lines, updates };
     };
+    const planDoc = await d.doc('settings/vendorPlans').get().catch(() => null);
+    planMap = planDoc && planDoc.exists ? planDoc.data().map || {} : null; // cuota mensual de vendedores
     const pre = build(await d.getAll(...refs)).lines;
     const pieces = pre.reduce((n, l) => n + l.qty, 0);
     const subtotal = cents(pre.reduce((n, l) => n + l.amount, 0));

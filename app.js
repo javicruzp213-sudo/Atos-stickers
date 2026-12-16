@@ -376,6 +376,13 @@ const shippingForm = () => { const p = savedAddr(); return `<form id="shipForm">
   <div id="shipError"></div>
 </form>`; };
 
+// Oculta productos de vendedores sin aprobar y los de vendedores cuya cuota mensual no está al corriente
+async function visibleOnly(list) {
+  let map = null;
+  try { const s = await getDoc(doc(db, 'settings', 'vendorPlans')); if (s.exists()) map = s.data().map || {}; } catch {}
+  return list.filter(p => !p.pending && (!map || !p.sellerId || Number(map[p.sellerId]) > Date.now()));
+}
+
 async function getShipping(e) {
   e.preventDefault();
   const address = Object.fromEntries(new FormData(e.target));
@@ -599,7 +606,7 @@ async function placeOrder(e) {
     const data = await res.json().catch(() => ({}));
     if (res.status === 409 || res.status === 422) {
       // Cambió stock, precio o envío: se recarga el catálogo y el carrito muestra lo vigente
-      try { const fresh = await getDocs(collection(db, 'products')); products = fresh.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => !p.pending); renderProducts(); } catch {}
+      try { const fresh = await getDocs(collection(db, 'products')); products = (await visibleOnly(fresh.docs.map(d => ({ id: d.id, ...d.data() })))); renderProducts(); } catch {}
       quote = null;
       if (/cup[oó]n/i.test(data.error || '')) coupon = null;
       window.openCart();
@@ -719,7 +726,7 @@ try {
   const [list, config, palette] = await Promise.all([getDocs(collection(db, 'products')), getDoc(doc(db, 'settings', 'store')), getDoc(doc(db, 'settings', 'colors')).catch(() => null)]);
   colors = palette?.exists() ? (palette.data().list || []) : [];
   settings = { ...defaults, ...(config.exists() ? config.data() : {}) };
-  products = list.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => !p.pending); // los de vendedores sin aprobar no se muestran
+  products = await visibleOnly(list.docs.map(d => ({ id: d.id, ...d.data() }))); // se ocultan los de vendedores sin aprobar o sin cuota al corriente
   // quita del carrito lo que ya no existe o se agotó (si no, el contador no coincide con el carrito)
   const valid = totals().lines;
   const before = cart.length;

@@ -1191,13 +1191,15 @@ const VST = { revision: ['En revisión', '#b45309', '#fdf0e1'], aprobado: ['Apro
 let vendors = [];
 async function loadVendors() {
   try {
-    vendors = (await vcall({ action: 'list' })).vendors;
+    const lr = await vcall({ action: 'list' }); vendors = lr.vendors; vendors.pendingPayments = lr.pendingPayments;
     const pend = vendors.filter(v => v.status === 'revision').length;
-    $('vendBadge').textContent = pend ? `(${pend} por revisar)` : '';
+    const np = vendors.pendingPayments || 0;
+    $('vendBadge').textContent = [pend ? `${pend} por revisar` : '', np ? `${np} pago${np > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ').replace(/^(.+)$/, '($1)').replace('()', '');
+    loadPayments(np);
     $('sellerList').innerHTML = vendors.filter(v => v.status === 'aprobado').map(v => `<option value="${esc(v.storeName)}">`).join('');
     $('vendList').innerHTML = vendors.map(v => { const s = VST[v.status] || VST.revision; return `<div class="card"><strong>${esc(v.storeName)}</strong> <span style="background:${s[2]};color:${s[1]};padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700">${s[0]}</span>
       <p class="muted">${esc(v.email)} · CLABE ****${esc(v.clabeLast4 || '')}${v.createdAt ? ' · ' + new Date(v.createdAt).toLocaleDateString('es-MX') : ''}</p>
-      <button type="button" class="alt" data-vview="${esc(v.id)}">Revisar documentos</button></div>`; }).join('') || '<p class="muted">Todavía no hay registros.</p>';
+      ${v.plan ? `<p class="muted">Cuota: <strong>${({ activa: 'al corriente', por_vencer: 'por vencer', vencida: 'vencida (pausada)', suspendida: 'rechazada (pausada)', sin_aceptar: 'sin aceptar' })[v.plan.state] || v.plan.state}</strong>${v.plan.paidUntil ? ' · hasta ' + new Date(v.plan.paidUntil).toLocaleDateString('es-MX') : ''}</p>` : ''}<button type="button" class="alt" data-vview="${esc(v.id)}">Revisar documentos</button></div>`; }).join('') || '<p class="muted">Todavía no hay registros.</p>';
   } catch (e) { $('vendList').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
 }
 $('vendBox').addEventListener('toggle', () => { if ($('vendBox').open) loadVendors(); });
@@ -1210,7 +1212,7 @@ document.addEventListener('click', async e => {
       $('vendDetail').innerHTML = '<p class="muted">Descifrando…</p>'; $('vendDialog').showModal();
       const v = await vcall({ action: 'view', id: view }), s = VST[v.status] || VST.revision;
       $('vendDetail').innerHTML = `<h3>${esc(v.storeName)} <small style="color:${s[1]}">${s[0]}</small></h3>
-        <p><strong>Nombre:</strong> ${esc(v.fullName)}<br><strong>Nacimiento:</strong> ${esc(v.birth)}<br><strong>CURP:</strong> ${esc(v.curp)}<br><strong>CLABE:</strong> ${esc(v.clabe)}<br><strong>Correo:</strong> ${esc(v.email)}<br><strong>Comisión ASTOZ:</strong> ${Number(v.commission)}% <button type="button" class="alt" data-vcomm="${esc(v.id)}" data-cur="${Number(v.commission)}">Cambiar</button>${v.reason ? `<br><strong>Motivo de rechazo:</strong> ${esc(v.reason)}` : ''}</p>
+        <p><strong>Nombre:</strong> ${esc(v.fullName)}<br><strong>Nacimiento:</strong> ${esc(v.birth)}<br><strong>CURP:</strong> ${esc(v.curp)}<br><strong>CLABE:</strong> ${esc(v.clabe)}<br><strong>Correo:</strong> ${esc(v.email)}<br><strong>Cuota mensual:</strong> ${esc(v.plan?.state || '')}${v.plan?.paidUntil ? ' hasta ' + new Date(v.plan.paidUntil).toLocaleDateString('es-MX') : ''} <button type="button" class="alt" data-vgrant="${esc(v.id)}">Registrar pago (+30 días)</button><br><strong>Comisión ASTOZ:</strong> ${Number(v.commission)}% <button type="button" class="alt" data-vcomm="${esc(v.id)}" data-cur="${Number(v.commission)}">Cambiar</button>${v.reason ? `<br><strong>Motivo de rechazo:</strong> ${esc(v.reason)}` : ''}</p>
         <p class="muted">Compara la selfie con la foto de la INE. Toca una foto para verla en grande.</p>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${['selfie', 'selfieR', 'selfieL', 'selfieU', 'selfieD', 'ineFront', 'ineBack'].filter(k => v.photos[k]).map(k => `<div><small>${{ selfie: 'Cara de frente', selfieR: 'Gira a su derecha', selfieL: 'Gira a su izquierda', selfieU: 'Mira arriba', selfieD: 'Mira abajo', ineFront: 'INE frente', ineBack: 'INE reverso' }[k]}</small><img data-zoom src="${esc(v.photos[k])}" alt="" style="width:100%;border-radius:8px;object-fit:cover;aspect-ratio:3/4"></div>`).join('')}</div>
         <div class="actions two" style="margin-top:12px"><button type="button" class="btn" data-vdecide="aprobado" data-id="${esc(v.id)}">Aprobar</button><button type="button" class="alt" data-vdecide="rechazado" data-id="${esc(v.id)}">Rechazar</button></div>
@@ -1237,4 +1239,20 @@ document.addEventListener('click', async e => {
   const v = prompt('Comisión de ASTOZ sobre las ventas de este vendedor (%):', b.dataset.cur);
   if (v === null) return;
   try { await vcall({ action: 'commission', id: b.dataset.vcomm, value: Number(v) }); alert('Comisión guardada: ' + Number(v) + '%'); } catch (err) { alert(err.message); }
+});
+
+async function loadPayments(n) {
+  if (!n) { $('payList').innerHTML = ''; return; }
+  try {
+    const { payments } = await vcall({ action: 'payments' });
+    $('payList').innerHTML = `<h3 style="margin:8px 0">Pagos de cuota por revisar</h3>` + payments.map(p => `<div class="card"><strong>${esc(p.storeName)}</strong> · $${Number(p.amount)}<p class="muted">${esc(p.reference || 'Sin referencia')} · ${new Date(p.createdAt).toLocaleString('es-MX')}</p><img class="receipt" src="${esc(p.image)}" alt="Comprobante"><div class="actions"><button type="button" data-payok="${esc(p.id)}">Confirmar pago (+30 días)</button><button type="button" class="alt" data-payno="${esc(p.id)}">Rechazar</button></div></div>`).join('');
+  } catch (err) { $('payList').innerHTML = `<p class="muted">${esc(err.message)}</p>`; }
+}
+document.addEventListener('click', async e => {
+  const ok = e.target.closest('[data-payok]')?.dataset.payok, no = e.target.closest('[data-payno]')?.dataset.payno, gr = e.target.closest('[data-vgrant]')?.dataset.vgrant;
+  try {
+    if (ok) { if (!confirm('¿Confirmas que recibiste el pago de $300?')) return; await vcall({ action: 'payDecide', paymentId: ok, decision: 'aprobado' }); loadVendors(); }
+    if (no) { const r = prompt('Motivo del rechazo (se le envía al vendedor):'); if (!r) return; await vcall({ action: 'payDecide', paymentId: no, decision: 'rechazado', reason: r }); loadVendors(); }
+    if (gr) { if (!confirm('¿Registrar un pago de $300 y activar 30 días más?')) return; await vcall({ action: 'grant', id: gr }); alert('Listo, cuenta activa 30 días más.'); loadVendors(); }
+  } catch (err) { alert(err.message); }
 });

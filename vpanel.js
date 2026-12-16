@@ -57,7 +57,8 @@ onAuthStateChanged(auth, async user => {
     $('store').textContent = me.storeName; $('av').textContent = (me.storeName || 'A').trim().charAt(0).toUpperCase();
     const pal = await getDoc(doc(db, 'settings', 'colors')).catch(() => null);
     palette = pal?.exists() ? pal.data().list || [] : [];
-    $('tabs').hidden = false; show('products');
+    if (me.plan.locked) return planScreen();
+    $('tabs').hidden = false; planBar(); show('products');
   } catch (e) {
     $('box').hidden = false;
     $('box').innerHTML = `<h2>Panel no disponible</h2><p class="muted">${esc(e.message)}</p><p class="muted">Si ya te registraste, espera a que ASTOZ apruebe tu registro. Si no, <a href="/">regístrate como vendedor desde la tienda</a> (menú → Vende en ASTOZ).</p>`;
@@ -172,4 +173,49 @@ async function loadProfile() {
     try { await api({ action: 'profile', save: true, ...Object.fromEntries(['name', 'phone', 'zip', 'state', 'city', 'neighborhood', 'street'].map(k => [k, f[k].value])) }); err(''); alert('Dirección guardada. Ya puedes generar guías.'); }
     catch (x) { err(x.message); }
   };
+}
+
+// ---- Cuota mensual por usar la plataforma ----
+const dt = ms => new Date(ms).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+function planBar() {
+  const p = me.plan; $('planBar').innerHTML = '';
+  if (p.state === 'por_vencer') $('planBar').innerHTML = `<div class="card" style="background:#fef3c7;border-color:#f6d98a"><strong>Tu cuota mensual vence ${p.daysLeft <= 1 ? 'mañana o hoy' : 'en ' + p.daysLeft + ' días'}</strong><p class="muted" style="margin:4px 0 10px">Paga $${p.amount} antes del ${dt(p.paidUntil)} para que tu cuenta siga abierta.</p><button class="main" type="button" id="payNow">${p.proofPending ? 'Ver mi comprobante' : 'Pagar ahora'}</button></div>`;
+  else if (p.state === 'activa') $('planBar').innerHTML = `<p class="muted" style="margin:0 0 10px;text-align:center">Cuota al corriente hasta el ${dt(p.paidUntil)}</p>`;
+  $('payNow')?.addEventListener('click', () => planScreen(true));
+}
+async function planScreen(fromActive) {
+  err(); $('tabs').hidden = true; ['products', 'orders', 'money', 'ship'].forEach(t => { $('tab-' + t).hidden = true; }); $('planBar').innerHTML = '';
+  const box = $('box'); box.hidden = false;
+  let r; try { r = await api({ action: 'plan' }); } catch (e) { box.innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+  const pl = r.plan, back = fromActive ? '<button class="alt" type="button" id="backPanel" style="margin-top:10px;width:100%">Volver a mi panel</button>' : '';
+  const fee = `<span class="pill wait">$${pl.amount} al mes</span>`;
+  const info = `<p class="muted">Es la cuota por usar la plataforma ASTOZ (tu tienda, tu panel, guías y pedidos). <strong>No es una membresía.</strong> Se paga cada mes y te avisamos 3 días antes de que venza.</p>`;
+  const done = () => { box.innerHTML += ''; };
+  const pay = () => {
+    box.innerHTML = `<h2>Datos para pagar</h2>${fee}<p class="muted" style="margin-top:8px">Haz una transferencia SPEI de <strong>$${pl.amount}</strong> y sube tu comprobante.</p>
+      <table class="bd"><tr><td>Beneficiario</td><td>${esc(r.bank.beneficiary)}</td></tr><tr><td>Banco</td><td>${esc(r.bank.bank)}</td></tr><tr><td>CLABE</td><td><strong>${esc(r.bank.clabe)}</strong></td></tr><tr><td>Concepto</td><td>${esc(r.concept)}</td></tr><tr><td>Monto</td><td><strong>$${pl.amount}.00</strong></td></tr></table>
+      ${pl.lastRejection ? `<p class="muted" style="color:#b91c1c">Tu comprobante anterior no se pudo validar: ${esc(pl.lastRejection)}</p>` : ''}
+      <label>Comprobante de pago (foto o captura)</label><input type="file" id="pf" accept="image/*"><label>Referencia o clave de rastreo (opcional)</label><input id="pr" maxlength="60">
+      <button class="main" type="button" id="sendPay" style="margin-top:14px">Enviar comprobante</button>${back}`;
+    $('sendPay').onclick = async () => {
+      const f = $('pf').files[0]; if (!f) return err('Selecciona la foto de tu comprobante.');
+      $('sendPay').disabled = true; err();
+      try { await api({ action: 'planProof', image: await shrink(f, 1100, .72), reference: $('pr').value }); planScreen(fromActive); } catch (x) { err(x.message); $('sendPay').disabled = false; }
+    };
+    $('backPanel')?.addEventListener('click', () => location.reload());
+  };
+  if (pl.proofPending) {
+    box.innerHTML = `<h2>Comprobante en revisión</h2><span class="pill wait">En revisión</span><p class="muted" style="margin-top:8px">Recibimos tu comprobante. En cuanto ASTOZ confirme tu pago, tu cuenta se abre y te llega un correo.</p><button class="alt" type="button" id="recheck" style="width:100%">Revisar de nuevo</button>${back}`;
+    $('recheck').onclick = () => location.reload(); $('backPanel')?.addEventListener('click', () => location.reload()); return;
+  }
+  if (pl.state === 'sin_aceptar') {
+    box.innerHTML = `<h2>Activa tu cuenta</h2>${fee}${info}<p class="muted">Para empezar a vender, acepta el pago mensual y envía tu primer pago.</p>
+      <button class="main" type="button" id="acc" style="margin-top:10px">Aceptar pago mensual</button><button class="danger" type="button" id="rej" style="margin-top:10px;width:100%">Rechazar</button>`;
+    $('acc').onclick = async () => { try { await api({ action: 'planAccept' }); pay(); } catch (x) { err(x.message); } };
+    $('rej').onclick = async () => { if (!confirm('Si rechazas, tu cuenta se cierra temporalmente y tus stickers se ocultan hasta que pagues. ¿Rechazar?')) return; try { await api({ action: 'planReject' }); planScreen(); } catch (x) { err(x.message); } };
+    return;
+  }
+  if (pl.state === 'activa' || pl.state === 'por_vencer') return pay();
+  box.innerHTML = `<h2>${pl.state === 'vencida' ? 'Tu cuota venció' : 'Cuenta cerrada temporalmente'}</h2><span class="pill off">En pausa</span>${info}<p class="muted">${pl.state === 'vencida' ? `Venció el ${dt(pl.paidUntil)}. ` : ''}Tus stickers están ocultos y no puedes recibir pedidos nuevos hasta que pagues.</p><button class="main" type="button" id="payGo" style="margin-top:10px">Pagar $${pl.amount} y reactivar</button>`;
+  $('payGo').onclick = async () => { try { await api({ action: 'planAccept' }); } catch {} pay(); };
 }

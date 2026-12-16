@@ -91,7 +91,36 @@ async function admin(b, req) {
   const col = db().collection('vendors');
   if (b.action === 'list') {
     const snap = await col.get();
-    return { vendors: snap.docs.map(d => { const v = d.data(); return { id: d.id, storeName: v.storeName, email: v.email, status: v.status, clabeLast4: v.clabeLast4, createdAt: v.createdAt?.toMillis?.() || 0 }; }).sort((a, z) => z.createdAt - a.createdAt) };
+    for (const d of snap.docs) { const v = d.data(); if (v.status === 'aprobado') await remind(d.ref, v).catch(() => {}); }
+    const pays = await db().collection('vendorDocs').where('status', '==', 'pendiente').get();
+    return { pendingPayments: pays.docs.filter(d => d.data().kind === 'pay').length, vendors: snap.docs.map(d => { const v = d.data(), pl = planOf(v); return { id: d.id, storeName: v.storeName, email: v.email, status: v.status, clabeLast4: v.clabeLast4, plan: v.status === 'aprobado' ? { state: pl.state, paidUntil: pl.paidUntil, proofPending: pl.proofPending } : null, createdAt: v.createdAt?.toMillis?.() || 0 }; }).sort((a, z) => z.createdAt - a.createdAt) };
+  }
+  if (b.action === 'payments') {
+    const snap = await db().collection('vendorDocs').where('status', '==', 'pendiente').get();
+    return { payments: snap.docs.filter(d => d.data().kind === 'pay').map(d => ({ id: d.id, ...d.data(), createdAt: d.data().createdAt || 0 })).sort((a, z) => z.createdAt - a.createdAt) };
+  }
+  if (b.action === 'payDecide') {
+    const pref = db().doc(`vendorDocs/${String(b.paymentId || '').replace(/[^A-Za-z0-9_-]/g, '')}`), ps = await pref.get();
+    if (!ps.exists || ps.data().kind !== 'pay' || ps.data().status !== 'pendiente') throw fail(404, 'Pago no disponible');
+    const pay = ps.data(), vref = col.doc(pay.uid), vs = await vref.get(), v = vs.data();
+    if (b.decision === 'aprobado') {
+      await pref.update({ status: 'aprobado', decidedAt: Date.now() });
+      const until = await addMonth(vref, v);
+      return { ok: true, until };
+    }
+    const reason = String(b.reason || '').trim().slice(0, 300);
+    if (!reason) throw fail(400, 'Escribe el motivo del rechazo');
+    await pref.update({ status: 'rechazado', reason, decidedAt: Date.now() });
+    await vref.update({ 'plan.proofPending': false, 'plan.lastRejection': reason });
+    await planMail(v, 'No pudimos validar tu comprobante', `Hola ${v.storeName},
+
+No pudimos validar tu comprobante de pago.
+
+Motivo: ${reason}
+
+Puedes enviar otro desde tu panel:
+https://atosstickers.vercel.app/vendedor-panel.html`);
+    return { ok: true };
   }
   const id = String(b.id || '');
   if (!/^[A-Za-z0-9]{10,40}$/.test(id)) throw fail(400, 'Vendedor inválido');
@@ -103,7 +132,7 @@ async function admin(b, req) {
     const v = snap.data(), data = JSON.parse(decrypt(v.data, key)), photos = {};
     for (const k of ALL) { const p = await db().doc(`vendorDocs/${id}_${k}`).get(); photos[k] = p.exists ? decrypt(p.data().photo, key) : ''; }
     await ref.update({ lastViewedAt: FieldValue.serverTimestamp() });
-    return { id, storeName: v.storeName, email: v.email, status: v.status, reason: v.reason || '', commission: Number.isFinite(Number(v.commission)) ? Number(v.commission) : 10, ...data, photos };
+    return { id, storeName: v.storeName, email: v.email, status: v.status, reason: v.reason || '', commission: Number.isFinite(Number(v.commission)) ? Number(v.commission) : 10, plan: planOf(v), ...data, photos };
   }
   if (b.action === 'decide') {
     const decision = b.decision === 'aprobado' ? 'aprobado' : b.decision === 'rechazado' ? 'rechazado' : null;
@@ -112,12 +141,17 @@ async function admin(b, req) {
     if (decision === 'rechazado' && !reason) throw fail(400, 'Escribe el motivo del rechazo');
     await ref.update({ status: decision, reason: decision === 'rechazado' ? reason : '', decidedAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     const v = snap.data();
+    publishPlans().catch(e => console.warn('Planes:', e.message));
     try {
       await sendMail(v.email, decision === 'aprobado' ? 'Tu registro como vendedor fue aprobado' : 'Tu registro como vendedor no fue aprobado',
-        decision === 'aprobado' ? `Hola, ${v.storeName}:\n\nTu registro como vendedor en ASTOZ fue aprobado. Pronto te contactaremos para activar tu tienda.\n\nGracias por unirte a ASTOZ.`
+        decision === 'aprobado' ? `Hola, ${v.storeName}:\n\nTu registro como vendedor en ASTOZ fue aprobado. Para activar tu tienda entra a tu panel, acepta la cuota mensual de $300 por usar la plataforma y envía tu comprobante de pago:\nhttps://atosstickers.vercel.app/vendedor-panel.html\n\nGracias por unirte a ASTOZ.`
           : `Hola, ${v.storeName}:\n\nTu registro como vendedor no pudo aprobarse.\n\nMotivo: ${reason}\n\nPuedes volver a enviar tu registro corrigiendo estos datos desde la tienda.`);
     } catch (err) { console.warn('Correo de vendedor:', err.message); }
     return { ok: true };
+  }
+  if (b.action === 'grant') {
+    if (snap.data().status !== 'aprobado') throw fail(400, 'El vendedor no está aprobado');
+    return { ok: true, until: await addMonth(ref, snap.data()) };
   }
   if (b.action === 'commission') {
     const c = Number(b.value);
@@ -139,6 +173,44 @@ async function admin(b, req) {
 const PAID = ['en preparación', 'enviado', 'entregado'];
 const photoOk = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) && s.length <= 400000;
 const int = (v, max) => Math.min(max, Math.max(0, Math.floor(Number(v) || 0)));
+
+// ---- Cuota mensual por usar la plataforma ----
+const PLAN_FEE = 300, DAY = 86400000, WARN_DAYS = 3;
+const fmtDate = ms => new Date(ms).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Mexico_City' });
+function planOf(v) {
+  const p = v.plan || {}, until = Number(p.paidUntil) || 0, now = Date.now();
+  let state;
+  if (p.suspended) state = 'suspendida';
+  else if (!p.accepted) state = 'sin_aceptar';
+  else if (until <= now) state = 'vencida';
+  else state = until - now <= WARN_DAYS * DAY ? 'por_vencer' : 'activa';
+  return { state, paidUntil: until, amount: PLAN_FEE, locked: !['activa', 'por_vencer'].includes(state), daysLeft: Math.max(0, Math.ceil((until - now) / DAY)), proofPending: !!p.proofPending, lastRejection: p.lastRejection || '' };
+}
+// Mapa público uid → hasta cuándo está al corriente (la tienda oculta los productos de quien no lo está)
+async function publishPlans() {
+  const snap = await db().collection('vendors').where('status', '==', 'aprobado').get(), map = {};
+  snap.docs.forEach(d => { const pl = planOf(d.data()); map[d.id] = pl.locked ? 0 : pl.paidUntil; });
+  await db().doc('settings/vendorPlans').set({ map, updatedAt: Date.now() });
+}
+async function planMail(v, subject, text) { try { await sendMail(v.email, subject, text); } catch (err) { console.warn('Correo de cuota:', err.message); } }
+// Avisos por correo: 3 días antes de vencer y cuando la cuenta se pausa (una vez por ciclo)
+async function remind(ref, v) {
+  const pl = planOf(v), p = v.plan || {};
+  if (pl.state === 'por_vencer' && p.remindedFor !== pl.paidUntil) {
+    await ref.update({ 'plan.remindedFor': pl.paidUntil });
+    await planMail(v, 'Tu cuota mensual de ASTOZ vence pronto', `Hola ${v.storeName},\n\nTu cuota mensual de $${PLAN_FEE} por usar la plataforma vence el ${fmtDate(pl.paidUntil)} (faltan ${pl.daysLeft} día${pl.daysLeft === 1 ? '' : 's'}).\n\nPaga desde tu panel para que tu cuenta siga abierta:\nhttps://atosstickers.vercel.app/vendedor-panel.html\n\nSi no se paga, tu cuenta se cierra temporalmente y tus stickers se ocultan hasta que pagues.\n\nASTOZ`);
+  } else if (pl.state === 'vencida' && p.expiredFor !== pl.paidUntil) {
+    await ref.update({ 'plan.expiredFor': pl.paidUntil });
+    await planMail(v, 'Tu cuenta de ASTOZ está en pausa', `Hola ${v.storeName},\n\nTu cuota mensual de $${PLAN_FEE} venció y tu cuenta está cerrada temporalmente. Tus stickers están ocultos.\n\nPaga desde tu panel para reabrirla:\nhttps://atosstickers.vercel.app/vendedor-panel.html\n\nASTOZ`);
+  }
+}
+async function addMonth(ref, v) {
+  const until = Math.max(Date.now(), Number(v.plan?.paidUntil) || 0) + 30 * DAY;
+  await ref.update({ 'plan.accepted': true, 'plan.suspended': false, 'plan.paidUntil': until, 'plan.proofPending': false, 'plan.lastRejection': '', 'plan.lastPayment': Date.now() });
+  await publishPlans().catch(e => console.warn('Planes:', e.message));
+  await planMail(v, 'Recibimos tu pago · cuenta activa', `Hola ${v.storeName},\n\nRecibimos tu pago de $${PLAN_FEE}. Tu cuenta está activa hasta el ${fmtDate(until)}.\n\nGracias por vender en ASTOZ.`);
+  return until;
+}
 
 // Cuando todos los vendedores del pedido ya tienen guía, el pedido pasa solo a "enviado" y el cliente recibe su correo
 async function afterShip(orderId) {
@@ -185,7 +257,23 @@ async function panel(b) {
     if (!s.exists || s.data().sellerId !== uid) throw fail(404, 'No es tu producto');
     return s;
   };
-  if (b.action === 'me') return { storeName: vendor.storeName, commission };
+  const plan = planOf(vendor);
+  if (b.action === 'me') { remind(vref, vendor).catch(() => {}); return { storeName: vendor.storeName, commission, plan }; }
+  if (b.action === 'plan') {
+    const st = (await db().doc('settings/store').get()).data() || {};
+    return { plan, bank: { beneficiary: st.beneficiary || '', bank: st.bank || '', clabe: st.clabe || '' }, concept: `CUOTA ${vendor.storeName}`.slice(0, 40) };
+  }
+  if (b.action === 'planAccept') { await vref.update({ 'plan.accepted': true, 'plan.suspended': false, 'plan.acceptedAt': Date.now() }); await publishPlans().catch(() => {}); return { ok: true }; }
+  if (b.action === 'planReject') { await vref.update({ 'plan.suspended': true, 'plan.rejectedAt': Date.now() }); await publishPlans().catch(() => {}); return { ok: true }; }
+  if (b.action === 'planProof') {
+    if (vendor.plan?.proofPending) throw fail(409, 'Ya tienes un comprobante en revisión.');
+    if (!isPhoto(b.image)) throw fail(400, 'La foto del comprobante es inválida o muy pesada.');
+    const id = `pay_${uid}_${Date.now()}`;
+    await db().doc(`vendorDocs/${id}`).set({ kind: 'pay', uid, storeName: vendor.storeName, amount: PLAN_FEE, reference: String(b.reference || '').trim().slice(0, 60), image: b.image, status: 'pendiente', createdAt: Date.now() });
+    await vref.update({ 'plan.accepted': true, 'plan.suspended': false, 'plan.proofPending': true, 'plan.proofId': id });
+    return { ok: true };
+  }
+  if (plan.locked) throw fail(402, 'Tu cuenta está en pausa por la cuota mensual. Paga para reactivarla.');
   if (b.action === 'products') {
     const snap = await col.where('sellerId', '==', uid).get();
     return { products: snap.docs.map(d => ({ id: d.id, ...d.data() })) };
