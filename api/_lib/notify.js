@@ -41,8 +41,26 @@ async function pushStage(orderId, ref, forced) {
   }
 }
 
+// Avisa por correo a cada vendedor cuando su pedido ya está pagado (una sola vez)
+async function vendorMail(orderId, ref) {
+  const c = await claim(ref, undefined, 'vendor_', () => true);
+  if (!c || c.stage !== 'preparacion') return;
+  try {
+    for (const uid of c.o.sellerIds || []) {
+      const v = (await db().doc(`vendors/${uid}`).get()).data();
+      if (!v?.email) continue;
+      const lines = (c.o.items || []).filter(i => i.sellerId === uid).map(i => `• ${i.qty} × ${i.name}${i.color ? ' (' + i.color + ')' : ''}`).join('\n');
+      await sendMail(v.email, `Nuevo pedido pagado · ${c.o.folio}`, `Hola ${v.storeName},\n\nTienes un pedido con pago confirmado:\n\n${lines}\n\nEntra a tu panel para generar la guía de envío (se hace en un toque):\nhttps://atosstickers.vercel.app/vendedor-panel.html\n\nASTOZ`, 'vendedor');
+    }
+  } catch (err) {
+    await ref.update({ 'notified.vendor_preparacion': FieldValue.delete() });
+    throw err;
+  }
+}
+
 module.exports = async function notify(orderId, forced) {
   const ref = db().collection('orders').doc(orderId);
+  await vendorMail(orderId, ref).catch(err => console.warn('Correo a vendedor:', err.message));
   // una falla de la notificación push no debe detener el correo
   await pushStage(orderId, ref, forced).catch(err => console.warn('Push:', err.message));
 

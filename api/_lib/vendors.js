@@ -140,6 +140,38 @@ const PAID = ['en preparación', 'enviado', 'entregado'];
 const photoOk = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) && s.length <= 400000;
 const int = (v, max) => Math.min(max, Math.max(0, Math.floor(Number(v) || 0)));
 
+// Cuando todos los vendedores del pedido ya tienen guía, el pedido pasa solo a "enviado" y el cliente recibe su correo
+async function afterShip(orderId) {
+  const ref = db().doc(`orders/${orderId}`), snap = await ref.get(), o = snap.data();
+  if (!o || o.status !== 'en preparación') return;
+  const ids = o.sellerIds || [], ships = ids.map(u => o.vendorShip?.[u]);
+  if (!ids.length || !(o.items || []).every(i => i.sellerId) || !ships.every(x => x && !x.buying && x.tracking)) return; // si hay productos de ASTOZ, lo envía el admin
+  const f = ships[0];
+  await ref.update({ status: 'enviado', trackingNumber: f.tracking, trackingUrl: f.trackingUrl || '', carrier: f.carrier || '', shipmentId: f.shipmentId || '', labelUrl: f.labelUrl || '', shippedAt: FieldValue.serverTimestamp() });
+  await db().doc(`settings/estado_${orderId}`).set({ status: 'enviado', folio: o.folio, trackingNumber: f.tracking, trackingUrl: f.trackingUrl || '', carrier: f.carrier || '' }, { merge: true });
+  await require('./notify')(orderId).catch(err => console.warn('Aviso de envío:', err.message));
+}
+
+// Revisa en la paquetería los pedidos enviados de este vendedor y marca los entregados (sin depender del admin)
+async function syncDelivered(docs) {
+  const track = require('../skydropx/track');
+  for (const d of docs.filter(x => x.status === 'enviado' && x.trackingNumber && (x.items || []).every(i => i.sellerId)).slice(0, 5)) {
+    if (Date.now() - (d.trackCheckedAt || 0) < 600000) continue;
+    try {
+      await db().doc(`orders/${d.id}`).update({ trackCheckedAt: Date.now() });
+      const state = await track.lookup(d.trackingNumber, d.carrier || 'Paquetería');
+      if (state.step !== 5) continue;
+      const ref = db().doc(`orders/${d.id}`);
+      const done = await db().runTransaction(async tx => { const c = (await tx.get(ref)).data(); if (!c || !['en preparación', 'enviado'].includes(c.status)) return false; tx.update(ref, { status: 'entregado' }); return true; });
+      if (done) {
+        d.status = 'entregado';
+        await db().doc(`settings/estado_${d.id}`).set({ status: 'entregado', folio: d.folio, deliveredAt: FieldValue.serverTimestamp() }, { merge: true });
+        await require('./notify')(d.id).catch(() => {});
+      }
+    } catch (e) { console.warn('Rastreo vendedor:', e.message); }
+  }
+}
+
 async function panel(b) {
   const user = await userFromToken(b.idToken);
   if (!user) throw fail(401, 'Entra con tu correo y contraseña.');
@@ -188,7 +220,9 @@ async function panel(b) {
   if (b.action === 'orders') {
     const snap = await db().collection('orders').where('sellerIds', 'array-contains', uid).limit(150).get();
     const cents = n => Math.round(n * 100) / 100;
-    const orders = snap.docs.map(d => d.data() && { id: d.id, ...d.data() }).filter(o => PAID.includes(o.status)).map(o => {
+    const docs = snap.docs.map(d => d.data() && { id: d.id, ...d.data() }).filter(o => PAID.includes(o.status));
+    await syncDelivered(docs);
+    const orders = docs.map(o => {
       const items = (o.items || []).filter(i => i.sellerId === uid).map(({ name, qty, price, color }) => ({ name, qty, price, color: color || '' }));
       const amount = items.reduce((n, i) => n + i.price * i.qty, 0), all = (o.items || []).reduce((n, i) => n + i.price * i.qty, 0);
       const sh = o.vendorShip?.[uid] || null, guideCost = sh && !sh.buying ? Number(sh.cost) || 0 : 0;
@@ -197,7 +231,7 @@ async function panel(b) {
       return {
         id: o.id, folio: o.folio, status: o.status, createdAt: o.createdAt?.toMillis?.() || 0, name: o.name, phone: o.phone, address: o.address, items, amount,
         fee, shipPaid, guideCost, net: cents(amount - fee + shipPaid - guideCost),
-        ship: sh && !sh.buying ? { carrier: sh.carrier, tracking: sh.tracking, trackingUrl: sh.trackingUrl || '', labelUrl: sh.labelUrl || '', auto: !!sh.auto } : null, buying: !!sh?.buying
+        ship: sh && !sh.buying ? { carrier: sh.carrier, tracking: sh.tracking, trackingUrl: sh.trackingUrl || '', labelUrl: sh.labelUrl || '', auto: !!sh.auto, incomplete: !!(sh.shipmentId && (!sh.tracking || !sh.labelUrl)) } : null, buying: !!sh?.buying
       };
     }).sort((a, z) => z.createdAt - a.createdAt);
     return { orders, commission };
@@ -208,6 +242,7 @@ async function panel(b) {
     const carrier = String(b.carrier || '').trim().slice(0, 40), tracking = String(b.tracking || '').trim().slice(0, 40);
     if (!carrier || !tracking) throw fail(400, 'Escribe la paquetería y el número de guía.');
     await ref.update({ [`vendorShip.${uid}`]: { carrier, tracking, at: Date.now() } });
+    await afterShip(ref.id);
     return { ok: true };
   }
   if (b.action === 'profile') {
@@ -220,6 +255,16 @@ async function panel(b) {
       return { origin: o };
     }
     return { origin: vendor.origin || null };
+  }
+  if (b.action === 'refresh') {
+    const ref = db().doc(`orders/${String(b.orderId || '')}`), snap = await ref.get(), cur = snap.exists && (snap.data().sellerIds || []).includes(uid) ? snap.data().vendorShip?.[uid] : null;
+    if (!cur || !cur.shipmentId) throw fail(404, 'Pedido sin guía');
+    const { skydropx } = require('../skydropx/_client'), { extractShipmentInfo } = require('../skydropx/_buy');
+    const info = extractShipmentInfo(await skydropx(`/api/v1/shipments/${encodeURIComponent(cur.shipmentId)}`));
+    const rec = { ...cur, tracking: info.trackingNumber || cur.tracking || '', labelUrl: info.labelUrl || cur.labelUrl || '', trackingUrl: info.trackingUrl || cur.trackingUrl || '' };
+    await ref.update({ [`vendorShip.${uid}`]: rec });
+    await afterShip(ref.id);
+    return { ok: true, ready: !!(rec.tracking && rec.labelUrl) };
   }
   if (b.action === 'guide') {
     const ref = db().doc(`orders/${String(b.orderId || '')}`);
@@ -241,6 +286,7 @@ async function panel(b) {
       });
       const rec = { carrier: r.carrier, tracking: r.trackingNumber, trackingUrl: r.trackingUrl, labelUrl: r.labelUrl, shipmentId: r.shipmentId, cost: r.cost, auto: true, at: Date.now() };
       await ref.update({ [`vendorShip.${uid}`]: rec });
+      await afterShip(ref.id);
       return { ok: true, ship: { carrier: rec.carrier, tracking: rec.tracking, trackingUrl: rec.trackingUrl, labelUrl: rec.labelUrl, auto: true }, cost: r.cost };
     } catch (e) {
       await ref.update({ [`vendorShip.${uid}`]: FieldValue.delete() }).catch(() => {});
