@@ -127,24 +127,22 @@ async function loadOrders() {
   try { const r = await api({ action: 'orders' }); orders = r.orders; me.commission = r.commission; } catch (e) { return err(e.message); }
   const stuck = orders.filter(o => o.ship?.incomplete);
   if (stuck.length && !loadOrders.retry) { loadOrders.retry = 1; Promise.all(stuck.map(o => api({ action: 'refresh', orderId: o.id }).catch(() => {}))).then(() => { setTimeout(() => { loadOrders.retry = 0; }, 20000); loadOrders(); }); }
-  const pending = orders.filter(o => !o.ship).length;
-  $('olist').innerHTML = `<div class="kpis"><div><strong>${orders.length}</strong><span>Pedidos pagados</span></div><div><strong>${pending}</strong><span>Por enviar</span></div><div><strong>${orders.length - pending}</strong><span>Con guía</span></div></div>` + (orders.map(o => {
-    const st = o.ship && o.status === 'en preparación' ? ['Con guía', 'ok', 2] : ST[o.status] || [o.status, 'off', 0];
-    return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>Pedido ${esc(o.folio)}</strong><span class="pill ${st[1]}">${esc(st[0])}</span></div>
-    <div class="steps">${[1, 2, 3].map(n => `<i class="${n <= st[2] ? 'on' : ''}"></i>`).join('')}</div>
-    <p style="margin:6px 0">${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}${i.color ? ' (' + esc(i.color) + ')' : ''}`).join('<br>')}</p>
-    <p class="muted">Enviar a: <strong>${esc(o.name)}</strong> · ${esc(o.phone)}<br>${esc(o.address)}</p>
-    ${o.ship ? `<div class="okb" style="background:#dcfce7;color:#14532d;padding:10px 12px;border-radius:14px;font-size:14px">📦 ${esc(o.ship.carrier)} · ${o.ship.tracking ? `guía <strong>${esc(o.ship.tracking)}</strong>` : 'preparando tu guía…'}</div>
-      <div class="acts">${o.ship.labelUrl ? `<a class="main" href="${esc(o.ship.labelUrl)}" target="_blank" rel="noopener">Descargar guía (PDF)</a>` : ''}${o.ship.trackingUrl ? `<a class="alt" href="${esc(o.ship.trackingUrl)}" target="_blank" rel="noopener">Rastrear</a>` : ''}</div>`
-    : `<button class="main" data-guide="${esc(o.id)}" type="button">${o.buying ? 'Generando guía…' : 'Generar guía de envío'}</button>
-      <details><summary>Ya tengo mi propia guía</summary><form data-ship="${esc(o.id)}" class="row" style="align-items:end"><div><label>Paquetería</label><input name="carrier" required maxlength="40" placeholder="Estafeta"></div><div><label>No. de guía</label><input name="tracking" required maxlength="40"></div><button class="alt" style="grid-column:1/3" type="submit">Guardar guía</button></form></details>`}</div>`;
-  }).join('') || '<div class="card empty">Aún no tienes pedidos pagados.<br>Cuando un cliente compre tus stickers y ASTOZ confirme su pago, aparecen aquí.</div>');
+  const todo = orders.filter(o => !o.ship).length;
+  $('olist').innerHTML = (todo ? `<p class="muted" style="margin:0 0 10px"><strong>${todo}</strong> pedido${todo > 1 ? 's' : ''} por enviar</p>` : '') + (orders.map(o => {
+    const st = o.status === 'entregado' ? ['Entregado', 'ok'] : o.ship ? ['Enviado', 'ok'] : ['Por enviar', 'wait'];
+    return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>${esc(o.folio)}</strong><span class="pill ${st[1]}">${st[0]}</span></div>
+    <p style="margin:8px 0">${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}${i.color ? ' (' + esc(i.color) + ')' : ''}`).join('<br>')}</p>
+    ${o.ship ? `<p class="muted" style="margin:0 0 8px">📦 ${esc(o.ship.carrier)}${o.ship.tracking ? ' · ' + esc(o.ship.tracking) : ' · preparando guía…'}</p>
+      <div class="acts">${o.ship.labelUrl ? `<a class="main" href="${esc(o.ship.labelUrl)}" target="_blank" rel="noopener">Descargar guía</a>` : ''}${o.ship.trackingUrl ? `<a class="alt" href="${esc(o.ship.trackingUrl)}" target="_blank" rel="noopener">Rastrear</a>` : ''}</div>`
+    : `<button class="main" data-guide="${esc(o.id)}" type="button">${o.buying ? 'Generando guía…' : 'Generar guía'}</button>
+      <details><summary>Ya tengo mi propia guía</summary><form data-ship="${esc(o.id)}" class="row" style="align-items:end"><div><label>Paquetería</label><input name="carrier" required maxlength="40" placeholder="Estafeta"></div><div><label>No. de guía</label><input name="tracking" required maxlength="40"></div><button class="alt" style="grid-column:1/3" type="submit">Guardar guía</button></form></details>`}
+    <details><summary>Datos del cliente</summary><p class="muted" style="margin:6px 0 0"><strong>${esc(o.name)}</strong> · ${esc(o.phone)}<br>${esc(o.address)}</p></details></div>`;
+  }).join('') || '<div class="card empty">Aún no tienes pedidos pagados.<br>Cuando un cliente compre y ASTOZ confirme su pago, aparecen aquí.</div>');
   const sum = k => orders.reduce((n, o) => n + o[k], 0), gross = sum('amount'), net = sum('net');
-  $('mlist').innerHTML = `<div class="stat"><div class="big"><span class="muted">Te corresponde (neto)</span><strong>${money(net)}</strong></div>
-    <div><span class="muted">Ventas</span><strong>${money(gross)}</strong></div><div><span class="muted">Pedidos</span><strong>${orders.length}</strong></div></div>
-    <div class="card"><h2>Desglose total</h2><table class="bd"><tr><td>Ventas de tus stickers</td><td>${money(gross)}</td></tr><tr><td>Comisión ASTOZ (${me.commission}%)</td><td class="neg">−${mx(sum('fee'))}</td></tr><tr><td>Envío que pagaron los clientes</td><td class="pos">+${mx(sum('shipPaid'))}</td></tr><tr><td>Costo de tus guías</td><td class="neg">−${mx(sum('guideCost'))}</td></tr><tr class="tot"><td>Neto a depositarte</td><td>${money(net)}</td></tr></table></div>
-    ${orders.map(o => `<div class="card"><strong>Pedido ${esc(o.folio)}</strong> <span class="muted">· ${o.items.reduce((n, i) => n + i.qty, 0)} pzas</span><table class="bd"><tr><td>Venta</td><td>${money(o.amount)}</td></tr><tr><td>Comisión ASTOZ (${me.commission}%)</td><td class="neg">−${mx(o.fee)}</td></tr><tr><td>Envío cobrado al cliente</td><td class="pos">+${mx(o.shipPaid)}</td></tr><tr><td>Guía${o.ship?.auto ? '' : ' (tuya)'}</td><td class="neg">${o.ship?.auto ? '−' + mx(o.guideCost) : '$0.00'}</td></tr><tr class="tot"><td>Neto</td><td>${money(o.net)}</td></tr></table></div>`).join('')}
-    <p class="muted">Se cuentan solo pedidos con pago confirmado. ASTOZ te deposita el neto a la CLABE que registraste. El costo de la guía se descuenta solo cuando la generas desde el panel.</p>`;
+  $('mlist').innerHTML = `<div class="stat"><div class="big"><span class="muted">Te corresponde</span><strong>${money(net)}</strong></div></div>
+    <div class="card"><table class="bd"><tr><td>Ventas</td><td>${money(gross)}</td></tr><tr><td>Comisión ASTOZ (${me.commission}%)</td><td class="neg">−${mx(sum('fee'))}</td></tr><tr><td>Envío cobrado a clientes</td><td class="pos">+${mx(sum('shipPaid'))}</td></tr><tr><td>Costo de tus guías</td><td class="neg">−${mx(sum('guideCost'))}</td></tr></table></div>
+    ${orders.length ? `<h3 style="margin:18px 4px 8px;font-size:15px">Por pedido</h3>` : ''}${orders.map(o => `<details class="card" style="padding:12px 16px"><summary style="display:flex;justify-content:space-between;color:var(--tx);margin:0"><span>${esc(o.folio)}</span><strong>${money(o.net)}</strong></summary><table class="bd"><tr><td>Venta</td><td>${money(o.amount)}</td></tr><tr><td>Comisión (${me.commission}%)</td><td class="neg">−${mx(o.fee)}</td></tr><tr><td>Envío cobrado</td><td class="pos">+${mx(o.shipPaid)}</td></tr><tr><td>Guía</td><td class="neg">${o.ship?.auto ? '−' + mx(o.guideCost) : '$0.00'}</td></tr></table></details>`).join('')}
+    <p class="muted">Solo pedidos con pago confirmado. ASTOZ te deposita a tu CLABE.</p>`;
 }
 $('olist').onsubmit = async e => {
   e.preventDefault(); const id = e.target.dataset.ship; if (!id) return;

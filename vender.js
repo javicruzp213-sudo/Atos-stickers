@@ -1,7 +1,7 @@
 // Página de registro de vendedores: login, datos, verificación facial guiada con cámara e INE.
 // Todo viaja por HTTPS y el servidor lo guarda cifrado.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, createUserWithEmailAndPassword, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { firebaseConfig, esc } from './config.js';
 
 const auth = getAuth(initializeApp(firebaseConfig));
@@ -26,31 +26,6 @@ async function shrink(file, max = 1000, q = .72) {
     img.src = url;
   });
 }
-// ---- Entrada ----
-const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
-let ready; const authReady = new Promise(r => { ready = r; });
-onAuthStateChanged(auth, u => { user = u; ready(); if (u && sessionStorage.getItem('vend_go')) { sessionStorage.removeItem('vend_go'); open(); } });
-getRedirectResult(auth).catch(() => {});
-const begin = async () => { await Promise.race([authReady, new Promise(r => setTimeout(r, 3000))]); user = auth.currentUser || user; user ? open() : form(''); };
-document.querySelectorAll('[data-begin]').forEach(b => { b.onclick = begin; });
-const googleIn = async () => {
-  sessionStorage.setItem('vend_go', '1');
-  try { await signInWithPopup(auth, prov); } catch (e) {
-    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return signInWithRedirect(auth, prov);
-    sessionStorage.removeItem('vend_go');
-    if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) alert('No se pudo iniciar sesión. Intenta de nuevo.');
-  }
-};
-const show = html => { $('app').hidden = true; $('hero').hidden = true; $('flow').hidden = false; $('flow').innerHTML = `<button type="button" class="alt" id="backLand" style="width:auto;padding:8px 12px;margin-bottom:10px">← Volver</button>` + html; $('backLand').onclick = () => { stopCam(); $('flow').hidden = true; $('app').hidden = false; $('hero').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' }); }; $('flow').scrollIntoView({ behavior: 'smooth' }); };
-
-async function open() {
-  show('<p class="muted">Cargando…</p>');
-  let st = { status: null };
-  try { st = await call({ kind: 'vendorStatus' }); } catch {}
-  if (st.status === 'revision') return show(`<h2>Registro en revisión</h2><p class="muted">Recibimos tu registro como <strong>${esc(st.storeName)}</strong>. Revisamos tus datos y te avisamos por correo si fue aprobado.</p>`);
-  if (st.status === 'aprobado') return show(`<h2>¡Registro aprobado!</h2><p class="muted"><strong>${esc(st.storeName)}</strong> ya es vendedor de ASTOZ. Sube tus stickers y revisa tus pedidos desde tu panel.</p><a class="go" href="/vendedor-panel.html">Ir a mi panel</a>`);
-  form(st.status === 'rechazado' ? st.reason : '');
-}
 
 // ---- Verificación facial guiada ----
 const STEPS = [
@@ -63,15 +38,17 @@ const STEPS = [
 ];
 const FIELD = { C: 'selfie', R: 'selfieR', L: 'selfieL', U: 'selfieU', D: 'selfieD' };
 const SECS = 4, wait = ms => new Promise(r => setTimeout(r, ms));
-let shots = {}, stream = null, cancelled = false;
+let stream = null, cancelled = false;
 const stopCam = () => { cancelled = true; stream?.getTracks().forEach(t => t.stop()); stream = null; };
 
 async function runFace() {
-  const box = $('faceBox'); shots = {}; cancelled = false;
+  const box = $('faceBox'); D.shots = {}; cancelled = false;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
   } catch {
-    box.innerHTML = `<div class="err">No pudimos abrir la cámara. Revisa el permiso de cámara del navegador. Si no puedes, toma una foto de frente:</div><input type="file" name="selfieFile" accept="image/*" capture="user" style="margin-top:8px">`;
+    box.innerHTML = `<div class="err">No pudimos abrir la cámara. Revisa el permiso de cámara del navegador y vuelve a intentar.</div><button type="button" class="alt" id="faceGo2" style="margin-top:10px">Reintentar</button><p class="muted" style="margin-top:10px">O toma una foto de frente:</p><input type="file" id="selfieFile" accept="image/*" capture="user">`;
+    $('faceGo2').onclick = runFace;
+    $('selfieFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { D.selfieOnly = await shrink(f, 800); box.innerHTML = '<div class="okb">✓ Foto lista</div>'; } catch (x) { box.innerHTML = `<div class="err">${esc(x.message)}</div>`; } };
     return;
   }
   box.innerHTML = `<div class="cam" id="cam"><video playsinline muted autoplay></video><div class="oval"></div><div class="cnt" id="cnt"></div><div class="arrow" id="arr"></div><div class="say" id="say"></div></div><div class="dots">${STEPS.map(() => '<i></i>').join('')}</div>`;
@@ -88,84 +65,135 @@ async function runFace() {
     if (cancelled) return;
     const c = document.createElement('canvas'), k = Math.min(1, 800 / Math.max(v.videoWidth, v.videoHeight));
     c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-    if (FIELD[s.k]) shots[FIELD[s.k]] = c.toDataURL('image/jpeg', .8);
+    if (FIELD[s.k]) D.shots[FIELD[s.k]] = c.toDataURL('image/jpeg', .8);
     $('cam').classList.add('shot'); $('cnt').textContent = '✓'; dots[i].className = 'done'; await wait(700);
   }
   stopCam();
-  if (Object.keys(shots).length < 5) return;
-  box.innerHTML = `<div class="okb">✓ Verificación facial completa</div><div class="thumbs">${['selfie', 'selfieR', 'selfieL', 'selfieU', 'selfieD'].map(k => `<img src="${shots[k]}" alt="">`).join('')}</div><button type="button" class="alt" id="redo" style="margin-top:8px">Repetir verificación</button>`;
+  if (Object.keys(D.shots).length < 5) return;
+  box.innerHTML = `<div class="okb">✓ Verificación facial completa</div><div class="thumbs">${['selfie', 'selfieR', 'selfieL', 'selfieU', 'selfieD'].map(k => `<img src="${D.shots[k]}" alt="">`).join('')}</div><button type="button" class="alt" id="redo" style="margin-top:8px">Repetir verificación</button>`;
   $('redo').onclick = runFace;
 }
 
-function form(rejected) {
-  const file = (name, label, hint) => `<label>${label}</label><input type="file" name="${name}" accept="image/*" hidden><input type="file" data-for="${name}" accept="image/*" capture="environment" hidden>
-      <div class="row2"><button type="button" class="alt" data-cam="${name}">📷 Tomar foto</button><button type="button" class="alt" data-gal="${name}">Elegir de galería</button></div><small class="muted">${hint}</small> <small data-st="${name}"></small>`;
-  show(`<h2>Regístrate como vendedor</h2>
-    ${rejected ? `<div class="err">Tu registro anterior no fue aprobado: ${esc(rejected)}. Corrige y vuelve a enviarlo.</div>` : ''}
-    <p class="muted">Revisamos tu información antes de activar tu tienda.</p>
-    <form id="vForm" novalidate>
-      <label>Nombre de tu tienda (lo verán los clientes)</label><input name="storeName" required maxlength="60">
-      <label>Nombre completo (como aparece en tu INE)</label><input name="fullName" required maxlength="100" autocomplete="name">
-      <label>Fecha de nacimiento</label><input name="birth" type="date" required max="${new Date().toISOString().slice(0, 10)}">
-      <label>CURP</label><input name="curp" required maxlength="18" autocapitalize="characters" style="text-transform:uppercase">
-      <label>CLABE interbancaria (18 dígitos, para depositarte)</label><input name="clabe" required inputmode="numeric" maxlength="22">
-      ${user ? `<label>Correo electrónico</label><input value="${esc(user.email || '')}" readonly>` : `<div class="card" style="background:#f6f5fb;margin:14px 0 0"><strong>Tu cuenta de vendedor</strong><p class="muted" style="margin:4px 0 0">Con este correo y contraseña entrarás después a tu panel para ver si te aceptaron.</p>
-        <label>Correo electrónico</label><input name="email" type="email" autocomplete="email" inputmode="email">
-        <label>Contraseña (mínimo 6 caracteres)</label><input name="pass" type="password" autocomplete="new-password">
-        <label>Repite la contraseña</label><input name="pass2" type="password" autocomplete="new-password">
-        <button type="button" class="alt" id="gIn" style="margin-top:10px">Prefiero usar mi cuenta de Google</button></div>`}
-      <label>Verificación facial</label>
-      <div id="faceBox"><p class="muted">Usaremos tu cámara para tomar 5 fotos de tu cara: de frente, a la derecha, a la izquierda, arriba y abajo. Tendrás unos segundos en cada posición. No grabamos video.</p><button type="button" class="alt" id="faceGo">Abrir cámara y comenzar</button></div>
-      ${file('ineFront', 'INE o IFE (frente)', 'Que se lean bien tus datos y tu foto.')}
-      ${file('ineBack', 'INE o IFE (reverso)', 'Que se lea completa.')}
-      <label class="consent" style="margin-top:14px"><input type="checkbox" name="consent"> Acepto el aviso de privacidad y que ASTOZ trate mis datos personales sensibles (identificación y verificación facial) para validar mi registro y depositarme mis ventas.</label>
-      <button type="submit" class="go" style="margin-top:14px">Enviar registro</button>
-      <div id="vError"></div>
-    </form>`);
-  $('faceGo').onclick = runFace;
-  if ($('gIn')) $('gIn').onclick = googleIn;
-  const f = $('vForm'), ine = {};
-  f.addEventListener('change', async e => {
-    const i = e.target, key = i.name || i.dataset.for; if (!['ineFront', 'ineBack'].includes(key)) return;
-    const n = f.querySelector(`[data-st="${key}"]`); delete ine[key];
-    if (!i.files[0]) return;
-    const heic = /hei[cf]/i.test(i.files[0].type + i.files[0].name);
-    try { ine[key] = await shrink(i.files[0]); n.textContent = '✓ Foto lista'; n.style.color = '#166534'; }
-    catch (x) { n.textContent = heic ? 'Esa foto está en formato HEIC y no se puede leer. Usa "Tomar foto" o elige una imagen JPG o PNG.' : x.message; n.style.color = '#991b1b'; i.value = ''; }
-  });
-  f.addEventListener('click', e => {
-    const c = e.target.closest('[data-cam]')?.dataset.cam, g = e.target.closest('[data-gal]')?.dataset.gal;
-    if (c) f.querySelector(`[data-for="${c}"]`).click(); if (g) f.elements[g].click();
-  });
-  f.addEventListener('submit', async e => {
-    e.preventDefault();
-    const err = m => { $('vError').innerHTML = `<div class="err">${esc(m)}</div>`; };
-    const v = Object.fromEntries(new FormData(f)), curp = String(v.curp || '').trim().toUpperCase(), clabe = String(v.clabe || '').replace(/\s/g, ''), m = CURP.exec(curp), b = String(v.birth || '');
-    if (!v.storeName.trim() || v.fullName.trim().length < 5) return err('Escribe el nombre de tu tienda y tu nombre completo.');
-    if (!b || (Date.now() - new Date(b + 'T00:00:00Z')) / 31557600000 < 18) return err('Debes ser mayor de edad.');
-    if (!m || m[1] !== b.slice(2, 4) || m[2] !== b.slice(5, 7) || m[3] !== b.slice(8, 10)) return err('La CURP no es válida o no coincide con tu fecha de nacimiento.');
-    if (!clabeOk(clabe)) return err('La CLABE no es válida. Revisa los 18 dígitos.');
-    const sf = f.elements.selfieFile?.files?.[0];
-    if (!shots.selfie && !sf) return err('Falta la verificación facial. Toca "Abrir cámara y comenzar".');
-    if (!ine.ineFront || !ine.ineBack) return err('Faltan las dos fotos de tu INE.');
-    const em = String(v.email || '').trim().toLowerCase();
-    if (!auth.currentUser) {
-      if (!/^\S+@\S+\.\S+$/.test(em)) return err('Escribe un correo electrónico válido.');
-      if (String(v.pass || '').length < 6) return err('La contraseña debe tener al menos 6 caracteres.');
-      if (v.pass !== v.pass2) return err('Las contraseñas no coinciden.');
+
+// ---- Estado y navegación ----
+const D = { shots: {}, ine: {}, f: {} }; // datos del registro (se conservan al cambiar de paso)
+const show = html => { $('land').hidden = true; $('flow').hidden = false; $('flow').innerHTML = html; window.scrollTo({ top: 0 }); };
+const home = () => { stopCam(); $('flow').hidden = true; $('land').hidden = false; window.scrollTo({ top: 0 }); };
+const errBox = m => { $('err').innerHTML = m ? `<div class="err">${esc(m)}</div>` : ''; };
+let ready; const authReady = new Promise(r => { ready = r; });
+onAuthStateChanged(auth, u => { user = u; $('hdrOut').hidden = !u; ready(); });
+$('hdrOutBtn').onclick = async () => { stopCam(); await signOut(auth); location.href = '/vender.html'; };
+const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
+getRedirectResult(auth).then(r => { if (r?.user) go(); }).catch(() => {});
+document.querySelectorAll('[data-go]').forEach(b => { b.onclick = async () => { await Promise.race([authReady, new Promise(r => setTimeout(r, 3000))]); user = auth.currentUser || user; user ? go() : account(b.dataset.go); }; });
+
+// ---- Paso 0: cuenta (primero crear cuenta o entrar) ----
+function account(mode = 'signup') {
+  const signup = mode === 'signup';
+  show(`<div class="card"><button type="button" class="link" id="bk" style="width:auto;padding:0 0 8px">← Volver</button>
+    <h2>${signup ? 'Crea tu cuenta' : 'Entra a tu cuenta'}</h2><p class="muted">${signup ? 'Con ella entrarás a tu panel de vendedor.' : 'Con tu correo y contraseña de vendedor.'}</p>
+    <div class="tabs"><button type="button" data-m="signup" class="${signup ? 'on' : ''}">Crear cuenta</button><button type="button" data-m="login" class="${signup ? '' : 'on'}">Entrar</button></div>
+    <form id="af" novalidate><label>Correo electrónico</label><input name="email" type="email" autocomplete="email" inputmode="email">
+    <label>Contraseña${signup ? ' (mínimo 6 caracteres)' : ''}</label><input name="pass" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}">
+    ${signup ? '<label>Repite la contraseña</label><input name="pass2" type="password" autocomplete="new-password">' : ''}
+    <div id="err"></div><button type="submit" class="go" style="margin-top:16px">${signup ? 'Crear cuenta y continuar' : 'Entrar'}</button></form>
+    ${signup ? '' : '<button type="button" class="link" id="fg">Olvidé mi contraseña</button>'}
+    <div class="or">o</div><button type="button" class="alt" id="gg">Continuar con Google</button></div>`);
+  $('bk').onclick = home;
+  document.querySelectorAll('.tabs [data-m]').forEach(b => { b.onclick = () => account(b.dataset.m); });
+  $('gg').onclick = async () => {
+    try { await signInWithPopup(auth, prov); go(); } catch (e) {
+      if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return signInWithRedirect(auth, prov);
+      if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) errBox('No se pudo iniciar sesión con Google.');
     }
-    if (!f.elements.consent.checked) return err('Debes aceptar el aviso de privacidad.');
-    const btn = f.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'Enviando…';
+  };
+  if ($('fg')) $('fg').onclick = async () => {
+    const em = $('af').elements.email.value.trim(); if (!em) return errBox('Escribe tu correo y vuelve a tocar "Olvidé mi contraseña".');
+    try { await sendPasswordResetEmail(auth, em); errBox(''); alert('Si ese correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.'); } catch { errBox('No se pudo enviar el correo.'); }
+  };
+  $('af').onsubmit = async e => {
+    e.preventDefault(); errBox(''); const f = e.target.elements, em = f.email.value.trim().toLowerCase(), btn = e.target.querySelector('[type=submit]');
+    if (!/^\S+@\S+\.\S+$/.test(em)) return errBox('Escribe un correo electrónico válido.');
+    if (signup) { if (f.pass.value.length < 6) return errBox('La contraseña debe tener al menos 6 caracteres.'); if (f.pass.value !== f.pass2.value) return errBox('Las contraseñas no coinciden.'); }
+    else if (!f.pass.value) return errBox('Escribe tu contraseña.');
+    btn.disabled = true;
     try {
-      if (!auth.currentUser) {
-        try { const cr = await createUserWithEmailAndPassword(auth, em, v.pass); sendEmailVerification(cr.user).catch(() => {}); }
-        catch (x) { throw new Error({ 'auth/email-already-in-use': 'Ese correo ya tiene una cuenta. Entra con tu contraseña desde "Ya soy vendedor" (arriba), o usa otro correo.', 'auth/weak-password': 'La contraseña es muy débil.', 'auth/invalid-email': 'El correo no es válido.' }[x.code] || 'No se pudo crear la cuenta. Intenta de nuevo.'); }
-      }
-      const { ineFront, ineBack } = ine;
-      const face = shots.selfie ? shots : { selfie: await shrink(sf, 800) };
-      await call({ kind: 'vendorSubmit', storeName: v.storeName.trim(), fullName: v.fullName.trim(), birth: b, curp, clabe, ...face, ineFront, ineBack, consent: true });
-      stopCam(); show('<h2>¡Registro enviado!</h2><p class="muted">Tu cuenta quedó creada y tu registro está <strong>en revisión</strong>. Entra a tu panel con tu correo y contraseña para ver si ya te aceptaron; también te avisaremos por correo.</p><a class="go" href="/vendedor-panel.html">Ir a mi panel</a><a class="alt" href="/" style="display:block;text-align:center;text-decoration:none;margin-top:8px">Volver a la tienda</a>');
-    } catch (ex) { btn.disabled = false; btn.textContent = 'Enviar registro'; err(ex.message); }
-  });
+      if (signup) { const cr = await createUserWithEmailAndPassword(auth, em, f.pass.value); sendEmailVerification(cr.user).catch(() => {}); }
+      else await signInWithEmailAndPassword(auth, em, f.pass.value);
+      go();
+    } catch (x) {
+      btn.disabled = false;
+      errBox({ 'auth/email-already-in-use': 'Ese correo ya tiene cuenta. Toca "Entrar" arriba.', 'auth/weak-password': 'La contraseña es muy débil.', 'auth/invalid-email': 'El correo no es válido.', 'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.', 'auth/network-request-failed': 'Sin conexión. Revisa tu internet.' }[x.code] || (signup ? 'No se pudo crear la cuenta.' : 'Correo o contraseña incorrectos.'));
+    }
+  };
+}
+
+// ---- Después de entrar: estado del registro ----
+async function go() {
+  show('<div class="card"><p class="muted">Cargando…</p></div>');
+  let st = null;
+  try { st = await call({ kind: 'vendorStatus' }); } catch {}
+  if (!st) return show('<div class="card"><h2>No pudimos revisar tu estado</h2><p class="muted">Revisa tu conexión e intenta de nuevo.</p><button type="button" class="go" onclick="location.reload()">Reintentar</button></div>');
+  if (st.status === 'aprobado') { location.href = '/vendedor-panel.html'; return; }
+  if (st.status === 'revision') return show(`<div class="card"><h2>Registro en revisión</h2><p class="okb" style="margin:8px 0">⏳ Estamos revisando tu registro como <strong>${esc(st.storeName)}</strong></p><p class="muted">Te avisamos por correo. También lo ves aquí al entrar con tu correo y contraseña.</p></div>`);
+  D.f = {}; D.shots = {}; D.ine = {}; D.reason = st.status === 'rechazado' ? st.reason : '';
+  step(1);
+}
+
+// ---- Registro por pasos ----
+const TITLES = ['Tu tienda', 'Tus datos', 'Verificación facial', 'Tu INE', 'Confirmar'];
+const frame = (n, inner, next = 'Continuar') => show(`<div class="card"><div class="prog">${TITLES.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>
+  <p class="muted">Paso ${n} de ${TITLES.length}</p><h2>${TITLES[n - 1]}</h2>${D.reason && n === 1 ? `<div class="err">Tu registro anterior no fue aprobado: ${esc(D.reason)}. Corrige y vuelve a enviarlo.</div>` : ''}${inner}
+  <div id="err"></div><div class="nav ${n === 1 ? 'one' : ''}">${n > 1 ? '<button type="button" class="alt" id="prev">Atrás</button>' : ''}<button type="button" class="go" id="next">${next}</button></div></div>`);
+const val = n => $('f')?.elements?.[n]?.value ?? '';
+function save() { const f = $('f'); if (f) for (const el of f.elements) if (el.name && el.type !== 'file' && el.type !== 'checkbox') D.f[el.name] = el.value; }
+const tf = (n, l, extra = '') => `<label>${l}</label><input name="${n}" value="${esc(D.f[n] || '')}" ${extra}>`;
+
+function step(n) {
+  if (n > 1) stopCam();
+  if (n === 1) {
+    frame(1, `<form id="f" novalidate>${tf('storeName', 'Nombre de tu tienda (lo verán los clientes)', 'maxlength="60"')}${tf('fullName', 'Tu nombre completo (como en tu INE)', 'maxlength="100" autocomplete="name"')}${tf('birth', 'Fecha de nacimiento', `type="date" max="${new Date().toISOString().slice(0, 10)}"`)}</form>`);
+    $('next').onclick = () => { save(); const v = D.f; if (!v.storeName.trim() || v.fullName.trim().length < 5) return errBox('Escribe el nombre de tu tienda y tu nombre completo.'); if (!v.birth || (Date.now() - new Date(v.birth + 'T00:00:00Z')) / 31557600000 < 18) return errBox('Debes ser mayor de edad.'); step(2); };
+  }
+  if (n === 2) {
+    frame(2, `<form id="f" novalidate>${tf('curp', 'CURP', 'maxlength="18" autocapitalize="characters" style="text-transform:uppercase"')}${tf('clabe', 'CLABE interbancaria (18 dígitos, para depositarte)', 'inputmode="numeric" maxlength="22"')}<p class="muted" style="margin-top:10px">Tu correo: <strong>${esc(user?.email || '')}</strong></p></form>`);
+    $('next').onclick = () => { save(); const curp = D.f.curp.trim().toUpperCase(), clabe = D.f.clabe.replace(/\s/g, ''), m = CURP.exec(curp), b = D.f.birth;
+      if (!m || m[1] !== b.slice(2, 4) || m[2] !== b.slice(5, 7) || m[3] !== b.slice(8, 10)) return errBox('La CURP no es válida o no coincide con tu fecha de nacimiento.');
+      if (!clabeOk(clabe)) return errBox('La CLABE no es válida. Revisa los 18 dígitos.'); D.f.curp = curp; D.f.clabe = clabe; step(3); };
+  }
+  if (n === 3) {
+    const done = D.shots.selfie || D.selfieOnly;
+    frame(3, `<div id="faceBox">${done ? `<div class="okb">✓ Verificación facial completa</div>${D.shots.selfie ? `<div class="thumbs">${['selfie', 'selfieR', 'selfieL', 'selfieU', 'selfieD'].map(k => `<img src="${D.shots[k]}" alt="">`).join('')}</div>` : ''}<button type="button" class="alt" id="faceGo" style="margin-top:8px">Repetir</button>` : `<p class="muted">Tomaremos 5 fotos de tu cara con la cámara: al frente, a la derecha, a la izquierda, arriba y abajo. Tendrás unos segundos en cada una. No grabamos video.</p><button type="button" class="go" id="faceGo">Abrir cámara y comenzar</button>`}</div>`);
+    $('faceGo').onclick = async () => { await runFace(); if (D.shots.selfie) step(3); };
+    $('next').onclick = () => { if (!done) return errBox('Falta la verificación facial.'); step(4); };
+  }
+  if (n === 4) {
+    const pick = (k, l) => `<label>${l}</label><input type="file" data-for="${k}" accept="image/*" capture="environment" hidden><input type="file" data-gal="${k}" accept="image/*" hidden><div class="row2"><button type="button" class="alt" data-cam="${k}">📷 Tomar foto</button><button type="button" class="alt" data-galb="${k}">Galería</button></div><small data-st="${k}" class="muted">${D.ine[k] ? '✓ Foto lista' : ''}</small>`;
+    frame(4, `<p class="muted">Que se lean bien tus datos y tu foto.</p><div id="f">${pick('ineFront', 'INE o IFE (frente)')}${pick('ineBack', 'INE o IFE (reverso)')}</div>`);
+    const root = $('flow');
+    root.onchange = async e => {
+      const i = e.target, key = i.dataset.for || i.dataset.gal; if (!key || !i.files[0]) return; const n2 = root.querySelector(`[data-st="${key}"]`); delete D.ine[key];
+      const heic = /hei[cf]/i.test(i.files[0].type + i.files[0].name);
+      try { D.ine[key] = await shrink(i.files[0]); n2.textContent = '✓ Foto lista'; n2.style.color = '#166534'; } catch (x) { n2.textContent = heic ? 'Esa foto está en HEIC y no se puede leer. Usa "Tomar foto" o una imagen JPG o PNG.' : x.message; n2.style.color = '#991b1b'; i.value = ''; }
+    };
+    root.onclick = e => { const c = e.target.closest('[data-cam]')?.dataset.cam, g = e.target.closest('[data-galb]')?.dataset.galb; if (c) root.querySelector(`[data-for="${c}"]`).click(); if (g) root.querySelector(`[data-gal="${g}"]`).click(); };
+    $('next').onclick = () => { if (!D.ine.ineFront || !D.ine.ineBack) return errBox('Faltan las dos fotos de tu INE.'); step(5); };
+  }
+  if (n === 5) {
+    const f = D.f, face = D.shots.selfie ? '5 fotos ✓' : '1 foto ✓';
+    frame(5, `<table class="sum"><tr><td>Tienda</td><td>${esc(f.storeName)}</td></tr><tr><td>Nombre</td><td>${esc(f.fullName)}</td></tr><tr><td>CURP</td><td>${esc(f.curp)}</td></tr><tr><td>CLABE</td><td>•••• ${esc(f.clabe.slice(-4))}</td></tr><tr><td>Verificación facial</td><td>${face}</td></tr><tr><td>INE</td><td>Frente y reverso ✓</td></tr></table>
+      <label class="consent" style="margin-top:14px"><input type="checkbox" id="consent"> Acepto el aviso de privacidad y que ASTOZ trate mis datos personales sensibles (identificación y verificación facial) para validar mi registro y depositarme mis ventas.</label>`, 'Enviar registro');
+    $('next').onclick = async () => {
+      if (!$('consent').checked) return errBox('Debes aceptar el aviso de privacidad.');
+      const btn = $('next'); btn.disabled = true; btn.textContent = 'Enviando…';
+      try {
+        const faceData = D.shots.selfie ? D.shots : { selfie: D.selfieOnly };
+        await call({ kind: 'vendorSubmit', storeName: f.storeName.trim(), fullName: f.fullName.trim(), birth: f.birth, curp: f.curp, clabe: f.clabe, ...faceData, ...D.ine, consent: true });
+        stopCam(); D.shots = {}; D.ine = {}; D.selfieOnly = null;
+        show('<div class="card"><h2>¡Registro enviado!</h2><p class="okb" style="margin:8px 0">⏳ Tu registro está en revisión</p><p class="muted">Te avisaremos por correo. También puedes entrar aquí con tu correo y contraseña para ver el estado.</p></div>');
+      } catch (ex) { btn.disabled = false; btn.textContent = 'Enviar registro'; errBox(ex.message); }
+    };
+  }
+  if (n > 1) $('prev').onclick = () => { save(); step(n - 1); };
 }
 addEventListener('pagehide', stopCam);

@@ -6,76 +6,69 @@
 <title>Vende en ASTOZ · Abre tu tienda de stickers</title>
 <meta name="description" content="Vende tus stickers en ASTOZ: registro rápido, tu propio panel, pedidos y ganancias.">
 <style>
-  :root { --v: #6d28d9; --line: #e3e5ea; --bg: #f6f5fb; --tx: #14161c; --mu: #6b7280; }
-  * { box-sizing: border-box; }
+  :root { --v: #6d28d9; --v2: #4c1d95; --line: #e6e3f1; --bg: #f5f3fb; --tx: #16131f; --mu: #6b6880; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--tx); line-height: 1.45; }
-  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #0a0a0f; color: #fff; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: linear-gradient(135deg, #1a1033, var(--v2)); color: #fff; }
   header a { color: #fff; text-decoration: none; font-weight: 800; letter-spacing: .08em; }
-  .wrap { max-width: 620px; margin: 0 auto; padding: 16px 16px 60px; }
-  .hero { background: linear-gradient(135deg, #1a1033, #5b21b6); color: #fff; border-radius: 20px; padding: 26px 20px; margin-bottom: 14px; }
-  .hero h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.15; } .hero p { margin: 0 0 16px; color: #ddd6fe; }
-  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; overflow-wrap: anywhere; }
-  .card h2 { margin: 0 0 8px; font-size: 18px; } .muted { color: var(--mu); font-size: 14px; }
-  .perks { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; } .perks li { display: flex; gap: 10px; } .perks b { color: var(--v); }
-  ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
-  button.go, a.go { display: block; width: 100%; padding: 14px; border: 0; border-radius: 14px; background: var(--v); color: #fff; font: inherit; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer; }
-  .hero .go { background: #fff; color: #4c1d95; }
-  button.go:disabled { opacity: .6; } button.alt { padding: 12px 14px; border: 1.5px solid var(--v); border-radius: 12px; background: #fff; color: var(--v); font: inherit; font-weight: 700; cursor: pointer; width: 100%; }
-  label { display: block; font-weight: 700; font-size: 13px; margin: 12px 0 4px; }
-  input[type=text], input[type=date], input:not([type]), input[type=file] { width: 100%; padding: 11px 12px; border: 1.5px solid #dcdfe6; border-radius: 12px; font: inherit; background: #fff; }
-  .consent { display: flex; gap: 8px; align-items: flex-start; font-weight: 500; font-size: 13px; } .consent input { margin-top: 3px; }
-  .err { background: #fdecec; color: #991b1b; padding: 10px 12px; border-radius: 12px; margin-top: 10px; font-size: 14px; }
+  .hbtn { border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.1); color: #fff; border-radius: 12px; padding: 7px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 16px 16px 60px; }
+  .hero { background: linear-gradient(135deg, #1a1033, #5b21b6); color: #fff; border-radius: 22px; padding: 28px 20px; margin-bottom: 14px; }
+  .hero h1 { margin: 0 0 8px; font-size: 26px; line-height: 1.15; } .hero p { margin: 0 0 18px; color: #ddd6fe; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 18px 16px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(40,20,90,.05); overflow-wrap: anywhere; }
+  .card h2 { margin: 0 0 4px; font-size: 20px; } .muted { color: var(--mu); font-size: 14px; margin: 0 0 4px; } .center { text-align: center; }
+  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; } .quick div { display: grid; gap: 6px; justify-items: center; font-size: 13px; font-weight: 600; }
+  .quick b { width: 32px; height: 32px; border-radius: 50%; background: #efe9fe; color: var(--v); display: grid; place-items: center; }
+  button.go, a.go { display: block; width: 100%; padding: 14px; border: 0; border-radius: 16px; background: linear-gradient(135deg, var(--v), #8b5cf6); color: #fff; font: inherit; font-weight: 800; text-align: center; text-decoration: none; cursor: pointer; box-shadow: 0 6px 16px rgba(109,40,217,.3); }
+  .hero .go { background: #fff; color: var(--v2); box-shadow: none; }
+  .ghost { display: block; width: 100%; margin-top: 10px; padding: 13px; border: 1.5px solid rgba(255,255,255,.5); border-radius: 16px; background: none; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  button.alt { padding: 12px 14px; border: 1.5px solid var(--v); border-radius: 14px; background: #fff; color: var(--v); font: inherit; font-weight: 700; cursor: pointer; width: 100%; }
+  button.link { background: none; border: 0; color: var(--v); font: inherit; font-weight: 600; cursor: pointer; padding: 8px; width: 100%; }
+  label { display: block; font-weight: 700; font-size: 13px; margin: 14px 0 4px; }
+  input { width: 100%; padding: 12px; border: 1.5px solid #dcd8ea; border-radius: 14px; font: inherit; background: #fff; }
+  input:focus { outline: 0; border-color: var(--v); box-shadow: 0 0 0 3px #ddd0fb; }
+  input[type=file] { padding: 10px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; background: #efe9fe; border-radius: 14px; padding: 4px; margin: 10px 0 4px; } .tabs button { border: 0; background: none; padding: 10px; border-radius: 11px; font: inherit; font-weight: 700; color: var(--v2); cursor: pointer; } .tabs button.on { background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .or { display: flex; align-items: center; gap: 10px; color: var(--mu); font-size: 13px; margin: 14px 0; } .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .prog { display: flex; gap: 5px; margin: 0 0 6px; } .prog i { flex: 1; height: 6px; border-radius: 4px; background: #e4e0f0; } .prog i.on { background: var(--v); }
+  .nav { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 18px; } .nav.one { grid-template-columns: 1fr; }
+  .consent { display: flex; gap: 8px; align-items: flex-start; font-weight: 500; font-size: 13px; } .consent input { width: auto; margin-top: 3px; }
+  .err { background: #fdecec; color: #991b1b; padding: 10px 12px; border-radius: 12px; margin-top: 12px; font-size: 14px; }
   .okb { background: #e7f5ec; color: #166534; padding: 10px 12px; border-radius: 12px; font-size: 14px; }
-  /* verificación facial */
-  .cam { position: relative; background: #000; border-radius: 18px; overflow: hidden; aspect-ratio: 3/4; max-width: 360px; margin: 10px auto; }
+  .sum { width: 100%; border-collapse: collapse; font-size: 14px; } .sum td { padding: 7px 0; border-bottom: 1px dashed var(--line); } .sum td:last-child { text-align: right; font-weight: 600; }
+  .cam { position: relative; background: #000; border-radius: 18px; overflow: hidden; aspect-ratio: 3/4; max-width: 340px; margin: 10px auto; }
   .cam video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-  .cam .oval { position: absolute; inset: 8% 14%; border: 3px dashed rgba(255,255,255,.85); border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.45); transition: border-color .2s; }
+  .cam .oval { position: absolute; inset: 8% 14%; border: 3px dashed rgba(255,255,255,.85); border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.45); }
   .cam.shot .oval { border-color: #4ade80; border-style: solid; }
-  .cam .say { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px; text-align: center; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.75)); font-weight: 800; font-size: 18px; }
-  .cam .say small { display: block; font-weight: 500; font-size: 13px; opacity: .9; }
+  .cam .say { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px; text-align: center; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.75)); font-weight: 800; font-size: 18px; } .cam .say small { display: block; font-weight: 500; font-size: 13px; opacity: .9; }
   .cam .cnt { position: absolute; top: 10px; right: 12px; min-width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 22px; font-weight: 800; }
-  .cam .arrow { position: absolute; top: 40%; font-size: 46px; color: #fff; opacity: .9; text-shadow: 0 2px 8px #000; }
+  .cam .arrow { position: absolute; top: 40%; font-size: 46px; color: #fff; text-shadow: 0 2px 8px #000; }
   .dots { display: flex; gap: 6px; justify-content: center; margin: 6px 0; } .dots i { width: 28px; height: 6px; border-radius: 4px; background: #d6d9e0; } .dots i.on { background: var(--v); } .dots i.done { background: #22c55e; }
   .thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 8px; } .thumbs img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 8px; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
-  details { border-top: 1px solid var(--line); padding: 10px 0; } details:first-of-type { border-top: 0; } details summary { cursor: pointer; font-weight: 700; } details p { margin: 6px 0 0; }
-  .perks span { flex: 1; }
-  a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
+  a:focus-visible, button:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<header><a href="/">ASTOZ</a><span><a href="/vendedor-panel.html" style="font-weight:600;letter-spacing:0;margin-right:14px">Ya soy vendedor</a><a href="/" style="font-weight:600;letter-spacing:0">Tienda</a></span></header>
+<header><a href="/vender.html">ASTOZ <span style="font-weight:500;letter-spacing:0;opacity:.8">Vendedores</span></a><span id="hdrOut" hidden><button type="button" id="hdrOutBtn" class="hbtn">Salir</button></span></header>
 <div class="wrap">
-  <section class="hero" id="hero">
-    <h1>Vende tus stickers en ASTOZ</h1>
-    <p>Abre tu tienda, sube tus diseños y nosotros ponemos el escaparate, el carrito y el pago.</p>
-    <button type="button" class="go" data-begin>Quiero ser vendedor</button><p style="margin:10px 0 0;font-size:13px;color:#ddd6fe">¿Ya te registraste? <a href="/vendedor-panel.html" style="color:#fff">Entra a tu panel</a></p>
+  <section id="land">
+    <div class="hero">
+      <h1>Vende tus stickers en ASTOZ</h1>
+      <p>Tu tienda, tu panel y tus guías de envío, en un solo lugar.</p>
+      <button type="button" class="go" data-go="signup">Crear mi cuenta de vendedor</button>
+      <button type="button" class="ghost" data-go="login">Ya tengo cuenta · Entrar</button>
+    </div>
+    <div class="card quick">
+      <div><b>1</b><span>Crea tu cuenta</span></div>
+      <div><b>2</b><span>Llena tu registro</span></div>
+      <div><b>3</b><span>Te aprobamos y vendes</span></div>
+    </div>
+    <p class="muted center">ASTOZ cobra 10% de comisión por venta. Tus datos se guardan cifrados.</p>
   </section>
-
-  <div id="app">
-    <section class="card"><h2>¿Qué ganas?</h2>
-      <ul class="perks">
-        <li><b>✓</b><span><strong>Tu marca en cada sticker.</strong> Se muestra “Vendido y gestionado por tu tienda”.</span></li>
-        <li><b>✓</b><span><strong>Tu propio panel</strong> para subir productos, controlar el stock y ver tus pedidos.</span></li>
-        <li><b>✓</b><span><strong>Guías de envío en un toque.</strong> Genera tus guías con Skydropx desde el panel.</span></li>
-        <li><b>✓</b><span><strong>Clientes listos para comprar:</strong> carrito, cupones, pago y rastreo ya incluidos.</span></li>
-      </ul></section>
-    <section class="card"><h2>Cómo funciona</h2>
-      <ol class="steps"><li><strong>Crea tu cuenta</strong> con tu correo y una contraseña, y llena tus datos.</li><li><strong>Verifica tu identidad:</strong> una verificación facial con la cámara y fotos de tu INE.</li><li><strong>Espera la revisión.</strong> Entra a tu panel con tu correo para ver si ya te aceptaron.</li><li><strong>Sube tus stickers.</strong> Los revisamos y salen a la venta.</li></ol></section>
-    <section class="card"><h2>Lo que necesitas</h2>
-      <ul class="perks"><li><b>•</b><span>Ser mayor de edad.</span></li><li><b>•</b><span>Tu CURP y tu INE (frente y reverso).</span></li><li><b>•</b><span>Tu CLABE interbancaria de 18 dígitos para depositarte.</span></li><li><b>•</b><span>Un celular o computadora con cámara.</span></li></ul></section>
-    <section class="card"><h2>Costos</h2>
-      <p style="margin:0">ASTOZ cobra una <strong>comisión del 10%</strong> sobre tus ventas (puede cambiar según tu acuerdo). El envío que paga el cliente es tuyo y el costo de tus guías se descuenta. En tu panel ves el desglose de cada pedido. Los depósitos se hacen a tu CLABE.</p></section>
-    <section class="card"><h2>Preguntas frecuentes</h2>
-      <details><summary>¿Cuánto tarda la revisión?</summary><p class="muted">Revisamos tu registro lo antes posible y te avisamos por correo. También lo ves al entrar a tu panel.</p></details>
-      <details><summary>¿Es seguro dar mi CURP y mi INE?</summary><p class="muted">Tus datos y fotos se guardan cifrados y solo el administrador autorizado puede verlos. Los usamos únicamente para validar tu registro y depositarte.</p></details>
-      <details><summary>¿Quién envía los pedidos?</summary><p class="muted">Tú. Generas la guía desde el panel y llevas el paquete a la paquetería.</p></details>
-      <details><summary>¿Cuándo me pagan?</summary><p class="muted">ASTOZ te deposita el neto de tus ventas con pago confirmado a la CLABE que registraste.</p></details>
-    </section>
-    <button type="button" class="go" data-begin>Empezar mi registro</button>
-  </div>
-  <section id="flow" class="card" hidden></section>
+  <section id="flow" hidden></section>
 </div>
 <script type="module" src="./vender.js"></script>
 </body>

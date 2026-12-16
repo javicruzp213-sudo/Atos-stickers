@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/vendedores", "destination": "/vender.html" },
+    { "source": "/panel", "destination": "/vendedor-panel.html" }
+  ]
+}
