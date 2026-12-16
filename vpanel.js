@@ -48,7 +48,8 @@ onAuthStateChanged(auth, async user => {
       $('box').hidden = false;
       $('box').innerHTML = st.status === 'revision' ? `<h2>Registro en revisión</h2><span class="pill wait">En revisión</span><p class="muted">Recibimos tu registro como <strong>${esc(st.storeName)}</strong>. Estamos revisando tus datos y documentos. Vuelve a entrar más tarde; también te avisaremos por correo.</p>`
         : st.status === 'rechazado' ? `<h2>Registro no aprobado</h2><span class="pill off">Rechazado</span><p class="muted">${esc(st.reason || 'Revisa tus datos.')}</p><a class="main" href="/vender.html">Corregir y volver a enviar</a>`
-        : `<h2>Aún no te has registrado</h2><p class="muted">Tu cuenta existe pero falta llenar tu registro de vendedor.</p><a class="main" href="/vender.html">Completar mi registro</a>`;
+        : `<h2>Esta cuenta no es de vendedor</h2><p class="muted">Entraste con <strong>${esc(user.email || 'tu cuenta')}</strong>, que no tiene registro de vendedor. Si te registraste con otro correo, entra con esa cuenta.</p><button class="main" type="button" id="switchAcc">Entrar con otra cuenta</button><a class="alt" href="/vender.html" style="display:block;margin-top:10px">Registrarme como vendedor con esta cuenta</a>`;
+      $('switchAcc')?.addEventListener('click', () => signOut(auth));
       return;
     }
     me = await api({ action: 'me' });
