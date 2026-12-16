@@ -85,7 +85,7 @@ onAuthStateChanged(auth, u => { user = u; $('hdrOut').hidden = !u; ready(); });
 $('hdrOutBtn').onclick = async () => { stopCam(); await signOut(auth); location.href = '/vender.html'; };
 const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
 getRedirectResult(auth).then(r => { if (r?.user) go(); }).catch(() => {});
-document.querySelectorAll('[data-go]').forEach(b => { b.onclick = async () => { await Promise.race([authReady, new Promise(r => setTimeout(r, 3000))]); user = auth.currentUser || user; user ? go() : account(b.dataset.go); }; });
+document.querySelectorAll('[data-go]').forEach(b => { b.onclick = async () => { await Promise.race([authReady, new Promise(r => setTimeout(r, 3000))]); user = auth.currentUser || user; user ? go(b.dataset.go) : account(b.dataset.go); }; });
 
 // ---- Paso 0: cuenta (primero crear cuenta o entrar) ----
 function account(mode = 'signup') {
@@ -129,13 +129,20 @@ function account(mode = 'signup') {
 }
 
 // ---- Después de entrar: estado del registro ----
-async function go() {
+async function go(mode) {
   show('<div class="card"><p class="muted">Cargando…</p></div>');
   let st = null;
   try { st = await call({ kind: 'vendorStatus' }); } catch {}
   if (!st) return show('<div class="card"><h2>No pudimos revisar tu estado</h2><p class="muted">Revisa tu conexión e intenta de nuevo.</p><button type="button" class="go" onclick="location.reload()">Reintentar</button></div>');
   if (st.status === 'aprobado') { location.href = '/vendedor-panel.html'; return; }
   if (st.status === 'revision') return show(`<div class="card"><h2>Registro en revisión</h2><p class="okb" style="margin:8px 0">⏳ Estamos revisando tu registro como <strong>${esc(st.storeName)}</strong></p><p class="muted">Te avisamos por correo. También lo ves aquí al entrar con tu correo y contraseña.</p></div>`);
+  if (mode && !D.keep) {
+    // Ya hay una sesión abierta (por ejemplo la de cliente) y esa cuenta aún no es de vendedor: se deja elegir
+    return show(`<div class="card"><button type="button" class="link" id="bk" style="width:auto;padding:0 0 8px">← Volver</button><h2>${mode === 'login' ? 'Esta cuenta aún no es de vendedor' : 'Ya tienes una sesión abierta'}</h2>
+      <p class="muted">Tienes la sesión abierta con <strong>${esc(user?.email || 'otra cuenta')}</strong>, que no tiene registro de vendedor.</p>
+      <button type="button" class="go" id="useThis" style="margin-top:14px">Registrarme con esta cuenta</button>
+      <button type="button" class="alt" id="other" style="margin-top:10px">${mode === 'login' ? 'Entrar con otra cuenta' : 'Usar otra cuenta'}</button></div>`);
+  }
   D.f = {}; D.shots = {}; D.ine = {}; D.reason = st.status === 'rechazado' ? st.reason : '';
   step(1);
 }
@@ -196,4 +203,9 @@ function step(n) {
   }
   if (n > 1) $('prev').onclick = () => { save(); step(n - 1); };
 }
+$('flow').addEventListener('click', async e => {
+  if (e.target.id === 'useThis') { D.keep = true; go(); }
+  if (e.target.id === 'other') { await signOut(auth); user = null; account('login'); }
+  if (e.target.id === 'bk') home();
+});
 addEventListener('pagehide', stopCam);
