@@ -125,6 +125,8 @@ const ST = { 'en preparación': ['Por enviar', 'wait', 1], enviado: ['Enviado', 
 const mx = n => money(Math.abs(n));
 async function loadOrders() {
   try { const r = await api({ action: 'orders' }); orders = r.orders; me.commission = r.commission; } catch (e) { return err(e.message); }
+  const stuck = orders.filter(o => o.ship?.incomplete);
+  if (stuck.length && !loadOrders.retry) { loadOrders.retry = 1; Promise.all(stuck.map(o => api({ action: 'refresh', orderId: o.id }).catch(() => {}))).then(() => { setTimeout(() => { loadOrders.retry = 0; }, 20000); loadOrders(); }); }
   const pending = orders.filter(o => !o.ship).length;
   $('olist').innerHTML = `<div class="kpis"><div><strong>${orders.length}</strong><span>Pedidos pagados</span></div><div><strong>${pending}</strong><span>Por enviar</span></div><div><strong>${orders.length - pending}</strong><span>Con guía</span></div></div>` + (orders.map(o => {
     const st = o.ship && o.status === 'en preparación' ? ['Con guía', 'ok', 2] : ST[o.status] || [o.status, 'off', 0];
@@ -132,7 +134,7 @@ async function loadOrders() {
     <div class="steps">${[1, 2, 3].map(n => `<i class="${n <= st[2] ? 'on' : ''}"></i>`).join('')}</div>
     <p style="margin:6px 0">${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}${i.color ? ' (' + esc(i.color) + ')' : ''}`).join('<br>')}</p>
     <p class="muted">Enviar a: <strong>${esc(o.name)}</strong> · ${esc(o.phone)}<br>${esc(o.address)}</p>
-    ${o.ship ? `<div class="okb" style="background:#dcfce7;color:#14532d;padding:10px 12px;border-radius:14px;font-size:14px">📦 ${esc(o.ship.carrier)} · guía <strong>${esc(o.ship.tracking)}</strong></div>
+    ${o.ship ? `<div class="okb" style="background:#dcfce7;color:#14532d;padding:10px 12px;border-radius:14px;font-size:14px">📦 ${esc(o.ship.carrier)} · ${o.ship.tracking ? `guía <strong>${esc(o.ship.tracking)}</strong>` : 'preparando tu guía…'}</div>
       <div class="acts">${o.ship.labelUrl ? `<a class="main" href="${esc(o.ship.labelUrl)}" target="_blank" rel="noopener">Descargar guía (PDF)</a>` : ''}${o.ship.trackingUrl ? `<a class="alt" href="${esc(o.ship.trackingUrl)}" target="_blank" rel="noopener">Rastrear</a>` : ''}</div>`
     : `<button class="main" data-guide="${esc(o.id)}" type="button">${o.buying ? 'Generando guía…' : 'Generar guía de envío'}</button>
       <details><summary>Ya tengo mi propia guía</summary><form data-ship="${esc(o.id)}" class="row" style="align-items:end"><div><label>Paquetería</label><input name="carrier" required maxlength="40" placeholder="Estafeta"></div><div><label>No. de guía</label><input name="tracking" required maxlength="40"></div><button class="alt" style="grid-column:1/3" type="submit">Guardar guía</button></form></details>`}</div>`;
