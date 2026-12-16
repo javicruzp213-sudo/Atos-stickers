@@ -599,7 +599,7 @@ async function placeOrder(e) {
     const data = await res.json().catch(() => ({}));
     if (res.status === 409 || res.status === 422) {
       // Cambió stock, precio o envío: se recarga el catálogo y el carrito muestra lo vigente
-      try { const fresh = await getDocs(collection(db, 'products')); products = fresh.docs.map(d => ({ id: d.id, ...d.data() })); renderProducts(); } catch {}
+      try { const fresh = await getDocs(collection(db, 'products')); products = fresh.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => !p.pending); renderProducts(); } catch {}
       quote = null;
       if (/cup[oó]n/i.test(data.error || '')) coupon = null;
       window.openCart();
@@ -719,7 +719,7 @@ try {
   const [list, config, palette] = await Promise.all([getDocs(collection(db, 'products')), getDoc(doc(db, 'settings', 'store')), getDoc(doc(db, 'settings', 'colors')).catch(() => null)]);
   colors = palette?.exists() ? (palette.data().list || []) : [];
   settings = { ...defaults, ...(config.exists() ? config.data() : {}) };
-  products = list.docs.map(d => ({ id: d.id, ...d.data() }));
+  products = list.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => !p.pending); // los de vendedores sin aprobar no se muestran
   // quita del carrito lo que ya no existe o se agotó (si no, el contador no coincide con el carrito)
   const valid = totals().lines;
   const before = cart.length;

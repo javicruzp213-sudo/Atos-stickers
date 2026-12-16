@@ -97,7 +97,7 @@ async function admin(b, req) {
     const v = snap.data(), data = JSON.parse(decrypt(v.data, key)), photos = {};
     for (const k of PHOTOS) { const p = await db().doc(`vendorDocs/${id}_${k}`).get(); photos[k] = p.exists ? decrypt(p.data().photo, key) : ''; }
     await ref.update({ lastViewedAt: FieldValue.serverTimestamp() });
-    return { id, storeName: v.storeName, email: v.email, status: v.status, reason: v.reason || '', ...data, photos };
+    return { id, storeName: v.storeName, email: v.email, status: v.status, reason: v.reason || '', commission: Number.isFinite(Number(v.commission)) ? Number(v.commission) : 10, ...data, photos };
   }
   if (b.action === 'decide') {
     const decision = b.decision === 'aprobado' ? 'aprobado' : b.decision === 'rechazado' ? 'rechazado' : null;
@@ -113,6 +113,11 @@ async function admin(b, req) {
     } catch (err) { console.warn('Correo de vendedor:', err.message); }
     return { ok: true };
   }
+  if (b.action === 'commission') {
+    const c = Number(b.value);
+    if (!(c >= 0 && c <= 60)) throw fail(400, 'La comisión debe estar entre 0 y 60%');
+    await ref.update({ commission: c }); return { ok: true };
+  }
   if (b.action === 'purge') {
     const batch = db().batch();
     batch.delete(ref);
@@ -123,10 +128,81 @@ async function admin(b, req) {
   throw fail(400, 'Acción inválida');
 }
 
+
+// ---- Panel del vendedor: solo ve y modifica lo suyo ----
+const PAID = ['en preparación', 'enviado', 'entregado'];
+const photoOk = s => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) && s.length <= 400000;
+const int = (v, max) => Math.min(max, Math.max(0, Math.floor(Number(v) || 0)));
+
+async function panel(b) {
+  const user = await userFromToken(b.idToken);
+  if (!user || !user.verified) throw fail(401, 'Entra con tu cuenta de Google.');
+  const vref = db().doc(`vendors/${user.uid}`), vs = await vref.get();
+  if (!vs.exists || vs.data().status !== 'aprobado') throw fail(403, 'Tu registro todavía no está aprobado.');
+  const vendor = vs.data(), uid = user.uid, commission = Number.isFinite(Number(vendor.commission)) ? Number(vendor.commission) : 10;
+  const col = db().collection('products');
+  const mine = async id => {
+    if (!/^[A-Za-z0-9_-]{1,60}$/.test(String(id || ''))) throw fail(400, 'Producto inválido');
+    const s = await col.doc(id).get();
+    if (!s.exists || s.data().sellerId !== uid) throw fail(404, 'No es tu producto');
+    return s;
+  };
+  if (b.action === 'me') return { storeName: vendor.storeName, commission };
+  if (b.action === 'products') {
+    const snap = await col.where('sellerId', '==', uid).get();
+    return { products: snap.docs.map(d => ({ id: d.id, ...d.data() })) };
+  }
+  if (b.action === 'save') {
+    const name = String(b.name || '').trim(), price = Number(b.price), wholesale = Number(b.wholesalePrice) || 0;
+    if (name.length < 2 || name.length > 80) throw fail(400, 'Escribe el nombre del sticker.');
+    if (!(price >= 1 && price <= 100000)) throw fail(400, 'Precio inválido.');
+    if (wholesale < 0 || wholesale > price) throw fail(400, 'El precio de mayoreo debe ser menor al normal.');
+    const pal = await db().doc('settings/colors').get(), known = new Set((pal.exists ? pal.data().list || [] : []).map(c => c.name));
+    const colors = Array.isArray(b.colors) ? [...new Set(b.colors.map(String))].filter(c => known.has(c)).slice(0, 24) : [];
+    let colorStock = null, stock = int(b.stock, 100000);
+    if (colors.length && b.colorStock && typeof b.colorStock === 'object') {
+      colorStock = {}; colors.forEach(c => { colorStock[c] = int(b.colorStock[c], 100000); });
+      stock = Object.values(colorStock).reduce((n, v) => n + v, 0);
+    }
+    const data = { name, details: String(b.details || '').trim().slice(0, 500), price, wholesalePrice: wholesale, stock, colorStock, colors, available: b.available !== false, category: String(b.category || '').trim().slice(0, 40), seller: vendor.storeName, sellerId: uid };
+    if (b.id) {
+      const old = await mine(b.id), o = old.data();
+      if (photoOk(b.image)) data.image = b.image; else data.image = o.image || '';
+      data.pending = !!o.pending || name !== o.name || (photoOk(b.image) && b.image !== o.image); // cambiar nombre o foto vuelve a revisión
+      await old.ref.set(data);
+      return { id: old.id, pending: data.pending };
+    }
+    if (!photoOk(b.image)) throw fail(400, 'Sube la foto del sticker.');
+    if ((await col.where('sellerId', '==', uid).get()).size >= 200) throw fail(409, 'Llegaste al límite de productos.');
+    data.image = b.image; data.pending = true;
+    const ref = col.doc(); await ref.set(data);
+    return { id: ref.id, pending: true };
+  }
+  if (b.action === 'delete') { await (await mine(b.id)).ref.delete(); return { ok: true }; }
+  if (b.action === 'orders') {
+    const snap = await db().collection('orders').where('sellerIds', 'array-contains', uid).limit(150).get();
+    const orders = snap.docs.map(d => d.data() && { id: d.id, ...d.data() }).filter(o => PAID.includes(o.status)).map(o => {
+      const items = (o.items || []).filter(i => i.sellerId === uid).map(({ name, qty, price, color }) => ({ name, qty, price, color: color || '' }));
+      return { id: o.id, folio: o.folio, status: o.status, createdAt: o.createdAt?.toMillis?.() || 0, name: o.name, phone: o.phone, address: o.address, items, amount: items.reduce((n, i) => n + i.price * i.qty, 0), ship: o.vendorShip?.[uid] || null };
+    }).sort((a, z) => z.createdAt - a.createdAt);
+    return { orders, commission };
+  }
+  if (b.action === 'ship') {
+    const ref = db().doc(`orders/${String(b.orderId || '')}`), s = await ref.get();
+    if (!s.exists || !(s.data().sellerIds || []).includes(uid) || !PAID.includes(s.data().status)) throw fail(404, 'Pedido no disponible');
+    const carrier = String(b.carrier || '').trim().slice(0, 40), tracking = String(b.tracking || '').trim().slice(0, 40);
+    if (!carrier || !tracking) throw fail(400, 'Escribe la paquetería y el número de guía.');
+    await ref.update({ [`vendorShip.${uid}`]: { carrier, tracking, at: Date.now() } });
+    return { ok: true };
+  }
+  throw fail(400, 'Acción inválida');
+}
+
 async function handle(req, res, b) {
   try {
     if (b.kind === 'vendorSubmit') return res.status(200).json(await submit(b, req));
     if (b.kind === 'vendorStatus') return res.status(200).json(await status(b));
+    if (b.kind === 'vendorPanel') return res.status(200).json(await panel(b));
     if (b.kind === 'vendorAdmin') return res.status(200).json(await admin(b, req));
     return res.status(400).json({ error: 'Solicitud inválida' });
   } catch (err) {

@@ -542,6 +542,7 @@ function render() {
       <div class="stockrow"><small>Total: <strong>${p.stock}</strong> piezas</small></div>`
     : `<div class="stockrow"><label for="st_${p.id}">Stock</label><input id="st_${p.id}" type="number" inputmode="numeric" min="0" step="1" placeholder="∞" data-stock="${p.id}" value="${typeof p.stock === 'number' ? p.stock : ''}">
       <small class="${typeof p.stock === 'number' && p.stock <= 3 ? 'low' : ''}">${typeof p.stock !== 'number' ? 'sin límite' : p.stock === 0 ? 'agotado' : p.stock <= 3 ? 'quedan pocos' : 'piezas'}</small></div>`}
+    ${p.pending ? `<p class="notice" style="margin:8px 0">Pendiente de aprobar · vendedor: ${esc(p.seller || '')}</p><button type="button" class="btn" style="width:100%;margin-bottom:8px" data-approve="${p.id}">Aprobar y publicar</button>` : ''}
     <div class="actions two"><button class="alt" data-edit="${p.id}">Editar</button><button class="danger" data-del="${p.id}">Eliminar</button></div></div>`).join('') || '<p class="empty">Sin stickers todavía.</p>';
 
   renderOrders();
@@ -603,6 +604,7 @@ $('productForm').onsubmit = async e => {
       colorStock: perColor ? cs : null,
       category: f.category.value.trim(),
       colors: selectedColors(),
+      ...(old?.sellerId && { sellerId: old.sellerId }), ...(old?.pending && { pending: true }),
       image: f.file.files[0] ? await compress(f.file.files[0]) : old?.image || ''
     });
     e.target.reset();
@@ -1208,7 +1210,7 @@ document.addEventListener('click', async e => {
       $('vendDetail').innerHTML = '<p class="muted">Descifrando…</p>'; $('vendDialog').showModal();
       const v = await vcall({ action: 'view', id: view }), s = VST[v.status] || VST.revision;
       $('vendDetail').innerHTML = `<h3>${esc(v.storeName)} <small style="color:${s[1]}">${s[0]}</small></h3>
-        <p><strong>Nombre:</strong> ${esc(v.fullName)}<br><strong>Nacimiento:</strong> ${esc(v.birth)}<br><strong>CURP:</strong> ${esc(v.curp)}<br><strong>CLABE:</strong> ${esc(v.clabe)}<br><strong>Correo:</strong> ${esc(v.email)}${v.reason ? `<br><strong>Motivo de rechazo:</strong> ${esc(v.reason)}` : ''}</p>
+        <p><strong>Nombre:</strong> ${esc(v.fullName)}<br><strong>Nacimiento:</strong> ${esc(v.birth)}<br><strong>CURP:</strong> ${esc(v.curp)}<br><strong>CLABE:</strong> ${esc(v.clabe)}<br><strong>Correo:</strong> ${esc(v.email)}<br><strong>Comisión ASTOZ:</strong> ${Number(v.commission)}% <button type="button" class="alt" data-vcomm="${esc(v.id)}" data-cur="${Number(v.commission)}">Cambiar</button>${v.reason ? `<br><strong>Motivo de rechazo:</strong> ${esc(v.reason)}` : ''}</p>
         <p class="muted">Compara la selfie con la foto de la INE. Toca una foto para verla en grande.</p>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${['selfie', 'ineFront', 'ineBack'].map(k => `<div><small>${{ selfie: 'Selfie', ineFront: 'INE frente', ineBack: 'INE reverso' }[k]}</small><img data-zoom src="${esc(v.photos[k])}" alt="" style="width:100%;border-radius:8px;object-fit:cover;aspect-ratio:3/4"></div>`).join('')}</div>
         <div class="actions two" style="margin-top:12px"><button type="button" class="btn" data-vdecide="aprobado" data-id="${esc(v.id)}">Aprobar</button><button type="button" class="alt" data-vdecide="rechazado" data-id="${esc(v.id)}">Rechazar</button></div>
@@ -1222,4 +1224,17 @@ document.addEventListener('click', async e => {
     }
     if (purge && confirm('¿Eliminar para siempre los datos y documentos de este vendedor?')) { await vcall({ action: 'purge', id: purge }); $('vendDialog').close(); loadVendors(); }
   } catch (err) { alert(err.message); }
+});
+
+document.addEventListener('click', async e => {
+  const id = e.target.closest('[data-approve]')?.dataset.approve;
+  if (!id) return;
+  try { await updateDoc(doc(db, 'products', id), { pending: false }); await load(); } catch (err) { fail(err); }
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-vcomm]');
+  if (!b) return;
+  const v = prompt('Comisión de ASTOZ sobre las ventas de este vendedor (%):', b.dataset.cur);
+  if (v === null) return;
+  try { await vcall({ action: 'commission', id: b.dataset.vcomm, value: Number(v) }); alert('Comisión guardada: ' + Number(v) + '%'); } catch (err) { alert(err.message); }
 });

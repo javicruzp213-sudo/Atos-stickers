@@ -36,7 +36,7 @@ window.openVendor = async () => {
   let st = { status: null };
   try { st = await call({ kind: 'vendorStatus', idToken: await window.getIdToken() }); } catch {}
   if (st.status === 'revision') return shell(`<h2>Registro en revisión</h2><p class="muted">Recibimos tu registro como <strong>${esc(st.storeName)}</strong>. Revisamos tus datos y te avisamos por correo si fue aprobado.</p>`);
-  if (st.status === 'aprobado') return shell(`<h2>¡Registro aprobado!</h2><p class="muted"><strong>${esc(st.storeName)}</strong> ya es vendedor de ASTOZ. Pronto te contactaremos para activar tu tienda.</p>`);
+  if (st.status === 'aprobado') return shell(`<h2>¡Registro aprobado!</h2><p class="muted"><strong>${esc(st.storeName)}</strong> ya es vendedor de ASTOZ. Ya puedes subir tus stickers y ver tus pedidos.</p><a class="btn primary" href="/vendedor-panel.html" style="display:block;text-align:center;text-decoration:none">Ir a mi panel</a>`);
   form(user, st.status === 'rechazado' ? st.reason : '');
 };
 
