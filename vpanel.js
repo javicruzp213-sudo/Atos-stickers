@@ -16,12 +16,14 @@ async function api(body) {
 }
 const err = m => { $('err').textContent = m || ''; };
 const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
-$('g').onclick = async () => { err(); try { await signInWithPopup(auth, prov); } catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return signInWithRedirect(auth, prov); err('No se pudo iniciar sesión.'); } };
+$('g').onclick = async () => { err(); try { await signInWithPopup(auth, prov); } catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return signInWithRedirect(auth, prov); { if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) err('No se pudo iniciar sesión.'); } } };
 getRedirectResult(auth).catch(() => {});
 $('out').onclick = () => signOut(auth);
 $('lf').onsubmit = async e => {
   e.preventDefault(); err(); const f = e.target.elements;
-  try { await signInWithEmailAndPassword(auth, f.email.value.trim(), f.pass.value); } catch { err('Correo o contraseña incorrectos.'); }
+  try { await signInWithEmailAndPassword(auth, f.email.value.trim(), f.pass.value); } catch (x) {
+    err({ 'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos o usa "Olvidé mi contraseña".', 'auth/network-request-failed': 'Sin conexión. Revisa tu internet.', 'auth/user-disabled': 'Esta cuenta está deshabilitada.' }[x.code] || 'Correo o contraseña incorrectos.');
+  }
 };
 $('forgot').onclick = async () => {
   const em = $('lf').elements.email.value.trim(); if (!em) return err('Escribe tu correo arriba y vuelve a tocar "Olvidé mi contraseña".');
@@ -39,8 +41,9 @@ onAuthStateChanged(auth, async user => {
   if (!user) return;
   try {
     const stale = () => my !== gen;
-    const st = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'vendorStatus', idToken: await user.getIdToken() }) }).then(r => r.json()).catch(() => ({}));
+    const st = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'vendorStatus', idToken: await user.getIdToken() }) }).then(r => r.ok ? r.json() : { _fail: 1 }).catch(() => ({ _fail: 1 }));
     if (stale()) return;
+    if (st._fail) { $('box').hidden = false; $('box').innerHTML = '<h2>No pudimos revisar tu estado</h2><p class="muted">Revisa tu conexión e intenta de nuevo.</p><button class="main" type="button" onclick="location.reload()">Reintentar</button>'; return; }
     if (st.status !== 'aprobado') {
       $('box').hidden = false;
       $('box').innerHTML = st.status === 'revision' ? `<h2>Registro en revisión</h2><span class="pill wait">En revisión</span><p class="muted">Recibimos tu registro como <strong>${esc(st.storeName)}</strong>. Estamos revisando tus datos y documentos. Vuelve a entrar más tarde; también te avisaremos por correo.</p>`

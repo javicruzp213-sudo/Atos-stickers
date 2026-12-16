@@ -28,17 +28,20 @@ async function shrink(file, max = 1000, q = .72) {
 }
 // ---- Entrada ----
 const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
-onAuthStateChanged(auth, u => { user = u; if (u && sessionStorage.getItem('vend_go')) { sessionStorage.removeItem('vend_go'); open(); } });
+let ready; const authReady = new Promise(r => { ready = r; });
+onAuthStateChanged(auth, u => { user = u; ready(); if (u && sessionStorage.getItem('vend_go')) { sessionStorage.removeItem('vend_go'); open(); } });
 getRedirectResult(auth).catch(() => {});
-$('start').onclick = () => (user ? open() : form(''));
+const begin = async () => { await Promise.race([authReady, new Promise(r => setTimeout(r, 3000))]); user = auth.currentUser || user; user ? open() : form(''); };
+document.querySelectorAll('[data-begin]').forEach(b => { b.onclick = begin; });
 const googleIn = async () => {
   sessionStorage.setItem('vend_go', '1');
   try { await signInWithPopup(auth, prov); } catch (e) {
     if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return signInWithRedirect(auth, prov);
-    sessionStorage.removeItem('vend_go'); alert('No se pudo iniciar sesión. Intenta de nuevo.');
+    sessionStorage.removeItem('vend_go');
+    if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) alert('No se pudo iniciar sesión. Intenta de nuevo.');
   }
 };
-const show = html => { $('app').hidden = true; $('flow').hidden = false; $('flow').innerHTML = html; $('flow').scrollIntoView({ behavior: 'smooth' }); };
+const show = html => { $('app').hidden = true; $('hero').hidden = true; $('flow').hidden = false; $('flow').innerHTML = `<button type="button" class="alt" id="backLand" style="width:auto;padding:8px 12px;margin-bottom:10px">← Volver</button>` + html; $('backLand').onclick = () => { stopCam(); $('flow').hidden = true; $('app').hidden = false; $('hero').hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' }); }; $('flow').scrollIntoView({ behavior: 'smooth' }); };
 
 async function open() {
   show('<p class="muted">Cargando…</p>');
@@ -156,7 +159,7 @@ function form(rejected) {
     try {
       if (!auth.currentUser) {
         try { const cr = await createUserWithEmailAndPassword(auth, em, v.pass); sendEmailVerification(cr.user).catch(() => {}); }
-        catch (x) { throw new Error({ 'auth/email-already-in-use': 'Ese correo ya tiene una cuenta. Entra a tu panel con tu contraseña, o usa otro correo.', 'auth/weak-password': 'La contraseña es muy débil.', 'auth/invalid-email': 'El correo no es válido.' }[x.code] || 'No se pudo crear la cuenta. Intenta de nuevo.'); }
+        catch (x) { throw new Error({ 'auth/email-already-in-use': 'Ese correo ya tiene una cuenta. Entra con tu contraseña desde "Ya soy vendedor" (arriba), o usa otro correo.', 'auth/weak-password': 'La contraseña es muy débil.', 'auth/invalid-email': 'El correo no es válido.' }[x.code] || 'No se pudo crear la cuenta. Intenta de nuevo.'); }
       }
       const { ineFront, ineBack } = ine;
       const face = shots.selfie ? shots : { selfie: await shrink(sf, 800) };

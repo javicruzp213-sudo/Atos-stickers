@@ -38,29 +38,42 @@
   .dots { display: flex; gap: 6px; justify-content: center; margin: 6px 0; } .dots i { width: 28px; height: 6px; border-radius: 4px; background: #d6d9e0; } .dots i.on { background: var(--v); } .dots i.done { background: #22c55e; }
   .thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 8px; } .thumbs img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 8px; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+  details { border-top: 1px solid var(--line); padding: 10px 0; } details:first-of-type { border-top: 0; } details summary { cursor: pointer; font-weight: 700; } details p { margin: 6px 0 0; }
+  .perks span { flex: 1; }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<header><a href="/">ASTOZ</a><a href="/" style="font-weight:600;letter-spacing:0">← Volver a la tienda</a></header>
+<header><a href="/">ASTOZ</a><span><a href="/vendedor-panel.html" style="font-weight:600;letter-spacing:0;margin-right:14px">Ya soy vendedor</a><a href="/" style="font-weight:600;letter-spacing:0">Tienda</a></span></header>
 <div class="wrap">
-  <section class="hero">
+  <section class="hero" id="hero">
     <h1>Vende tus stickers en ASTOZ</h1>
     <p>Abre tu tienda, sube tus diseños y nosotros ponemos el escaparate, el carrito y el pago.</p>
-    <button type="button" class="go" id="start">Quiero ser vendedor</button>
+    <button type="button" class="go" data-begin>Quiero ser vendedor</button><p style="margin:10px 0 0;font-size:13px;color:#ddd6fe">¿Ya te registraste? <a href="/vendedor-panel.html" style="color:#fff">Entra a tu panel</a></p>
   </section>
 
   <div id="app">
     <section class="card"><h2>¿Qué ganas?</h2>
       <ul class="perks">
-        <li><b>✓</b> Tu nombre de tienda en cada sticker: "Vendido y gestionado por tu tienda".</li>
-        <li><b>✓</b> Tu propio panel para subir productos, controlar el stock y ver tus pedidos.</li>
-        <li><b>✓</b> Clientes que ya visitan ASTOZ, con carrito, cupones y rastreo de envíos.</li>
-        <li><b>✓</b> Te depositamos tus ganancias a tu CLABE. ASTOZ cobra una comisión por venta (10% por defecto).</li>
+        <li><b>✓</b><span><strong>Tu marca en cada sticker.</strong> Se muestra “Vendido y gestionado por tu tienda”.</span></li>
+        <li><b>✓</b><span><strong>Tu propio panel</strong> para subir productos, controlar el stock y ver tus pedidos.</span></li>
+        <li><b>✓</b><span><strong>Guías de envío en un toque.</strong> Genera tus guías con Skydropx desde el panel.</span></li>
+        <li><b>✓</b><span><strong>Clientes listos para comprar:</strong> carrito, cupones, pago y rastreo ya incluidos.</span></li>
       </ul></section>
     <section class="card"><h2>Cómo funciona</h2>
-      <ol class="steps"><li>Entras con tu cuenta de Google y llenas tus datos.</li><li>Haces una verificación facial rápida con la cámara y subes tu INE.</li><li>Revisamos tu registro y te avisamos por correo.</li><li>Subimos tus stickers a la tienda cuando los aprobamos y empiezas a vender.</li></ol>
-      <p class="muted">Tus datos personales se guardan cifrados y solo los ve el administrador autorizado.</p></section>
+      <ol class="steps"><li><strong>Crea tu cuenta</strong> con tu correo y una contraseña, y llena tus datos.</li><li><strong>Verifica tu identidad:</strong> una verificación facial con la cámara y fotos de tu INE.</li><li><strong>Espera la revisión.</strong> Entra a tu panel con tu correo para ver si ya te aceptaron.</li><li><strong>Sube tus stickers.</strong> Los revisamos y salen a la venta.</li></ol></section>
+    <section class="card"><h2>Lo que necesitas</h2>
+      <ul class="perks"><li><b>•</b><span>Ser mayor de edad.</span></li><li><b>•</b><span>Tu CURP y tu INE (frente y reverso).</span></li><li><b>•</b><span>Tu CLABE interbancaria de 18 dígitos para depositarte.</span></li><li><b>•</b><span>Un celular o computadora con cámara.</span></li></ul></section>
+    <section class="card"><h2>Costos</h2>
+      <p style="margin:0">ASTOZ cobra una <strong>comisión del 10%</strong> sobre tus ventas (puede cambiar según tu acuerdo). El envío que paga el cliente es tuyo y el costo de tus guías se descuenta. En tu panel ves el desglose de cada pedido. Los depósitos se hacen a tu CLABE.</p></section>
+    <section class="card"><h2>Preguntas frecuentes</h2>
+      <details><summary>¿Cuánto tarda la revisión?</summary><p class="muted">Revisamos tu registro lo antes posible y te avisamos por correo. También lo ves al entrar a tu panel.</p></details>
+      <details><summary>¿Es seguro dar mi CURP y mi INE?</summary><p class="muted">Tus datos y fotos se guardan cifrados y solo el administrador autorizado puede verlos. Los usamos únicamente para validar tu registro y depositarte.</p></details>
+      <details><summary>¿Quién envía los pedidos?</summary><p class="muted">Tú. Generas la guía desde el panel y llevas el paquete a la paquetería.</p></details>
+      <details><summary>¿Cuándo me pagan?</summary><p class="muted">ASTOZ te deposita el neto de tus ventas con pago confirmado a la CLABE que registraste.</p></details>
+    </section>
+    <button type="button" class="go" data-begin>Empezar mi registro</button>
   </div>
   <section id="flow" class="card" hidden></section>
 </div>
