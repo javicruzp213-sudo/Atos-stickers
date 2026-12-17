@@ -11,11 +11,15 @@ const clabeOk = c => { if (!/^\d{18}$/.test(c)) return false; const w = [3, 7, 1
 let user = null;
 
 async function call(body) {
-  const res = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, idToken: await auth.currentUser.getIdToken() }) });
+  const send = async force => fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, idToken: await auth.currentUser.getIdToken(force) }) });
+  let res = await send(false);
+  if (res.status === 401) res = await send(true).catch(() => res); // token caducado: se renueva y se reintenta una vez
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) throw new Error('No pudimos validar tu sesión. Toca "Salir" arriba y vuelve a entrar.');
   if (!res.ok) throw new Error(data.error || 'No se pudo completar');
   return data;
 }
+const inApp = /FBAN|FBAV|Instagram|TikTok|musical_ly|Line\/|; wv\)/i.test(navigator.userAgent);
 async function shrink(file, max = 1000, q = .72) {
   const draw = (src, w, h) => { const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
   try { const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); const r = draw(bmp, bmp.width, bmp.height); bmp.close?.(); return r; } catch {}
@@ -100,6 +104,7 @@ function account(mode = 'signup') {
     ${signup ? '' : '<button type="button" class="link" id="fg">Olvidé mi contraseña</button>'}
     <div class="or">o</div><button type="button" class="alt" id="gg">Continuar con Google</button></div>`);
   $('bk').onclick = home;
+  if (inApp) { $('gg').hidden = true; $('gg').previousElementSibling.hidden = true; $('gg').insertAdjacentHTML('afterend', '<p class="muted">Para entrar con Google abre esta página en Chrome.</p>'); }
   document.querySelectorAll('.tabs [data-m]').forEach(b => { b.onclick = () => account(b.dataset.m); });
   $('gg').onclick = async () => {
     try { await signInWithPopup(auth, prov); go(); } catch (e) {

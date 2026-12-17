@@ -82,7 +82,7 @@ async function submit(b, req) {
 async function status(b) {
   const user = await userFromToken(b.idToken);
   if (!user) return { status: null };
-  const s = await db().doc(`vendors/${user.uid}`).get();
+  const s = (await ensureException(user)) || await db().doc(`vendors/${user.uid}`).get();
   return s.exists ? { status: s.data().status, storeName: s.data().storeName, reason: s.data().reason || '' } : { status: null };
 }
 
@@ -93,7 +93,7 @@ async function admin(b, req) {
     const snap = await col.get();
     for (const d of snap.docs) { const v = d.data(); if (v.status === 'aprobado') await remind(d.ref, v).catch(() => {}); }
     const pays = await db().collection('vendorDocs').where('status', '==', 'pendiente').get().catch(() => ({ docs: [] }));
-    return { pendingPayments: pays.docs.filter(d => d.data().kind === 'pay').length, vendors: snap.docs.map(d => { const v = d.data(), pl = planOf(v); return { id: d.id, storeName: v.storeName, email: v.email, status: v.status, clabeLast4: v.clabeLast4, plan: v.status === 'aprobado' ? { state: pl.state, paidUntil: pl.paidUntil, proofPending: pl.proofPending } : null, createdAt: v.createdAt?.toMillis?.() || 0 }; }).sort((a, z) => z.createdAt - a.createdAt) };
+    return { pendingPayments: pays.docs.filter(d => d.data().kind === 'pay').length, vendors: snap.docs.map(d => { const v = d.data(), pl = planOf(v); return { id: d.id, storeName: v.storeName, email: v.email, status: v.status, clabeLast4: v.clabeLast4, exception: !!v.exception, plan: v.status === 'aprobado' ? { state: pl.state, paidUntil: pl.paidUntil, proofPending: pl.proofPending } : null, createdAt: v.createdAt?.toMillis?.() || 0 }; }).sort((a, z) => z.createdAt - a.createdAt) };
   }
   if (b.action === 'payments') {
     const snap = await db().collection('vendorDocs').where('status', '==', 'pendiente').get();
@@ -129,7 +129,7 @@ https://atosstickers.vercel.app/vendedor-panel.html`);
   if (b.action === 'view') {
     const key = keyBuf();
     if (!key) throw fail(503, 'Falta VENDOR_KEY en Vercel');
-    const v = snap.data(), data = JSON.parse(decrypt(v.data, key)), photos = {};
+    const v = snap.data(), data = v.data ? JSON.parse(decrypt(v.data, key)) : { fullName: '(acceso por excepción: aún sin registro completo)', birth: '', curp: '', clabe: '' }, photos = {};
     for (const k of ALL) { const p = await db().doc(`vendorDocs/${id}_${k}`).get(); photos[k] = p.exists ? decrypt(p.data().photo, key) : ''; }
     await ref.update({ lastViewedAt: FieldValue.serverTimestamp() });
     return { id, storeName: v.storeName, email: v.email, status: v.status, reason: v.reason || '', commission: Number.isFinite(Number(v.commission)) ? Number(v.commission) : 10, plan: planOf(v), ...data, photos };
@@ -192,6 +192,16 @@ async function publishPlans() {
   snap.docs.forEach(d => { const pl = planOf(d.data()); map[d.id] = pl.locked ? 0 : pl.paidUntil; });
   await db().doc('settings/vendorPlans').set({ map, updatedAt: Date.now() });
 }
+// Cuentas con acceso de vendedor por excepción (sin registro completo). Requiere correo verificado, para que nadie se haga pasar por ellas.
+const EXCEPTIONS = ['mxdinocruz@gmail.com'];
+async function ensureException(user) {
+  if (!user || !user.verified || !EXCEPTIONS.includes(user.email)) return null;
+  const ref = db().doc(`vendors/${user.uid}`), s = await ref.get();
+  if (s.exists) return s;
+  await ref.set({ storeName: 'Tienda Dino', email: user.email, status: 'aprobado', exception: true, commission: 10, plan: { accepted: true, paidUntil: Date.now() + 30 * DAY }, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+  await publishPlans().catch(e => console.warn('Planes:', e.message));
+  return ref.get();
+}
 async function planMail(v, subject, text) { try { await sendMail(v.email, subject, text); } catch (err) { console.warn('Correo de cuota:', err.message); } }
 // Avisos por correo: 3 días antes de vencer y cuando la cuenta se pausa (una vez por ciclo)
 async function remind(ref, v) {
@@ -247,7 +257,7 @@ async function syncDelivered(docs) {
 async function panel(b) {
   const user = await userFromToken(b.idToken);
   if (!user) throw fail(401, 'Entra con tu correo y contraseña.');
-  const vref = db().doc(`vendors/${user.uid}`), vs = await vref.get();
+  const vref = db().doc(`vendors/${user.uid}`), vs = (await ensureException(user)) || await vref.get();
   if (!vs.exists || vs.data().status !== 'aprobado') throw fail(403, 'Tu registro todavía no está aprobado.');
   const vendor = vs.data(), uid = user.uid, commission = Number.isFinite(Number(vendor.commission)) ? Number(vendor.commission) : 10;
   const col = db().collection('products');

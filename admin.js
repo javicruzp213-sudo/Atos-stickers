@@ -1197,7 +1197,7 @@ async function loadVendors() {
     $('vendBadge').textContent = [pend ? `${pend} por revisar` : '', np ? `${np} pago${np > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ').replace(/^(.+)$/, '($1)').replace('()', '');
     loadPayments(np);
     $('sellerList').innerHTML = vendors.filter(v => v.status === 'aprobado').map(v => `<option value="${esc(v.storeName)}">`).join('');
-    $('vendList').innerHTML = vendors.map(v => { const s = VST[v.status] || VST.revision; return `<div class="card"><strong>${esc(v.storeName)}</strong> <span style="background:${s[2]};color:${s[1]};padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700">${s[0]}</span>
+    $('vendList').innerHTML = vendors.map(v => { const s = VST[v.status] || VST.revision; return `<div class="card"><strong>${esc(v.storeName)}</strong>${v.exception ? ' <span class="muted">· excepción</span>' : ''} <span style="background:${s[2]};color:${s[1]};padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700">${s[0]}</span>
       <p class="muted">${esc(v.email)} · CLABE ****${esc(v.clabeLast4 || '')}${v.createdAt ? ' · ' + new Date(v.createdAt).toLocaleDateString('es-MX') : ''}</p>
       ${v.plan ? `<p class="muted">Cuota: <strong>${({ activa: 'al corriente', por_vencer: 'por vencer', vencida: 'vencida (pausada)', suspendida: 'rechazada (pausada)', sin_aceptar: 'sin aceptar' })[v.plan.state] || v.plan.state}</strong>${v.plan.paidUntil ? ' · hasta ' + new Date(v.plan.paidUntil).toLocaleDateString('es-MX') : ''}</p>` : ''}<button type="button" class="alt" data-vview="${esc(v.id)}">Revisar documentos</button></div>`; }).join('') || '<p class="muted">Todavía no hay registros.</p>';
   } catch (e) { $('vendList').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }

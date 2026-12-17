@@ -9,12 +9,21 @@ const $ = id => document.getElementById(id);
 let palette = [], products = [], me = null, orders = [];
 
 async function api(body) {
-  const res = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'vendorPanel', idToken: await (auth.currentUser || curUser).getIdToken(), ...body }) });
+  const send = async force => {
+    const u = auth.currentUser || curUser; if (!u) throw new Error('Tu sesión terminó. Entra de nuevo.');
+    return fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'vendorPanel', idToken: await u.getIdToken(force), ...body }) });
+  };
+  let res = await send(false);
+  if (res.status === 401) res = await send(true).catch(() => res); // el token pudo caducar: se renueva y se reintenta una vez
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) throw new Error('No pudimos validar tu sesión en este momento. Intenta de nuevo; si sigue, toca "Salir" y vuelve a entrar.');
   if (!res.ok) throw new Error(data.error || 'No se pudo completar');
   return data;
 }
+// Google no deja iniciar sesión dentro de navegadores integrados de apps (Facebook, Instagram, TikTok...)
+const inApp = /FBAN|FBAV|Instagram|TikTok|musical_ly|Line\/|; wv\)/i.test(navigator.userAgent);
 const err = m => { $('err').textContent = m || ''; };
+if (inApp) { $('g').hidden = true; $('inapp').hidden = false; }
 const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
 $('g').onclick = async () => { err(); try { await signInWithPopup(auth, prov); } catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return signInWithRedirect(auth, prov); { if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) err('No se pudo iniciar sesión.'); } } };
 getRedirectResult(auth).catch(() => {});
@@ -68,11 +77,15 @@ onAuthStateChanged(auth, async user => {
     $('box').innerHTML = `<h2>Panel no disponible</h2><p class="muted">${esc(e.message)}</p><p class="muted">Si ya te registraste, espera a que ASTOZ apruebe tu registro. Si no, <a href="/">regístrate como vendedor desde la tienda</a> (menú → Vende en ASTOZ).</p>`;
   }
 });
-function show(t) {
+let shownTab = null;
+function show(t, push = true) {
+  if (push) { if (shownTab && shownTab !== t) history.pushState({ t }, ''); else history.replaceState({ t }, ''); }
+  shownTab = t;
   ['products', 'orders', 'money', 'ship'].forEach(x => { $('tab-' + x).hidden = x !== t; });
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   err(); if (t === 'products') loadProducts(); else if (t === 'ship') loadProfile(); else loadOrders();
 }
+addEventListener('popstate', e => { if (e.state?.t && me && !me.plan?.locked) show(e.state.t, false); });
 $('tabs').onclick = e => { const t = e.target.closest('[data-t]')?.dataset.t; if (t) show(t); };
 
 // ---- Productos ----
