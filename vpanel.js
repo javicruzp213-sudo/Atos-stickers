@@ -50,7 +50,7 @@ onAuthStateChanged(auth, async user => {
   const my = ++gen; flowUid = user ? user.uid : null;
   curUser = user;
   $('login').hidden = !!user; $('out').hidden = !user; $('tabs').hidden = true; $('box').hidden = true;
-  ['products', 'orders', 'money', 'ship'].forEach(t => { $('tab-' + t).hidden = true; });
+  ['home', 'products', 'orders', 'money', 'ship'].forEach(t => { $('tab-' + t).hidden = true; });
   if (!user) return;
   try {
     const stale = () => my !== gen;
@@ -71,7 +71,7 @@ onAuthStateChanged(auth, async user => {
     const pal = await getDoc(doc(db, 'settings', 'colors')).catch(() => null);
     palette = pal?.exists() ? pal.data().list || [] : [];
     if (me.plan.locked) return planScreen();
-    $('tabs').hidden = false; planBar(); show('products');
+    $('tabs').hidden = false; planBar(); show('home');
   } catch (e) {
     $('box').hidden = false;
     $('box').innerHTML = `<h2>Panel no disponible</h2><p class="muted">${esc(e.message)}</p><p class="muted">Si ya te registraste, espera a que ASTOZ apruebe tu registro. Si no, <a href="/">regístrate como vendedor desde la tienda</a> (menú → Vende en ASTOZ).</p>`;
@@ -81,12 +81,46 @@ let shownTab = null;
 function show(t, push = true) {
   if (push) { if (shownTab && shownTab !== t) history.pushState({ t }, ''); else history.replaceState({ t }, ''); }
   shownTab = t;
-  ['products', 'orders', 'money', 'ship'].forEach(x => { $('tab-' + x).hidden = x !== t; });
+  ['home', 'products', 'orders', 'money', 'ship'].forEach(x => { $('tab-' + x).hidden = x !== t; });
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  err(); if (t === 'products') loadProducts(); else if (t === 'ship') loadProfile(); else loadOrders();
+  err(); if (t === 'home') loadHome(); else if (t === 'products') loadProducts(); else if (t === 'ship') loadProfile(); else loadOrders();
 }
 addEventListener('popstate', e => { if (e.state?.t && me && !me.plan?.locked) show(e.state.t, false); });
 $('tabs').onclick = e => { const t = e.target.closest('[data-t]')?.dataset.t; if (t) show(t); };
+
+
+// ---- Inicio: resumen del negocio ----
+let installEv = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; if (shownTab === 'home') installCard(); });
+addEventListener('appinstalled', () => { installEv = null; const c = $('installCard'); if (c) c.remove(); });
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent), standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function installCard() {
+  const box = $('installCard'); if (!box || standalone) return;
+  if (installEv) box.innerHTML = '<img src="/icon-vendedor-192.png" alt=""><div><strong>Instala la app</strong>Ábrela como cualquier app, desde tu pantalla de inicio.</div><button id="doInstall" type="button">Instalar</button>';
+  else if (isIOS) box.innerHTML = '<img src="/icon-vendedor-192.png" alt=""><div><strong>Instala la app</strong>Toca Compartir y luego "Agregar a pantalla de inicio".</div>';
+  else box.innerHTML = '<img src="/icon-vendedor-192.png" alt=""><div><strong>Instala la app</strong>En el menú del navegador (⋮) elige "Instalar aplicación" o "Agregar a pantalla de inicio".</div>';
+  box.hidden = false;
+}
+document.addEventListener('click', async e => {
+  if (e.target.id === 'doInstall' && installEv) { installEv.prompt(); await installEv.userChoice.catch(() => {}); installEv = null; $('installCard').hidden = true; }
+});
+async function loadHome() {
+  $('hlist').innerHTML = `<div class="hello"><h2>Hola, ${esc(me.storeName)}</h2><p>Esto es lo que pasa hoy en tu tienda.</p></div><div id="installCard" class="install" hidden></div><div class="kgrid" id="kg"><p class="muted">Cargando…</p></div>`;
+  installCard();
+  try {
+    const [pr, od] = await Promise.all([api({ action: 'products' }), api({ action: 'orders' })]);
+    products = pr.products; orders = od.orders; me.payouts = od.payouts || [];
+    const toShip = orders.filter(o => !o.ship).length, net = orders.reduce((n, o) => n + o.net, 0), paidOut = me.payouts.reduce((n, p) => n + p.amount, 0);
+    const live = products.filter(p => !p.pending && p.available !== false).length, pend = products.filter(p => p.pending).length;
+    $('kg').outerHTML = `<div class="kgrid"><button class="kc${toShip ? ' hot' : ''}" data-go="orders" type="button"><span>Pedidos por enviar</span><b>${toShip}</b></button><button class="kc" data-go="money" type="button"><span>Pendiente por depositar</span><b>${money(Math.max(0, net - paidOut))}</b></button><button class="kc" data-go="products" type="button"><span>Stickers publicados</span><b>${live}</b></button><button class="kc${pend ? ' hot' : ''}" data-go="products" type="button"><span>En revisión por ASTOZ</span><b>${pend}</b></button></div>
+      <div class="quick"><button data-go="newP" type="button">+ Agregar sticker</button><button data-go="ship" type="button">Mi dirección de envío</button></div>
+      <p class="muted" style="text-align:center">Tu tienda en línea: <a href="/#tienda/${encodeURIComponent(me.storeName)}" target="_blank" rel="noopener">ver cómo la ven tus clientes</a></p>`;
+  } catch (e) { err(e.message); $('kg').outerHTML = ''; }
+}
+$('hlist').onclick = e => {
+  const t = e.target.closest('[data-go]')?.dataset.go; if (!t) return;
+  if (t === 'newP') { show('products'); setTimeout(() => openForm(null), 400); } else show(t);
+};
 
 // ---- Productos ----
 const status = p => p.pending ? '<span class="pill wait">En revisión</span>' : p.available === false ? '<span class="pill off">Oculto</span>' : '<span class="pill ok">Publicado</span>';
@@ -202,7 +236,7 @@ function planBar() {
   $('payNow')?.addEventListener('click', () => planScreen(true));
 }
 async function planScreen(fromActive) {
-  err(); $('tabs').hidden = true; ['products', 'orders', 'money', 'ship'].forEach(t => { $('tab-' + t).hidden = true; }); $('planBar').innerHTML = '';
+  err(); $('tabs').hidden = true; ['home', 'products', 'orders', 'money', 'ship'].forEach(t => { $('tab-' + t).hidden = true; }); $('planBar').innerHTML = '';
   const box = $('box'); box.hidden = false;
   let r; try { r = await api({ action: 'plan' }); } catch (e) { box.innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
   const pl = r.plan, back = fromActive ? '<button class="alt" type="button" id="backPanel" style="margin-top:10px;width:100%">Volver a mi panel</button>' : '';
@@ -237,3 +271,8 @@ async function planScreen(fromActive) {
   box.innerHTML = `<h2>${pl.state === 'vencida' ? 'Tu cuota venció' : 'Cuenta cerrada temporalmente'}</h2><span class="pill off">En pausa</span>${info}<p class="muted">${pl.state === 'vencida' ? `Venció el ${dt(pl.paidUntil)}. ` : ''}Tus stickers están ocultos y no puedes recibir pedidos nuevos hasta que pagues.</p><button class="main" type="button" id="payGo" style="margin-top:10px">Pagar $${pl.amount} y reactivar</button>`;
   $('payGo').onclick = async () => { try { await api({ action: 'planAccept' }); } catch {} pay(); };
 }
+
+// Si algo inesperado falla en pantalla, se avisa con claridad en lugar de quedarse trabado en silencio
+addEventListener('unhandledrejection', e => { if (e.reason?.name === 'AbortError') return; err('Algo no salió como esperábamos. Intenta de nuevo; si sigue, cierra y abre la app.'); console.warn(e.reason); });
+addEventListener('error', e => { if (e.error && e.message && !/ResizeObserver/.test(e.message)) { err('Algo no salió como esperábamos. Intenta de nuevo; si sigue, cierra y abre la app.'); console.warn(e.error || e.message); } });
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));

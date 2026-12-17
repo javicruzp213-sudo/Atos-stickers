@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Mi panel de vendedor · ASTOZ</title>
+<meta name="theme-color" content="#1a1033">
+<meta name="application-name" content="ASTOZ Vendedor">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ASTOZ Vendedor">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/vendedor.webmanifest">
+<link rel="apple-touch-icon" href="/icon-vendedor-192.png">
+<link rel="icon" type="image/png" href="/icon-vendedor-192.png">
 <style>
   :root { --v: #6d28d9; --v2: #4c1d95; --line: #e6e3f1; --bg: #f5f3fb; --tx: #16131f; --mu: #6b6880; --ok: #15803d; --warn: #b45309; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -14,7 +23,7 @@
   header h1 { margin: 0; font-size: 17px; line-height: 1.15; } header small { color: #d9ccff; display: block; font-weight: 500; font-size: 12px; }
   header .sp { flex: 1; min-width: 0; } header button { border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.1); color: #fff; border-radius: 12px; padding: 8px 12px; font: inherit; font-size: 13px; cursor: pointer; }
   main { max-width: 680px; margin: 0 auto; padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(4, 1fr); max-width: 680px; margin: 0 auto; background: rgba(255,255,255,.96); backdrop-filter: blur(8px); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; box-shadow: 0 -6px 24px rgba(40,20,90,.08); }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, 1fr); max-width: 680px; margin: 0 auto; background: rgba(255,255,255,.96); backdrop-filter: blur(8px); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; box-shadow: 0 -6px 24px rgba(40,20,90,.08); }
   nav button { display: grid; justify-items: center; gap: 2px; border: 0; background: none; padding: 8px 2px; font: inherit; font-size: 11.5px; font-weight: 700; color: var(--mu); cursor: pointer; border-radius: 14px; }
   nav button svg { width: 22px; height: 22px; } nav button.on { color: var(--v); background: #efe9fe; }
   .card { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 16px; margin-bottom: 14px; overflow-wrap: anywhere; box-shadow: 0 2px 10px rgba(40,20,90,.05); }
@@ -43,6 +52,28 @@
   .empty { text-align: center; padding: 28px 12px; color: var(--mu); }
   [hidden] { display: none !important; }
   #err { color: #b91c1c; margin: 8px 0; font-size: 14px; }
+  /* Diseño app: inicio con resumen, barra lateral en pantallas grandes */
+  header { padding-top: calc(14px + env(safe-area-inset-top)); }
+  .hello { background: linear-gradient(135deg, #1a1033, #5b21b6 70%, #7c3aed); color: #fff; border-radius: 24px; padding: 18px; margin-bottom: 14px; box-shadow: 0 10px 30px rgba(91,33,182,.25); }
+  .hello h2 { margin: 0; font-size: 22px; } .hello p { margin: 4px 0 0; color: #d9ccff; font-size: 14px; }
+  .kgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+  .kc { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 14px; box-shadow: 0 2px 10px rgba(40,20,90,.05); text-align: left; font: inherit; cursor: pointer; color: inherit; }
+  .kc b { display: block; font-size: 24px; margin-top: 2px; } .kc span { color: var(--mu); font-size: 12.5px; font-weight: 600; }
+  .kc.hot { background: #fef3c7; border-color: #f6d98a; }
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .quick button { padding: 14px 8px; border-radius: 16px; border: 1.5px solid var(--v); background: #fff; color: var(--v); font: inherit; font-weight: 700; cursor: pointer; }
+  .install { display: flex; gap: 12px; align-items: center; background: #fff; border: 1.5px dashed #c4b5fd; border-radius: 20px; padding: 14px; margin-bottom: 14px; }
+  .install img { width: 44px; height: 44px; border-radius: 12px; flex: none; } .install div { flex: 1; min-width: 0; font-size: 13.5px; } .install strong { display: block; font-size: 15px; }
+  .install button { flex: none; width: auto; padding: 10px 14px; border: 0; border-radius: 12px; background: var(--v); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  @media (min-width: 900px) {
+    body { padding-left: 232px; }
+    header { padding-left: 24px; padding-right: 24px; }
+    main { max-width: 860px; padding: 24px 24px 40px; }
+    nav { top: 0; bottom: 0; left: 0; right: auto; width: 232px; max-width: none; margin: 0; grid-template-columns: 1fr; align-content: start; gap: 4px; padding: 84px 12px 12px; background: #fff; border-right: 1px solid var(--line); border-top: 0; }
+    nav button { grid-template-columns: 24px 1fr; justify-items: start; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; font-size: 15px; text-align: left; }
+    .kgrid { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (display-mode: standalone) { .install { display: none !important; } }
 </style>
 </head>
 <body>
@@ -61,6 +92,7 @@
   <p id="err" role="alert"></p>
   <div id="planBar"></div>
   <section id="box" class="card" hidden></section>
+  <section id="tab-home" hidden><div id="hlist"></div></section>
   <section id="tab-products" hidden>
     <button id="newP" class="main" type="button" style="margin-bottom:12px">+ Agregar sticker</button>
     <form id="pForm" class="card" hidden>
@@ -80,7 +112,7 @@
   <section id="tab-money" hidden><div id="mlist"></div></section>
   <section id="tab-ship" hidden><div id="slist"></div></section>
 </main>
-<nav id="tabs" hidden><button data-t="products" type="button" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg>Productos</button><button data-t="orders" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Pedidos</button><button data-t="money" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Ganancias</button><button data-t="ship" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h11v10H2zM13 9h4.5L21 12.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Mi envío</button></nav>
+<nav id="tabs" hidden><button data-t="home" type="button" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Inicio</button><button data-t="products" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg>Productos</button><button data-t="orders" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Pedidos</button><button data-t="money" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Ganancias</button><button data-t="ship" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h11v10H2zM13 9h4.5L21 12.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Mi envío</button></nav>
 <script type="module" src="./vpanel.js"></script>
 </body>
 </html>
