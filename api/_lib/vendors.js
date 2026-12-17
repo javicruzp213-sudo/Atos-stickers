@@ -450,7 +450,18 @@ async function panel(b) {
     const ref = db().doc(`orders/${String(b.orderId || '')}`), snap = await ref.get(), cur = snap.exists && (snap.data().sellerIds || []).includes(uid) ? snap.data().vendorShip?.[uid] : null;
     if (!cur || !cur.shipmentId) throw fail(404, 'Pedido sin guía');
     const { skydropx } = require('../skydropx/_client'), { extractShipmentInfo } = require('../skydropx/_buy');
-    const info = extractShipmentInfo(await skydropx(`/api/v1/shipments/${encodeURIComponent(cur.shipmentId)}`));
+    let raw;
+    try { raw = await skydropx(`/api/v1/shipments/${encodeURIComponent(cur.shipmentId)}`); }
+    catch (e) {
+      if (e.status !== 404) throw e;
+      // La guía ya no existe en Skydropx (p. ej. se creó en el entorno de pruebas): se libera para generar una real
+      const o = snap.data(), upd = { [`vendorShip.${uid}`]: FieldValue.delete() };
+      if (o.status === 'enviado' && !o.shipmentId) upd.status = 'en preparación';
+      await ref.update(upd);
+      if (upd.status) await db().doc(`settings/estado_${ref.id}`).set({ status: 'en preparación' }, { merge: true }).catch(() => {});
+      return { ok: true, ready: false, reset: true };
+    }
+    const info = extractShipmentInfo(raw);
     const rec = { ...cur, tracking: info.trackingNumber || cur.tracking || '', labelUrl: info.labelUrl || cur.labelUrl || '', trackingUrl: info.trackingUrl || cur.trackingUrl || '' };
     await ref.update({ [`vendorShip.${uid}`]: rec });
     await afterShip(ref.id);
