@@ -194,7 +194,7 @@ function step(n) {
   if (n === 5) {
     const f = D.f, face = D.shots.selfie ? '5 fotos ✓' : '1 foto ✓';
     frame(5, `<table class="sum"><tr><td>Tienda</td><td>${esc(f.storeName)}</td></tr><tr><td>Nombre</td><td>${esc(f.fullName)}</td></tr><tr><td>CURP</td><td>${esc(f.curp)}</td></tr><tr><td>CLABE</td><td>•••• ${esc(f.clabe.slice(-4))}</td></tr><tr><td>Verificación facial</td><td>${face}</td></tr><tr><td>INE</td><td>Frente y reverso ✓</td></tr></table>
-      <label class="consent" style="margin-top:14px"><input type="checkbox" id="consent"> Acepto el aviso de privacidad y que ASTOZ trate mis datos personales sensibles (identificación y verificación facial) para validar mi registro y depositarme mis ventas.</label>`, 'Enviar registro');
+      <label class="consent" style="margin-top:14px"><input type="checkbox" id="consent"> Acepto el <a href="/privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a> y que ASTOZ trate mis datos personales sensibles (identificación y verificación facial) para validar mi registro y depositarme mis ventas.</label>`, 'Enviar registro');
     $('next').onclick = async () => {
       if (!$('consent').checked) return errBox('Debes aceptar el aviso de privacidad.');
       const btn = $('next'); btn.disabled = true; btn.textContent = 'Enviando…';
