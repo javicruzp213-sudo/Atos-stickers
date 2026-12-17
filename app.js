@@ -146,7 +146,7 @@ document.addEventListener('click', e => {
 let catSel = 'Todos', catSort = 'recientes';
 const miniCard = p => {
   const lv = stockLevel(p), out = lv.cls === 'soldout';
-  const img = String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : '<div class="no-image">Sin imagen</div>';
+  const img = String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : '<div class="no-image">Sin imagen</div>';
   return `<article class="gcard${out ? ' out' : ''}" data-open="${esc(p.id)}"><div class="gimg" data-open="${esc(p.id)}">${img}${out ? '<span class="gtag">Agotado</span>' : ''}<button type="button" class="fav${isFav(p.id) ? ' on' : ''}" data-fav="${esc(p.id)}" aria-pressed="${isFav(p.id)}" aria-label="Guardar ${esc(p.name)} en favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.4 4.8 6.6 4.8c2 0 3.7 1.1 5.4 3.2 1.7-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.4-1.8 4.7-9.3 9.3-9.3 9.3z"/></svg></button></div><h3 data-open="${esc(p.id)}">${esc(p.name)}</h3><div class="gprice">${money(p.price)} <small>MXN</small></div>${p.wholesalePrice ? `<div class="gmay">Mayoreo ${money(p.wholesalePrice)}</div>` : ''}</article>`;
 };
 function renderCatalog() {
@@ -178,8 +178,9 @@ function renderProducts() {
   const sorted = [...products].sort((a, b) => inStock(b) - inStock(a));
   const shown = chip === 'Todos' ? sorted.slice(0, FEATURED) : sorted.filter(p => chip === 'Mayoreo' ? p.wholesalePrice > 0 : (p.category || '').trim() === chip);
   const rail = chip === 'Todos';
-  $('featured').classList.add('rail'); // con una categoría elegida también se desliza a la izquierda
-  $('featured').innerHTML = shown.map(card).join('') + (rail && products.length > shown.length ? `<a class="rail-all" href="#catalogo"><strong>Ver todo</strong><span>${products.length} stickers →</span></a>` : '');
+  $('featured').classList.remove('rail');
+  $('featured').classList.add('ggrid');
+  $('featured').innerHTML = shown.map(miniCard).join('');
   if (chip === 'Mayoreo') $('featured').innerHTML = wholesaleHtml(shown);
   $('featuredMore').hidden = chip !== 'Todos' || products.length <= FEATURED;
   $('featuredMore').textContent = `Ver todo el catálogo (${products.length}) →`;
@@ -286,13 +287,14 @@ window.openProduct = id => {
     <div class="pd-box"><h3>Opciones de compra</h3>
       ${list.length ? `<p class="pick-label"><b>1</b> Elige un color</p>` : ''}
       <div class="dots" role="radiogroup" aria-label="Color" data-pid="${esc(p.id)}">${list.length ? list.map(c => dot(c)).join('') : dot('', true)}</div>
-      <p class="pick-name" id="pickName">${list.length ? 'Toca un color' : ''}</p>
+      <p class="pick-name" id="pickName">${list.length ? 'Elige el color que más te guste' : ''}</p>
       <div id="qtyStep" ${list.length ? 'hidden' : ''}>
         <div class="qty-row"><span class="muted">Cantidad${n !== Infinity && n <= 50 ? ` (${n} disponibles)` : ''}</span><span class="stepper big"><button type="button" data-qstep="-1" aria-label="Quitar uno">−</button><input id="qtyInput" type="number" inputmode="numeric" min="1" value="1" aria-label="Cantidad"><button type="button" data-qstep="1" aria-label="Agregar uno">+</button></span></div>
         <div class="qty-total" id="qtyTotal"></div><p class="muted" id="qtyHint"></p>
       </div>
       <div class="pd-feat"><span>💧 Vinilo resistente al agua</span><span>✂️ Corte a contorno</span></div>
       <p class="pd-seller">Vendido y gestionado por <strong>${esc(sellerOf(p))}</strong></p>
+      <ul class="pd-trust"><li>🔒 Pago por transferencia, con folio de tu pedido</li><li>📦 Rastreo de tu guía en Mis pedidos</li>${p.wholesalePrice ? `<li>🏷️ Precio de mayoreo desde ${settings.wholesaleMin} piezas</li>` : ''}</ul>
     </div>
     <div class="pd-box"><h3>Envío a todo México</h3>
       <div class="pd-zip"><input id="pdZip" inputmode="numeric" maxlength="5" placeholder="Tu código postal" value="${esc(zip)}" aria-label="Código postal"><button type="button" id="pdZipBtn">Guardar</button></div>
