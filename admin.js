@@ -147,7 +147,7 @@ onAuthStateChanged(auth, async user => {
       return;
     }
     await load();
-    $('panel').hidden = false;
+    $('panel').hidden = false; setTimeout(() => { if (typeof loadVendors === 'function') loadVendors(); }, 1500);
     showPushBar();
   } catch (err) {
     fail(err);
@@ -1039,6 +1039,7 @@ document.addEventListener('click', async e => {
       scrollTo(0, 0);
       document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
       document.querySelectorAll('section').forEach(s => { s.hidden = s.id !== d.tab; });
+      if (d.tab === 'vendors') loadVendors();
     } else if (d.filter) {
       filter = d.filter;
       renderOrders();
@@ -1216,8 +1217,8 @@ function renderVend() {
   if (vTab === 'resumen') {
     if (!t) { box.innerHTML = '<p class="muted">Cargando estadísticas…</p>'; return; }
     const k = (n, l) => `<div class="card" style="text-align:center;padding:12px 6px"><strong style="font-size:22px;display:block">${n}</strong><span class="muted" style="font-size:12px">${l}</span></div>`;
-    box.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${k(t.vendors, 'Vendedores aprobados')}${k(t.revision, 'Solicitudes por revisar')}${k(t.activas + t.porVencer, 'Con cuota al corriente')}${k(t.vencidas, 'Pausados / vencidos')}${k(mxn(t.expectedMonthly), 'Renta mensual esperada')}${k(mxn(t.fees30), 'Rentas cobradas (30 días)')}${k(mxn(t.sales30), 'Ventas de vendedores (30 días)')}${k(mxn(t.sales), 'Ventas totales')}${k(t.orders, 'Pedidos pagados')}${k(`${t.products}${t.pendingProducts ? ` · ${t.pendingProducts} por aprobar` : ''}`, 'Productos de vendedores')}</div>
-      <h3 style="margin:14px 0 6px">Ranking por ventas</h3>${vStats.vendors.filter(v => v.status === 'aprobado').map((v, i) => `<div class="card" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>${i + 1}. <strong>${esc(v.storeName)}</strong><br><small class="muted">${v.orders} pedidos · ${v.products} productos</small></span><strong>${mxn(v.sales)}</strong></div>`).join('') || '<p class="muted">Aún no hay vendedores aprobados.</p>'}`;
+    box.innerHTML = `<div class="vkpi">${k(t.vendors, 'Vendedores aprobados')}${k(t.revision, 'Solicitudes por revisar')}${k(t.activas + t.porVencer, 'Con cuota al corriente')}${k(t.vencidas, 'Pausados / vencidos')}${k(mxn(t.expectedMonthly), 'Renta mensual esperada')}${k(mxn(t.fees30), 'Rentas cobradas (30 días)')}${k(mxn(t.sales30), 'Ventas de vendedores (30 días)')}${k(mxn(t.sales), 'Ventas totales')}${k(t.orders, 'Pedidos pagados')}${k(`${t.products}${t.pendingProducts ? ` · ${t.pendingProducts} por aprobar` : ''}`, 'Productos de vendedores')}</div>
+      <div class="vrank"><h3 style="margin:14px 0 6px">Ranking por ventas</h3>${vStats.vendors.filter(v => v.status === 'aprobado').map((v, i) => `<div class="card" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>${i + 1}. <strong>${esc(v.storeName)}</strong><br><small class="muted">${v.orders} pedidos · ${v.products} productos</small></span><strong>${mxn(v.sales)}</strong></div>`).join('') || '<p class="muted">Aún no hay vendedores aprobados.</p>'}</div>`;
     return;
   }
   const list = vTab === 'solicitudes' ? vendors.filter(v => v.status !== 'aprobado') : vendors.filter(v => v.status === 'aprobado');
@@ -1228,7 +1229,7 @@ async function loadVendors() {
     const lr = await vcall({ action: 'list' }); vendors = lr.vendors; vendors.pendingPayments = lr.pendingPayments;
     const pend = vendors.filter(v => v.status === 'revision').length;
     const np = vendors.pendingPayments || 0;
-    $('vendBadge').textContent = [pend ? `${pend} por revisar` : '', np ? `${np} pago${np > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ').replace(/^(.+)$/, '($1)').replace('()', '');
+    $('vendBadge').textContent = pend + np || '';
     $('sellerList').innerHTML = vendors.filter(v => v.status === 'aprobado').map(v => `<option value="${esc(v.storeName)}">`).join('');
     renderVend();
     loadPayments(np);
@@ -1244,7 +1245,6 @@ document.addEventListener('click', async e => {
     try { await vcall({ action: ac.dataset.vact, id: ac.dataset.id }); loadVendors(); } catch (err) { alert(err.message); }
   }
 });
-$('vendBox').addEventListener('toggle', () => { if ($('vendBox').open) loadVendors(); });
 document.addEventListener('click', async e => {
   const view = e.target.closest('[data-vview]')?.dataset.vview;
   const dec = e.target.closest('[data-vdecide]');
