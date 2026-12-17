@@ -143,11 +143,13 @@ document.addEventListener('click', e => {
   if (p) colorsOf(p).length ? chooseColor(p) : addMany(id, [{ color: '', qty: settings.wholesaleMin || 10 }]);
 });
 // Catálogo: cuadrícula simple con pestañas de categoría y orden
-let catSel = 'Todos', catSort = 'recientes';
+let catSel = 'Todos', catSort = 'recientes', catSeller = '';
+const sellerName = p => (p.seller || '').trim() || 'ASTOZ';
+let MULTI = false;
 const miniCard = p => {
   const lv = stockLevel(p), out = lv.cls === 'soldout';
   const img = String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : '<div class="no-image">Sin imagen</div>';
-  return `<article class="gcard${out ? ' out' : ''}" data-open="${esc(p.id)}"><div class="gimg" data-open="${esc(p.id)}">${img}${out ? '<span class="gtag">Agotado</span>' : ''}<button type="button" class="fav${isFav(p.id) ? ' on' : ''}" data-fav="${esc(p.id)}" aria-pressed="${isFav(p.id)}" aria-label="Guardar ${esc(p.name)} en favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.4 4.8 6.6 4.8c2 0 3.7 1.1 5.4 3.2 1.7-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.4-1.8 4.7-9.3 9.3-9.3 9.3z"/></svg></button></div><h3 data-open="${esc(p.id)}">${esc(p.name)}</h3><div class="gprice">${money(p.price)} <small>MXN</small></div>${p.wholesalePrice ? `<div class="gmay">Mayoreo ${money(p.wholesalePrice)}</div>` : ''}</article>`;
+  return `<article class="gcard${out ? ' out' : ''}" data-open="${esc(p.id)}"><div class="gimg" data-open="${esc(p.id)}">${img}${out ? '<span class="gtag">Agotado</span>' : ''}<button type="button" class="fav${isFav(p.id) ? ' on' : ''}" data-fav="${esc(p.id)}" aria-pressed="${isFav(p.id)}" aria-label="Guardar ${esc(p.name)} en favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.4 4.8 6.6 4.8c2 0 3.7 1.1 5.4 3.2 1.7-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.4-1.8 4.7-9.3 9.3-9.3 9.3z"/></svg></button></div><h3 data-open="${esc(p.id)}">${esc(p.name)}</h3><div class="gprice">${money(p.price)} <small>MXN</small></div>${MULTI ? `<div class="gsell">${esc(sellerName(p))}</div>` : ''}${p.wholesalePrice ? `<div class="gmay">Mayoreo ${money(p.wholesalePrice)}</div>` : ''}</article>`;
 };
 function renderCatalog() {
   const catOf = p => (p.category || '').trim();
@@ -156,7 +158,12 @@ function renderCatalog() {
   const tabs = $('catTabs');
   tabs.hidden = !cats.length;
   tabs.innerHTML = ['Todos', ...cats].map(c => `<button type="button" class="ctab${c === catSel ? ' on' : ''}" data-ctab="${esc(c)}">${esc(c)}</button>`).join('');
-  let list = catSel === 'Todos' ? [...products] : products.filter(p => catOf(p) === catSel);
+  const sellers = [...new Set(products.map(sellerName))].sort((x, y) => x === 'ASTOZ' ? -1 : y === 'ASTOZ' ? 1 : x.localeCompare(y, 'es'));
+  MULTI = sellers.length > 1;
+  if (catSeller && !sellers.includes(catSeller)) catSeller = '';
+  const ss = $('catSeller'); ss.hidden = !MULTI;
+  ss.innerHTML = '<option value="">Todas las tiendas</option>' + sellers.map(s => `<option value="${esc(s)}"${s === catSeller ? ' selected' : ''}>${esc(s)}</option>`).join('');
+  let list = (catSel === 'Todos' ? [...products] : products.filter(p => catOf(p) === catSel)).filter(p => !catSeller || sellerName(p) === catSeller);
   if (catSort === 'menor') list.sort((a, b) => a.price - b.price);
   else if (catSort === 'mayor') list.sort((a, b) => b.price - a.price);
   else list.sort((a, b) => inStock(b) - inStock(a));
@@ -164,6 +171,7 @@ function renderCatalog() {
   $('products').innerHTML = list.map(miniCard).join('');
 }
 $('catTabs')?.addEventListener('click', e => { const c = e.target.closest('[data-ctab]')?.dataset.ctab; if (c) { catSel = c; renderCatalog(); window.filterProducts?.(); } });
+$('catSeller')?.addEventListener('change', e => { catSeller = e.target.value; renderCatalog(); window.filterProducts?.(); });
 $('catSort')?.addEventListener('change', e => { catSort = e.target.value; renderCatalog(); window.filterProducts?.(); });
 
 function renderProducts() {
@@ -296,10 +304,7 @@ window.openProduct = id => {
       <p class="pd-seller">Vendido y gestionado por <strong>${esc(sellerOf(p))}</strong></p>
       <ul class="pd-trust"><li>🔒 Pago por transferencia, con folio de tu pedido</li><li>📦 Rastreo de tu guía en Mis pedidos</li>${p.wholesalePrice ? `<li>🏷️ Precio de mayoreo desde ${settings.wholesaleMin} piezas</li>` : ''}</ul>
     </div>
-    <div class="pd-box"><h3>Envío a todo México</h3>
-      <div class="pd-zip"><input id="pdZip" inputmode="numeric" maxlength="5" placeholder="Tu código postal" value="${esc(zip)}" aria-label="Código postal"><button type="button" id="pdZipBtn">Guardar</button></div>
-      <p class="pd-ok">Envío gratis en compras desde ${money(settings.freeShippingMin)} MXN</p>
-      <p class="muted">Llega en 2 a 4 días hábiles vía DHL / FedEx. El costo exacto se calcula al finalizar tu compra.</p></div>
+    <p class="pd-ship">🚚 Envío a todo México · gratis desde ${money(settings.freeShippingMin)} MXN. El costo exacto se calcula al finalizar tu compra.</p>
     <div class="pd-bar"><button type="button" class="action pick-add" id="pickNow" data-confirm-color="${esc(p.id)}" data-now="1" ${list.length ? 'disabled' : ''}>Comprar ahora</button>
       <button type="button" class="pick-now" id="pickAdd" data-confirm-color="${esc(p.id)}" ${list.length ? 'disabled' : ''}>${list.length ? 'Elige un color' : 'Agregar al carrito'}</button></div>
   </div>`);
@@ -770,7 +775,6 @@ document.querySelector('.quick')?.addEventListener('click', e => {
   const q = e.target.closest('[data-q]')?.dataset.q;
   if (!q) return;
   if (q === 'personaliza') return window.openWholesale();
-  if (q === 'envios') { location.hash = 'envios'; return; }
   if (q === 'pulpo') return window.toggleAI?.();
   chip = q === 'mayoreo' ? 'Mayoreo' : 'Todos';
   renderProducts();
