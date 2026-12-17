@@ -740,6 +740,12 @@ fetch('/api/reviews').then(r => r.json()).then(({ count, average, recent }) => {
 
 badge();
 initCompras(db, () => settings);
+// Carga rápida: se muestra lo último que vio el cliente mientras llega el catálogo actualizado
+const CACHE_KEY = 'astoz_cat_v1';
+try {
+  const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+  if (c && Date.now() - c.at < 864e5 && Array.isArray(c.products) && c.products.length) { settings = { ...defaults, ...c.settings }; colors = c.colors || []; products = c.products; renderProducts(); }
+} catch {}
 try {
   const [list, config, palette] = await Promise.all([getDocs(collection(db, 'products')), getDoc(doc(db, 'settings', 'store')), getDoc(doc(db, 'settings', 'colors')).catch(() => null)]);
   colors = palette?.exists() ? (palette.data().list || []) : [];
@@ -753,6 +759,7 @@ try {
   badge();
   renderProducts();
   refreshFreeShip();
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), settings, colors, products })); } catch { try { localStorage.removeItem(CACHE_KEY); } catch {} }
 } catch (err) {
   console.error('Catálogo:', err);
 }

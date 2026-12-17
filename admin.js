@@ -570,14 +570,14 @@ function render() {
 
 async function compress(file) {
   const img = await createImageBitmap(file);
-  for (let size = 800; size >= 200; size -= 150) {
+  for (let size = 720; size >= 200; size -= 130) {
     const scale = Math.min(1, size / Math.max(img.width, img.height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(img.width * scale);
     canvas.height = Math.round(img.height * scale);
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-    const data = canvas.toDataURL('image/webp', 0.82);
-    if (data.length < 400000) return data;
+    const data = canvas.toDataURL('image/webp', 0.78);
+    if (data.length < 160000) return data;
   }
   throw new Error('La imagen es demasiado pesada');
 }
