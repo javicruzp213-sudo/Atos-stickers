@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /empresa.html
+Disallow: /vendedor-panel.html
+Disallow: /api/
+
+Sitemap: https://astoz.online/sitemap.xml
