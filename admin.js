@@ -1189,19 +1189,61 @@ const vcall = async body => {
 };
 const VST = { revision: ['En revisión', '#b45309', '#fdf0e1'], aprobado: ['Aprobado', '#166534', '#e7f5ec'], rechazado: ['Rechazado', '#a3151f', '#fde8ea'] };
 let vendors = [];
+let vTab = 'resumen', vStats = null;
+const PLN = { activa: ['Al corriente', '#166534', '#e7f5ec'], por_vencer: ['Por vencer', '#b45309', '#fdf0e1'], vencida: ['Vencida', '#a3151f', '#fde8ea'], suspendida: ['Pausada', '#a3151f', '#fde8ea'], sin_aceptar: ['Sin activar', '#4b5563', '#eef0f3'] };
+const pill = (t, c, bg) => `<span style="background:${bg};color:${c};padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700">${t}</span>`;
+const mxn = n => '$' + Number(n || 0).toLocaleString('es-MX', { maximumFractionDigits: 0 });
+const fdate = t => t ? new Date(t).toLocaleDateString('es-MX') : '';
+function vendTabs() {
+  const pend = vendors.filter(v => v.status === 'revision').length, np = vendors.pendingPayments || 0;
+  const T = [['resumen', 'Resumen'], ['vendedores', 'Vendedores'], ['solicitudes', 'Solicitudes' + (pend ? ` (${pend})` : '')], ['pagos', 'Cuotas' + (np ? ` (${np})` : '')]];
+  $('vendTabs').innerHTML = T.map(([k, n]) => `<button type="button" class="${k === vTab ? 'on' : ''}" data-vtab="${k}" style="flex:none;padding:8px 14px;border-radius:999px;border:1px solid #d9dce3;background:${k === vTab ? '#6d28d9' : '#fff'};color:${k === vTab ? '#fff' : '#14161c'};font-weight:600">${n}</button>`).join('');
+}
+function vCard(v) {
+  const s = VST[v.status] || VST.revision, pl = v.plan ? (PLN[v.plan.state] || PLN.sin_aceptar) : null;
+  const st = vStats?.vendors.find(x => x.id === v.id);
+  return `<div class="card"><strong>${esc(v.storeName)}</strong>${v.exception ? ' <span class="muted">· excepción</span>' : ''} ${pill(s[0], s[1], s[2])} ${v.status === 'aprobado' && pl ? pill('Cuota: ' + pl[0], pl[1], pl[2]) : ''}
+    <p class="muted">${esc(v.email)} · CLABE ****${esc(v.clabeLast4 || '')}${v.createdAt ? ' · alta ' + fdate(v.createdAt) : ''}</p>
+    ${v.plan?.paidUntil ? `<p class="muted">Al corriente hasta <strong>${fdate(v.plan.paidUntil)}</strong></p>` : ''}
+    ${st ? `<p class="muted">${st.products} productos${st.pending ? ` (${st.pending} por aprobar)` : ''} · ${st.orders} pedidos · ${mxn(st.sales)} vendido</p>` : ''}
+    <div class="actions"><button type="button" class="alt" data-vview="${esc(v.id)}">Documentos</button>${v.status === 'aprobado' ? `<button type="button" class="alt" data-vgrant="${esc(v.id)}">+30 días</button>${v.plan?.state === 'suspendida' ? `<button type="button" class="alt" data-vact="resume" data-id="${esc(v.id)}">Reactivar</button>` : `<button type="button" class="alt" data-vact="pause" data-id="${esc(v.id)}">Pausar</button>`}` : ''}</div></div>`;
+}
+function renderVend() {
+  vendTabs();
+  const t = vStats?.totals, box = $('vendList');
+  $('payList').hidden = vTab !== 'pagos'; box.hidden = vTab === 'pagos';
+  if (vTab === 'pagos') return;
+  if (vTab === 'resumen') {
+    if (!t) { box.innerHTML = '<p class="muted">Cargando estadísticas…</p>'; return; }
+    const k = (n, l) => `<div class="card" style="text-align:center;padding:12px 6px"><strong style="font-size:22px;display:block">${n}</strong><span class="muted" style="font-size:12px">${l}</span></div>`;
+    box.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${k(t.vendors, 'Vendedores aprobados')}${k(t.revision, 'Solicitudes por revisar')}${k(t.activas + t.porVencer, 'Con cuota al corriente')}${k(t.vencidas, 'Pausados / vencidos')}${k(mxn(t.expectedMonthly), 'Renta mensual esperada')}${k(mxn(t.fees30), 'Rentas cobradas (30 días)')}${k(mxn(t.sales30), 'Ventas de vendedores (30 días)')}${k(mxn(t.sales), 'Ventas totales')}${k(t.orders, 'Pedidos pagados')}${k(`${t.products}${t.pendingProducts ? ` · ${t.pendingProducts} por aprobar` : ''}`, 'Productos de vendedores')}</div>
+      <h3 style="margin:14px 0 6px">Ranking por ventas</h3>${vStats.vendors.filter(v => v.status === 'aprobado').map((v, i) => `<div class="card" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>${i + 1}. <strong>${esc(v.storeName)}</strong><br><small class="muted">${v.orders} pedidos · ${v.products} productos</small></span><strong>${mxn(v.sales)}</strong></div>`).join('') || '<p class="muted">Aún no hay vendedores aprobados.</p>'}`;
+    return;
+  }
+  const list = vTab === 'solicitudes' ? vendors.filter(v => v.status !== 'aprobado') : vendors.filter(v => v.status === 'aprobado');
+  box.innerHTML = list.map(vCard).join('') || `<p class="muted">${vTab === 'solicitudes' ? 'No hay solicitudes pendientes ni rechazadas.' : 'Todavía no hay vendedores aprobados.'}</p>`;
+}
 async function loadVendors() {
   try {
     const lr = await vcall({ action: 'list' }); vendors = lr.vendors; vendors.pendingPayments = lr.pendingPayments;
     const pend = vendors.filter(v => v.status === 'revision').length;
     const np = vendors.pendingPayments || 0;
     $('vendBadge').textContent = [pend ? `${pend} por revisar` : '', np ? `${np} pago${np > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ').replace(/^(.+)$/, '($1)').replace('()', '');
-    loadPayments(np);
     $('sellerList').innerHTML = vendors.filter(v => v.status === 'aprobado').map(v => `<option value="${esc(v.storeName)}">`).join('');
-    $('vendList').innerHTML = vendors.map(v => { const s = VST[v.status] || VST.revision; return `<div class="card"><strong>${esc(v.storeName)}</strong>${v.exception ? ' <span class="muted">· excepción</span>' : ''} <span style="background:${s[2]};color:${s[1]};padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700">${s[0]}</span>
-      <p class="muted">${esc(v.email)} · CLABE ****${esc(v.clabeLast4 || '')}${v.createdAt ? ' · ' + new Date(v.createdAt).toLocaleDateString('es-MX') : ''}</p>
-      ${v.plan ? `<p class="muted">Cuota: <strong>${({ activa: 'al corriente', por_vencer: 'por vencer', vencida: 'vencida (pausada)', suspendida: 'rechazada (pausada)', sin_aceptar: 'sin aceptar' })[v.plan.state] || v.plan.state}</strong>${v.plan.paidUntil ? ' · hasta ' + new Date(v.plan.paidUntil).toLocaleDateString('es-MX') : ''}</p>` : ''}<button type="button" class="alt" data-vview="${esc(v.id)}">Revisar documentos</button></div>`; }).join('') || '<p class="muted">Todavía no hay registros.</p>';
+    renderVend();
+    loadPayments(np);
+    vcall({ action: 'stats' }).then(r => { vStats = r; renderVend(); }).catch(() => {});
   } catch (e) { $('vendList').innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
 }
+document.addEventListener('click', async e => {
+  const tb = e.target.closest('[data-vtab]')?.dataset.vtab, ac = e.target.closest('[data-vact]');
+  if (tb) { vTab = tb; renderVend(); }
+  if (ac) {
+    const pause = ac.dataset.vact === 'pause';
+    if (!confirm(pause ? '¿Pausar a este vendedor? Sus productos se ocultan de la tienda y no podrá usar su panel hasta que lo reactives.' : '¿Reactivar a este vendedor?')) return;
+    try { await vcall({ action: ac.dataset.vact, id: ac.dataset.id }); loadVendors(); } catch (err) { alert(err.message); }
+  }
+});
 $('vendBox').addEventListener('toggle', () => { if ($('vendBox').open) loadVendors(); });
 document.addEventListener('click', async e => {
   const view = e.target.closest('[data-vview]')?.dataset.vview;
@@ -1212,7 +1254,7 @@ document.addEventListener('click', async e => {
       $('vendDetail').innerHTML = '<p class="muted">Descifrando…</p>'; $('vendDialog').showModal();
       const v = await vcall({ action: 'view', id: view }), s = VST[v.status] || VST.revision;
       $('vendDetail').innerHTML = `<h3>${esc(v.storeName)} <small style="color:${s[1]}">${s[0]}</small></h3>
-        <p><strong>Nombre:</strong> ${esc(v.fullName)}<br><strong>Nacimiento:</strong> ${esc(v.birth)}<br><strong>CURP:</strong> ${esc(v.curp)}<br><strong>CLABE:</strong> ${esc(v.clabe)}<br><strong>Correo:</strong> ${esc(v.email)}<br><strong>Cuota mensual:</strong> ${esc(v.plan?.state || '')}${v.plan?.paidUntil ? ' hasta ' + new Date(v.plan.paidUntil).toLocaleDateString('es-MX') : ''} <button type="button" class="alt" data-vgrant="${esc(v.id)}">Registrar pago (+30 días)</button><br><strong>Comisión ASTOZ:</strong> ${Number(v.commission)}% <button type="button" class="alt" data-vcomm="${esc(v.id)}" data-cur="${Number(v.commission)}">Cambiar</button>${v.reason ? `<br><strong>Motivo de rechazo:</strong> ${esc(v.reason)}` : ''}</p>
+        <p><strong>Nombre:</strong> ${esc(v.fullName)}<br><strong>Nacimiento:</strong> ${esc(v.birth)}<br><strong>CURP:</strong> ${esc(v.curp)}<br><strong>CLABE:</strong> ${esc(v.clabe)}<br><strong>Correo:</strong> ${esc(v.email)}<br><strong>Cuota mensual:</strong> ${esc(v.plan?.state || '')}${v.plan?.paidUntil ? ' hasta ' + new Date(v.plan.paidUntil).toLocaleDateString('es-MX') : ''} <button type="button" class="alt" data-vgrant="${esc(v.id)}">Registrar pago (+30 días)</button><br><strong>Comisión ASTOZ:</strong> ${Number(v.commission)}% ${v.reason ? `<br><strong>Motivo de rechazo:</strong> ${esc(v.reason)}` : ''}</p>
         <p class="muted">Compara la selfie con la foto de la INE. Toca una foto para verla en grande.</p>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${['selfie', 'selfieR', 'selfieL', 'selfieU', 'selfieD', 'ineFront', 'ineBack'].filter(k => v.photos[k]).map(k => `<div><small>${{ selfie: 'Cara de frente', selfieR: 'Gira a su derecha', selfieL: 'Gira a su izquierda', selfieU: 'Mira arriba', selfieD: 'Mira abajo', ineFront: 'INE frente', ineBack: 'INE reverso' }[k]}</small><img data-zoom src="${esc(v.photos[k])}" alt="" style="width:100%;border-radius:8px;object-fit:cover;aspect-ratio:3/4"></div>`).join('')}</div>
         <div class="actions two" style="margin-top:12px"><button type="button" class="btn" data-vdecide="aprobado" data-id="${esc(v.id)}">Aprobar</button><button type="button" class="alt" data-vdecide="rechazado" data-id="${esc(v.id)}">Rechazar</button></div>
@@ -1233,16 +1275,9 @@ document.addEventListener('click', async e => {
   if (!id) return;
   try { await updateDoc(doc(db, 'products', id), { pending: false }); await load(); } catch (err) { fail(err); }
 });
-document.addEventListener('click', async e => {
-  const b = e.target.closest('[data-vcomm]');
-  if (!b) return;
-  const v = prompt('Comisión de ASTOZ sobre las ventas de este vendedor (%):', b.dataset.cur);
-  if (v === null) return;
-  try { await vcall({ action: 'commission', id: b.dataset.vcomm, value: Number(v) }); alert('Comisión guardada: ' + Number(v) + '%'); } catch (err) { alert(err.message); }
-});
 
 async function loadPayments(n) {
-  if (!n) { $('payList').innerHTML = ''; return; }
+  if (!n) { $('payList').innerHTML = '<p class="muted">No hay comprobantes de cuota por revisar.</p>'; return; }
   try {
     const { payments } = await vcall({ action: 'payments' });
     $('payList').innerHTML = `<h3 style="margin:8px 0">Pagos de cuota por revisar</h3>` + payments.map(p => `<div class="card"><strong>${esc(p.storeName)}</strong> · $${Number(p.amount)}<p class="muted">${esc(p.reference || 'Sin referencia')} · ${new Date(p.createdAt).toLocaleString('es-MX')}</p><img class="receipt" src="${esc(p.image)}" alt="Comprobante"><div class="actions"><button type="button" data-payok="${esc(p.id)}">Confirmar pago (+30 días)</button><button type="button" class="alt" data-payno="${esc(p.id)}">Rechazar</button></div></div>`).join('');

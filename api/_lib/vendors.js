@@ -122,6 +122,24 @@ Puedes enviar otro desde tu panel:
 https://atosstickers.vercel.app/vendedor-panel.html`);
     return { ok: true };
   }
+  if (b.action === 'stats') {
+    const now = Date.now(), m30 = now - 30 * DAY, by = {}, tot = { vendors: 0, activas: 0, porVencer: 0, vencidas: 0, revision: 0, sales: 0, sales30: 0, orders: 0, pendingProducts: 0, products: 0 };
+    const vs = await col.get();
+    vs.docs.forEach(d => { const v = d.data(); by[d.id] = { id: d.id, storeName: v.storeName, status: v.status, plan: v.status === 'aprobado' ? planOf(v).state : '', paidUntil: Number(v.plan?.paidUntil) || 0, products: 0, pending: 0, orders: 0, sales: 0, sales30: 0 }; });
+    Object.values(by).forEach(v => { if (v.status === 'revision') tot.revision++; if (v.status === 'aprobado') { tot.vendors++; if (v.plan === 'activa') tot.activas++; else if (v.plan === 'por_vencer') tot.porVencer++; else tot.vencidas++; } });
+    const ps = await db().collection('products').get();
+    ps.docs.forEach(d => { const p = d.data(); if (p.sellerId && by[p.sellerId]) { by[p.sellerId].products++; tot.products++; if (p.pending) { by[p.sellerId].pending++; tot.pendingProducts++; } } });
+    const os = await db().collection('orders').get();
+    os.docs.forEach(d => {
+      const o = d.data(); if (!PAID.includes(o.status)) return;
+      const t = o.createdAt?.toMillis?.() || 0, seen = new Set();
+      (o.items || []).forEach(i => { const v = by[i.sellerId]; if (!v) return; const a = Number(i.price) * Number(i.qty) || 0; v.sales += a; tot.sales += a; if (t >= m30) { v.sales30 += a; tot.sales30 += a; } seen.add(i.sellerId); });
+      seen.forEach(u => { by[u].orders++; tot.orders++; });
+    });
+    const pays = await db().collection('vendorDocs').where('status', '==', 'aprobado').get().catch(() => ({ docs: [] }));
+    const fees30 = pays.docs.filter(d => d.data().kind === 'pay' && (d.data().decidedAt || 0) >= m30).length * PLAN_FEE;
+    return { totals: { ...tot, expectedMonthly: (tot.activas + tot.porVencer) * PLAN_FEE, fees30 }, vendors: Object.values(by).sort((a, z) => z.sales - a.sales) };
+  }
   const id = String(b.id || '');
   if (!/^[A-Za-z0-9]{10,40}$/.test(id)) throw fail(400, 'Vendedor inválido');
   const ref = col.doc(id), snap = await ref.get();
@@ -132,7 +150,7 @@ https://atosstickers.vercel.app/vendedor-panel.html`);
     const v = snap.data(), data = v.data ? JSON.parse(decrypt(v.data, key)) : { fullName: '(acceso por excepción: aún sin registro completo)', birth: '', curp: '', clabe: '' }, photos = {};
     for (const k of ALL) { const p = await db().doc(`vendorDocs/${id}_${k}`).get(); photos[k] = p.exists ? decrypt(p.data().photo, key) : ''; }
     await ref.update({ lastViewedAt: FieldValue.serverTimestamp() });
-    return { id, storeName: v.storeName, email: v.email, status: v.status, reason: v.reason || '', commission: Number.isFinite(Number(v.commission)) ? Number(v.commission) : 10, plan: planOf(v), ...data, photos };
+    return { id, storeName: v.storeName, email: v.email, status: v.status, reason: v.reason || '', plan: planOf(v), ...data, photos };
   }
   if (b.action === 'decide') {
     const decision = b.decision === 'aprobado' ? 'aprobado' : b.decision === 'rechazado' ? 'rechazado' : null;
@@ -153,10 +171,11 @@ https://atosstickers.vercel.app/vendedor-panel.html`);
     if (snap.data().status !== 'aprobado') throw fail(400, 'El vendedor no está aprobado');
     return { ok: true, until: await addMonth(ref, snap.data()) };
   }
-  if (b.action === 'commission') {
-    const c = Number(b.value);
-    if (!(c >= 0 && c <= 60)) throw fail(400, 'La comisión debe estar entre 0 y 60%');
-    await ref.update({ commission: c }); return { ok: true };
+  if (b.action === 'pause' || b.action === 'resume') {
+    if (snap.data().status !== 'aprobado') throw fail(400, 'El vendedor no está aprobado');
+    await ref.update({ 'plan.suspended': b.action === 'pause', 'plan.accepted': true });
+    publishPlans().catch(e => console.warn('Planes:', e.message));
+    return { ok: true };
   }
   if (b.action === 'purge') {
     const batch = db().batch();
@@ -198,7 +217,7 @@ async function ensureException(user) {
   if (!user || !user.verified || !EXCEPTIONS.includes(user.email)) return null;
   const ref = db().doc(`vendors/${user.uid}`), s = await ref.get();
   if (s.exists) return s;
-  await ref.set({ storeName: 'Tienda Dino', email: user.email, status: 'aprobado', exception: true, commission: 10, plan: { accepted: true, paidUntil: Date.now() + 30 * DAY }, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+  await ref.set({ storeName: 'Tienda Dino', email: user.email, status: 'aprobado', exception: true, plan: { accepted: true, paidUntil: Date.now() + 30 * DAY }, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
   await publishPlans().catch(e => console.warn('Planes:', e.message));
   return ref.get();
 }
@@ -259,7 +278,7 @@ async function panel(b) {
   if (!user) throw fail(401, 'Entra con tu correo y contraseña.');
   const vref = db().doc(`vendors/${user.uid}`), vs = (await ensureException(user)) || await vref.get();
   if (!vs.exists || vs.data().status !== 'aprobado') throw fail(403, 'Tu registro todavía no está aprobado.');
-  const vendor = vs.data(), uid = user.uid, commission = Number.isFinite(Number(vendor.commission)) ? Number(vendor.commission) : 10;
+  const vendor = vs.data(), uid = user.uid, commission = 0; // ASTOZ ya no cobra comisión: la renta mensual cubre el uso de la plataforma
   const col = db().collection('products');
   const mine = async id => {
     if (!/^[A-Za-z0-9_-]{1,60}$/.test(String(id || ''))) throw fail(400, 'Producto inválido');
