@@ -142,6 +142,30 @@ document.addEventListener('click', e => {
   const p = products.find(x => x.id === id);
   if (p) colorsOf(p).length ? chooseColor(p) : addMany(id, [{ color: '', qty: settings.wholesaleMin || 10 }]);
 });
+// Catálogo: cuadrícula simple con pestañas de categoría y orden
+let catSel = 'Todos', catSort = 'recientes';
+const miniCard = p => {
+  const lv = stockLevel(p), out = lv.cls === 'soldout';
+  const img = String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : '<div class="no-image">Sin imagen</div>';
+  return `<article class="gcard${out ? ' out' : ''}" data-open="${esc(p.id)}"><div class="gimg" data-open="${esc(p.id)}">${img}${out ? '<span class="gtag">Agotado</span>' : ''}<button type="button" class="fav${isFav(p.id) ? ' on' : ''}" data-fav="${esc(p.id)}" aria-pressed="${isFav(p.id)}" aria-label="Guardar ${esc(p.name)} en favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.4 4.8 6.6 4.8c2 0 3.7 1.1 5.4 3.2 1.7-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.4-1.8 4.7-9.3 9.3-9.3 9.3z"/></svg></button></div><h3 data-open="${esc(p.id)}">${esc(p.name)}</h3><div class="gprice">${money(p.price)} <small>MXN</small></div>${p.wholesalePrice ? `<div class="gmay">Mayoreo ${money(p.wholesalePrice)}</div>` : ''}</article>`;
+};
+function renderCatalog() {
+  const catOf = p => (p.category || '').trim();
+  const cats = [...new Set(products.map(catOf).filter(Boolean))];
+  if (catSel !== 'Todos' && !cats.includes(catSel)) catSel = 'Todos';
+  const tabs = $('catTabs');
+  tabs.hidden = !cats.length;
+  tabs.innerHTML = ['Todos', ...cats].map(c => `<button type="button" class="ctab${c === catSel ? ' on' : ''}" data-ctab="${esc(c)}">${esc(c)}</button>`).join('');
+  let list = catSel === 'Todos' ? [...products] : products.filter(p => catOf(p) === catSel);
+  if (catSort === 'menor') list.sort((a, b) => a.price - b.price);
+  else if (catSort === 'mayor') list.sort((a, b) => b.price - a.price);
+  else list.sort((a, b) => inStock(b) - inStock(a));
+  $('catCount').textContent = `${list.length} sticker${list.length === 1 ? '' : 's'}`;
+  $('products').innerHTML = list.map(miniCard).join('');
+}
+$('catTabs')?.addEventListener('click', e => { const c = e.target.closest('[data-ctab]')?.dataset.ctab; if (c) { catSel = c; renderCatalog(); window.filterProducts?.(); } });
+$('catSort')?.addEventListener('change', e => { catSort = e.target.value; renderCatalog(); window.filterProducts?.(); });
+
 function renderProducts() {
   if (!products.length) return;
   if (chip !== 'Todos' && chip !== 'Mayoreo' && !products.some(p => (p.category || '').trim() === chip)) chip = 'Todos';
@@ -149,15 +173,7 @@ function renderProducts() {
   const wmin = Math.min(...products.filter(p => p.wholesalePrice > 0).map(p => p.wholesalePrice));
   if ($('heroMay')) $('heroMay').textContent = Number.isFinite(wmin) ? money(wmin).replace(/\.00$/, '') : '';
   $('heroMay')?.closest('.hc-may')?.toggleAttribute('hidden', !Number.isFinite(wmin));
-  // Catálogo: si hay categorías, cada una es una fila que se desliza a la izquierda
-  const catOf = p => (p.category || '').trim();
-  const cats = [...new Set(products.map(catOf).filter(Boolean))];
-  const grouped = cats.length > 0;
-  $('products').classList.toggle('cats', grouped);
-  $('products').innerHTML = grouped
-    ? [...cats, ''].map(c => ({ c, list: products.filter(p => catOf(p) === c) })).filter(g => g.list.length)
-        .map(g => `<div class="cat-sec"><h3 class="cat-head">${esc(g.c || 'Más stickers')} <small>${g.list.length}</small></h3><div class="products rail">${g.list.map(card).join('')}</div></div>`).join('')
-    : products.map(card).join('');
+  renderCatalog();
   // Inicio: 4 de muestra; con una categoría elegida se ven todos los de esa categoría
   const sorted = [...products].sort((a, b) => inStock(b) - inStock(a));
   const shown = chip === 'Todos' ? sorted.slice(0, FEATURED) : sorted.filter(p => chip === 'Mayoreo' ? p.wholesalePrice > 0 : (p.category || '').trim() === chip);
