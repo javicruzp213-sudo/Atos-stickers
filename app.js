@@ -144,12 +144,14 @@ document.addEventListener('click', e => {
 });
 // Catálogo: cuadrícula simple con pestañas de categoría y orden
 let catSel = 'Todos', catSort = 'recientes', catSeller = '';
+let pendingStore = typeof window.__store === 'string' ? window.__store : null;
+window.openStore = name => { pendingStore = name; if (typeof products !== 'undefined' && products.length) { catSeller = name; catSel = 'Todos'; pendingStore = null; renderCatalog(); } };
 const sellerName = p => (p.seller || '').trim() || 'ASTOZ';
 let MULTI = false;
 const miniCard = p => {
   const lv = stockLevel(p), out = lv.cls === 'soldout';
   const img = String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : '<div class="no-image">Sin imagen</div>';
-  return `<article class="gcard${out ? ' out' : ''}" data-open="${esc(p.id)}"><div class="gimg" data-open="${esc(p.id)}">${img}${out ? '<span class="gtag">Agotado</span>' : ''}<button type="button" class="fav${isFav(p.id) ? ' on' : ''}" data-fav="${esc(p.id)}" aria-pressed="${isFav(p.id)}" aria-label="Guardar ${esc(p.name)} en favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.4 4.8 6.6 4.8c2 0 3.7 1.1 5.4 3.2 1.7-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.4-1.8 4.7-9.3 9.3-9.3 9.3z"/></svg></button></div><h3 data-open="${esc(p.id)}">${esc(p.name)}</h3><div class="gprice">${money(p.price)} <small>MXN</small></div>${MULTI ? `<div class="gsell">${esc(sellerName(p))}</div>` : ''}${p.wholesalePrice ? `<div class="gmay">Mayoreo ${money(p.wholesalePrice)}</div>` : ''}</article>`;
+  return `<article class="gcard${out ? ' out' : ''}" data-open="${esc(p.id)}"><div class="gimg" data-open="${esc(p.id)}">${img}${out ? '<span class="gtag">Agotado</span>' : ''}<button type="button" class="fav${isFav(p.id) ? ' on' : ''}" data-fav="${esc(p.id)}" aria-pressed="${isFav(p.id)}" aria-label="Guardar ${esc(p.name)} en favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.4 4.8 6.6 4.8c2 0 3.7 1.1 5.4 3.2 1.7-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.4-1.8 4.7-9.3 9.3-9.3 9.3z"/></svg></button></div><h3 data-open="${esc(p.id)}">${esc(p.name)}</h3><div class="gprice">${money(p.price)} <small>MXN</small></div>${MULTI ? `<button type="button" class="gsell" data-store="${esc(sellerName(p))}">${esc(sellerName(p))}</button>` : ''}${p.wholesalePrice ? `<div class="gmay">Mayoreo ${money(p.wholesalePrice)}</div>` : ''}</article>`;
 };
 function renderCatalog() {
   const catOf = p => (p.category || '').trim();
@@ -160,9 +162,13 @@ function renderCatalog() {
   tabs.innerHTML = ['Todos', ...cats].map(c => `<button type="button" class="ctab${c === catSel ? ' on' : ''}" data-ctab="${esc(c)}">${esc(c)}</button>`).join('');
   const sellers = [...new Set(products.map(sellerName))].sort((x, y) => x === 'ASTOZ' ? -1 : y === 'ASTOZ' ? 1 : x.localeCompare(y, 'es'));
   MULTI = sellers.length > 1;
+  if (pendingStore !== null) { catSeller = pendingStore; catSel = 'Todos'; pendingStore = null; }
   if (catSeller && !sellers.includes(catSeller)) catSeller = '';
   const ss = $('catSeller'); ss.hidden = !MULTI;
   ss.innerHTML = '<option value="">Todas las tiendas</option>' + sellers.map(s => `<option value="${esc(s)}"${s === catSeller ? ' selected' : ''}>${esc(s)}</option>`).join('');
+  const head = $('storeHead'), n = products.filter(p => sellerName(p) === catSeller).length;
+  head.hidden = !catSeller;
+  head.innerHTML = catSeller ? `<span class="sh-ava">${esc(catSeller.trim()[0] || 'A').toUpperCase()}</span><div><strong>${esc(catSeller)}</strong><small>${n} sticker${n === 1 ? '' : 's'}</small></div><button type="button" data-store="">Ver todas las tiendas</button>` : '';
   let list = (catSel === 'Todos' ? [...products] : products.filter(p => catOf(p) === catSel)).filter(p => !catSeller || sellerName(p) === catSeller);
   if (catSort === 'menor') list.sort((a, b) => a.price - b.price);
   else if (catSort === 'mayor') list.sort((a, b) => b.price - a.price);
@@ -171,7 +177,7 @@ function renderCatalog() {
   $('products').innerHTML = list.map(miniCard).join('');
 }
 $('catTabs')?.addEventListener('click', e => { const c = e.target.closest('[data-ctab]')?.dataset.ctab; if (c) { catSel = c; renderCatalog(); window.filterProducts?.(); } });
-$('catSeller')?.addEventListener('change', e => { catSeller = e.target.value; renderCatalog(); window.filterProducts?.(); });
+$('catSeller')?.addEventListener('change', e => { location.hash = e.target.value ? 'tienda/' + encodeURIComponent(e.target.value) : 'catalogo'; });
 $('catSort')?.addEventListener('change', e => { catSort = e.target.value; renderCatalog(); window.filterProducts?.(); });
 
 function renderProducts() {
@@ -301,7 +307,7 @@ window.openProduct = id => {
         <div class="qty-total" id="qtyTotal"></div><p class="muted" id="qtyHint"></p>
       </div>
       <div class="pd-feat"><span>💧 Vinilo resistente al agua</span><span>✂️ Corte a contorno</span></div>
-      <p class="pd-seller">Vendido y gestionado por <strong>${esc(sellerOf(p))}</strong></p>
+      <p class="pd-seller">Vendido y gestionado por <button type="button" class="pd-store" data-store="${esc(sellerOf(p))}">${esc(sellerOf(p))}</button></p>
       <ul class="pd-trust"><li>🔒 Pago por transferencia, con folio de tu pedido</li><li>📦 Rastreo de tu guía en Mis pedidos</li>${p.wholesalePrice ? `<li>🏷️ Precio de mayoreo desde ${settings.wholesaleMin} piezas</li>` : ''}</ul>
     </div>
     <p class="pd-ship">🚚 Envío a todo México · gratis desde ${money(settings.freeShippingMin)} MXN. El costo exacto se calcula al finalizar tu compra.</p>
@@ -311,6 +317,8 @@ window.openProduct = id => {
   if (!list.length) syncQty();
 };
 document.addEventListener('click', e => {
+  const st = e.target.closest('[data-store]');
+  if (st) { window.closeModal?.(); const n = st.dataset.store; location.hash = n ? 'tienda/' + encodeURIComponent(n) : 'catalogo'; return; }
   const o = e.target.closest('[data-open]');
   if (o && !e.target.closest('button')) return window.openProduct(o.dataset.open);
   if (e.target.id === 'evZipBtn') { const z = $('evZip').value.trim(), m = $('evMsg'); if (!/^\d{5}$/.test(z)) { m.textContent = 'Escribe un código postal de 5 dígitos.'; return; } try { localStorage.setItem('atos_zip', z); } catch {} if (totals().lines.length) return window.openCart('ship'); m.textContent = `CP ${z} guardado. Agrega stickers al carrito y calculamos tu envío exacto con tiempos de entrega.`; }
