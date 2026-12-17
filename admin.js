@@ -195,7 +195,7 @@ async function ensureColors(names) {
 }
 
 let coupons = []; // cupones de descuento (null = faltan las reglas de Firestore)
-const COUPON_URL = 'https://atosstickers.vercel.app';
+const COUPON_URL = 'https://astoz.online';
 function renderCoupons() {
   if (coupons === null) { $('couponList').innerHTML = '<p class="warn">Falta publicar la regla de Firestore para los cupones.</p>'; return; }
   $('couponList').innerHTML = coupons.map(c => {

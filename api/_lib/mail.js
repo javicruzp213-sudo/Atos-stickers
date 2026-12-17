@@ -1,6 +1,6 @@
 const nodemailer = require('nodemailer');
 
-const SITE = 'https://atosstickers.vercel.app';
+const SITE = 'https://astoz.online';
 const STEPS = ['preparacion', 'enviado', 'reparto', 'entregado'];
 const NAMES = ['Preparando', 'Guía lista', 'En reparto', 'Entregado'];
 

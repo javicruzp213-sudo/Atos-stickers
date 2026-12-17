@@ -178,7 +178,7 @@ No pudimos validar tu comprobante de pago.
 Motivo: ${reason}
 
 Puedes enviar otro desde tu panel:
-https://atosstickers.vercel.app/vendedor-panel.html`);
+https://astoz.online/vendedor-panel.html`);
     return { ok: true };
   }
   if (b.action === 'stats' || b.action === 'export') return finance(b, col);
@@ -210,7 +210,7 @@ https://atosstickers.vercel.app/vendedor-panel.html`);
     publishPlans().catch(e => console.warn('Planes:', e.message));
     try {
       await sendMail(v.email, decision === 'aprobado' ? 'Tu registro como vendedor fue aprobado' : 'Tu registro como vendedor no fue aprobado',
-        decision === 'aprobado' ? `Hola, ${v.storeName}:\n\nTu registro como vendedor en ASTOZ fue aprobado. Para activar tu tienda entra a tu panel, acepta la cuota mensual de $300 por usar la plataforma y envía tu comprobante de pago:\nhttps://atosstickers.vercel.app/vendedor-panel.html\n\nGracias por unirte a ASTOZ.`
+        decision === 'aprobado' ? `Hola, ${v.storeName}:\n\nTu registro como vendedor en ASTOZ fue aprobado. Para activar tu tienda entra a tu panel, acepta la cuota mensual de $300 por usar la plataforma y envía tu comprobante de pago:\nhttps://astoz.online/vendedor-panel.html\n\nGracias por unirte a ASTOZ.`
           : `Hola, ${v.storeName}:\n\nTu registro como vendedor no pudo aprobarse.\n\nMotivo: ${reason}\n\nPuedes volver a enviar tu registro corrigiendo estos datos desde la tienda.`);
     } catch (err) { console.warn('Correo de vendedor:', err.message); }
     return { ok: true };
@@ -235,7 +235,7 @@ https://atosstickers.vercel.app/vendedor-panel.html`);
     if (!me || amount > me.balance + 0.01) throw fail(400, `El monto supera lo pendiente por dispersar (${me ? me.balance.toFixed(2) : 0})`);
     const rec = { kind: 'payout', uid: id, storeName: snap.data().storeName, amount, reference: String(b.reference || '').trim().slice(0, 60), note: String(b.note || '').trim().slice(0, 200), status: 'registrado', createdAt: Date.now() };
     await db().doc(`vendorDocs/payout_${id}_${rec.createdAt}`).set(rec);
-    await planMail(snap.data(), 'Te depositamos tus ventas', `Hola ${snap.data().storeName},\n\nASTOZ registró un depósito a tu cuenta por $${amount.toFixed(2)} MXN${rec.reference ? ` (referencia ${rec.reference})` : ''}.\n\nPuedes ver el detalle en la sección Ganancias de tu panel:\nhttps://atosstickers.vercel.app/vendedor-panel.html`);
+    await planMail(snap.data(), 'Te depositamos tus ventas', `Hola ${snap.data().storeName},\n\nASTOZ registró un depósito a tu cuenta por $${amount.toFixed(2)} MXN${rec.reference ? ` (referencia ${rec.reference})` : ''}.\n\nPuedes ver el detalle en la sección Ganancias de tu panel:\nhttps://astoz.online/vendedor-panel.html`);
     return { ok: true, balance: Math.round((me.balance - amount) * 100) / 100 };
   }
   if (b.action === 'pause' || b.action === 'resume') {
@@ -294,10 +294,10 @@ async function remind(ref, v) {
   const pl = planOf(v), p = v.plan || {};
   if (pl.state === 'por_vencer' && p.remindedFor !== pl.paidUntil) {
     await ref.update({ 'plan.remindedFor': pl.paidUntil });
-    await planMail(v, 'Tu cuota mensual de ASTOZ vence pronto', `Hola ${v.storeName},\n\nTu cuota mensual de $${PLAN_FEE} por usar la plataforma vence el ${fmtDate(pl.paidUntil)} (faltan ${pl.daysLeft} día${pl.daysLeft === 1 ? '' : 's'}).\n\nPaga desde tu panel para que tu cuenta siga abierta:\nhttps://atosstickers.vercel.app/vendedor-panel.html\n\nSi no se paga, tu cuenta se cierra temporalmente y tus stickers se ocultan hasta que pagues.\n\nASTOZ`);
+    await planMail(v, 'Tu cuota mensual de ASTOZ vence pronto', `Hola ${v.storeName},\n\nTu cuota mensual de $${PLAN_FEE} por usar la plataforma vence el ${fmtDate(pl.paidUntil)} (faltan ${pl.daysLeft} día${pl.daysLeft === 1 ? '' : 's'}).\n\nPaga desde tu panel para que tu cuenta siga abierta:\nhttps://astoz.online/vendedor-panel.html\n\nSi no se paga, tu cuenta se cierra temporalmente y tus stickers se ocultan hasta que pagues.\n\nASTOZ`);
   } else if (pl.state === 'vencida' && p.expiredFor !== pl.paidUntil) {
     await ref.update({ 'plan.expiredFor': pl.paidUntil });
-    await planMail(v, 'Tu cuenta de ASTOZ está en pausa', `Hola ${v.storeName},\n\nTu cuota mensual de $${PLAN_FEE} venció y tu cuenta está cerrada temporalmente. Tus stickers están ocultos.\n\nPaga desde tu panel para reabrirla:\nhttps://atosstickers.vercel.app/vendedor-panel.html\n\nASTOZ`);
+    await planMail(v, 'Tu cuenta de ASTOZ está en pausa', `Hola ${v.storeName},\n\nTu cuota mensual de $${PLAN_FEE} venció y tu cuenta está cerrada temporalmente. Tus stickers están ocultos.\n\nPaga desde tu panel para reabrirla:\nhttps://astoz.online/vendedor-panel.html\n\nASTOZ`);
   }
 }
 async function addMonth(ref, v) {
