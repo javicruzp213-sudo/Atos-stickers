@@ -1299,7 +1299,8 @@ document.addEventListener('click', async e => {
   if (!box || matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;
   let ev = null;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const show = () => { box.hidden = false; if (ev) { txt.textContent = 'Ábrelo desde tu pantalla de inicio, como cualquier app.'; btn.hidden = false; } else txt.textContent = ios ? 'Toca Compartir y luego "Agregar a pantalla de inicio".' : 'En el menú del navegador (⋮) elige "Instalar aplicación".'; };
+  const ua = navigator.userAgent, inApp = /FBAN|FBAV|Instagram|Line\/|; wv\)|WhatsApp|TikTok|Snapchat/i.test(ua), chrome = /Chrome\//.test(ua) && !/SamsungBrowser|OPR\/|EdgA|Firefox|FxiOS|CriOS/i.test(ua);
+  const show = () => { box.hidden = false; if (ev) { txt.textContent = 'Ábrelo desde tu pantalla de inicio, como cualquier app.'; btn.hidden = false; } else txt.textContent = ios ? 'Ábrelo en Safari, toca Compartir y luego "Agregar a pantalla de inicio".' : inApp ? 'Estás dentro de otra app (WhatsApp, Facebook…). Copia el enlace y ábrelo en Chrome para poder instalarla.' : !chrome ? 'Ábrelo en Chrome: en el menú (⋮) aparece "Instalar aplicación". En otros navegadores solo crea un acceso directo.' : 'Si no ves el botón, abre el menú de Chrome (⋮) y busca "Instalar aplicación". Si solo dice "Agregar a pantalla principal", cierra Chrome por completo y ábrelo otra vez.'; };
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; show(); });
   addEventListener('appinstalled', () => { box.hidden = true; });
   btn.onclick = async () => { if (!ev) return; ev.prompt(); await ev.userChoice.catch(() => {}); ev = null; box.hidden = true; };
