@@ -1291,3 +1291,17 @@ document.addEventListener('click', async e => {
     if (gr) { if (!confirm('¿Registrar un pago de $300 y activar 30 días más?')) return; await vcall({ action: 'grant', id: gr }); alert('Listo, cuenta activa 30 días más.'); loadVendors(); }
   } catch (err) { alert(err.message); }
 });
+
+// App instalable: registra el service worker y ofrece "Instalar" en Ajustes
+(() => {
+  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  const box = $('installBox'), txt = $('installTxt'), btn = $('installBtn');
+  if (!box || matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;
+  let ev = null;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const show = () => { box.hidden = false; if (ev) { txt.textContent = 'Ábrelo desde tu pantalla de inicio, como cualquier app.'; btn.hidden = false; } else txt.textContent = ios ? 'Toca Compartir y luego "Agregar a pantalla de inicio".' : 'En el menú del navegador (⋮) elige "Instalar aplicación".'; };
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; show(); });
+  addEventListener('appinstalled', () => { box.hidden = true; });
+  btn.onclick = async () => { if (!ev) return; ev.prompt(); await ev.userChoice.catch(() => {}); ev = null; box.hidden = true; };
+  show();
+})();

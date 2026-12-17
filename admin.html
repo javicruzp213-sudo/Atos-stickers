@@ -8,7 +8,10 @@
 <link rel="icon" type="image/png" href="./logo-astoz.png">
 <title>ASTOZ · Panel</title>
 <link rel="manifest" href="./admin.webmanifest">
-<link rel="apple-touch-icon" href="./logo-astoz.png">
+<link rel="apple-touch-icon" href="/icon-admin-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ASTOZ Panel">
 <style>
   :root { --bg:#f6f7f9; --card:#ffffff; --field:#f1f3f6; --line:#e3e7ed; --ink:#0f172a; --muted:#64748b;
     --blue:#1d4ed8; --green:#0f766e; --amber:#b45309; --red:#b91c1c; color-scheme:light; }
@@ -425,6 +428,7 @@
           </section>
 
     <section id="settings" hidden>
+      <div id="installBox" class="card" hidden style="display:flex;gap:12px;align-items:center"><img src="/icon-admin-192.png" alt="" width="44" height="44" style="border-radius:12px;flex:none"><div style="flex:1;min-width:0"><strong>Instala el panel como app</strong><br><small id="installTxt" class="muted"></small></div><button type="button" id="installBtn" hidden style="width:auto">Instalar</button></div>
       <h2>Ajustes</h2>
       <details class="box">
         <summary>Borrar pedidos y pruebas</summary>
