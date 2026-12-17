@@ -30,7 +30,8 @@ async function lookup(tracking_number, carrier) {
     tracking_number: tracking_number.trim(),
     carrier_name: normalizeCarrier(carrier)
   });
-  const data = await skydropx(`/api/v1/shipments/tracking?${params}`);
+  // 404 = la paquetería aún no registra eventos (guía recién creada): no es un error
+  const data = await skydropx(`/api/v1/shipments/tracking?${params}`).catch(err => { if (err.status === 404) return { data: [] }; throw err; });
   const events = (data.data || [])
     .map(e => e.attributes || e)
     .sort((a, b) => new Date(b.date || b.created_at || 0) - new Date(a.date || a.created_at || 0));
