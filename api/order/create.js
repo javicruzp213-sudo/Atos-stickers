@@ -52,7 +52,7 @@ module.exports = async (req, res) => {
   if (String(peek.kind || '').startsWith('vendor')) return require('../_lib/vendors').handle(req, res, peek); // registro y revisión de vendedores
   if (limited(req)) return res.status(429).json({ error: 'Demasiados intentos. Espera unos minutos.' });
   try {
-    const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    const b = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body || '{}'); } catch { return {}; } })() : (req.body || {});
     if (b.kind === 'custom') return await createCustom(b, res);
     if (b.kind === 'mine') {
       // cupones asignados a la cuenta que inició sesión

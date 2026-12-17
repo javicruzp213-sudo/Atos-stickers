@@ -66,6 +66,10 @@ async function submit(b, req) {
   if (!EXTRA.every(k => b[k] == null || b[k] === '' || isPhoto(b[k]))) throw fail(400, 'Alguna foto de la verificación facial es inválida o muy pesada.');
   if (b.consent !== true) throw fail(400, 'Debes aceptar el aviso de privacidad.');
   if (limited(req)) throw fail(429, 'Demasiados intentos. Espera un rato.');
+  const nk = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  if (['astoz', 'atos'].includes(nk(storeName))) throw fail(409, 'Ese nombre de tienda no está disponible. Elige otro.');
+  const others = await db().collection('vendors').get();
+  if (others.docs.some(d => d.id !== user.uid && d.data().status !== 'rechazado' && nk(d.data().storeName) === nk(storeName))) throw fail(409, 'Ya existe una tienda con ese nombre. Elige otro.');
   const ref = db().doc(`vendors/${user.uid}`), old = await ref.get();
   if (old.exists && old.data().status !== 'rechazado') throw fail(409, 'Ya tienes un registro en revisión o aprobado.');
   const batch = db().batch();

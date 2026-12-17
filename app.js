@@ -290,7 +290,6 @@ window.openProduct = id => {
   const img = String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : '<span class="pd-ph">Sin imagen</span>';
   const dot = (c, hidden) => { const have = cart.find(i => sameLine(i, p.id, c))?.qty || 0, left = Math.max(0, colorLeft(p, c) - have), max = Math.min(left, room);
     return `<button type="button" class="dot${max <= 0 ? ' out' : ''}${hidden ? ' on' : ''}" ${hidden ? 'hidden' : ''} role="radio" aria-checked="${!!hidden}" data-pick="${esc(c)}" data-max="${max === Infinity ? 100000 : max}" data-have="${have}" data-left="${colorLeft(p, c) === Infinity ? '' : colorLeft(p, c)}" ${max <= 0 ? 'disabled' : ''} aria-label="${esc(c || 'Único')}">${c ? `<span style="background:${esc(colorHex(c))}"></span>` : ''}</button>`; };
-  let zip = ''; try { zip = localStorage.getItem('atos_zip') || ''; } catch {}
   cartModal(`<div class="ck pd">
     <button type="button" class="ck-back" onclick="closeModal()">← Volver</button>
     <div class="pd-img"><span class="tag ${lv.cls}">${lv.text}</span>${img}</div>
@@ -321,8 +320,6 @@ document.addEventListener('click', e => {
   if (st) { window.closeModal?.(); const n = st.dataset.store; location.hash = n ? 'tienda/' + encodeURIComponent(n) : 'catalogo'; return; }
   const o = e.target.closest('[data-open]');
   if (o && !e.target.closest('button')) return window.openProduct(o.dataset.open);
-  if (e.target.id === 'evZipBtn') { const z = $('evZip').value.trim(), m = $('evMsg'); if (!/^\d{5}$/.test(z)) { m.textContent = 'Escribe un código postal de 5 dígitos.'; return; } try { localStorage.setItem('atos_zip', z); } catch {} if (totals().lines.length) return window.openCart('ship'); m.textContent = `CP ${z} guardado. Agrega stickers al carrito y calculamos tu envío exacto con tiempos de entrega.`; }
-  if (e.target.id === 'pdZipBtn') { const z = $('pdZip').value.trim(); if (/^\d{5}$/.test(z)) { try { localStorage.setItem('atos_zip', z); } catch {} e.target.textContent = '✓ Guardado'; } else e.target.textContent = 'CP de 5 dígitos'; }
 });
 // Lista de favoritos (modal)
 window.openFavs = () => {

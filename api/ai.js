@@ -138,7 +138,7 @@ async function summary(d) {
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'client_error' });
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    const body = typeof req.body === 'string' ? (() => { try { return JSON.parse(req.body || '{}'); } catch { return {}; } })() : (req.body || {});
     req.body = body;
     const mode = body.mode || 'chat';
     if (mode === 'chat') return await chat(req, res);
