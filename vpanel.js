@@ -142,7 +142,7 @@ $('pForm').onsubmit = async e => {
 const ST = { 'en preparación': ['Por enviar', 'wait', 1], enviado: ['Enviado', 'ok', 2], entregado: ['Entregado', 'ok', 3] };
 const mx = n => money(Math.abs(n));
 async function loadOrders() {
-  try { const r = await api({ action: 'orders' }); orders = r.orders; me.commission = r.commission; } catch (e) { return err(e.message); }
+  try { const r = await api({ action: 'orders' }); orders = r.orders; me.commission = r.commission; me.payouts = r.payouts || []; } catch (e) { return err(e.message); }
   const stuck = orders.filter(o => o.ship?.incomplete);
   if (stuck.length && !loadOrders.retry) { loadOrders.retry = 1; Promise.all(stuck.map(o => api({ action: 'refresh', orderId: o.id }).catch(() => {}))).then(() => { setTimeout(() => { loadOrders.retry = 0; }, 20000); loadOrders(); }); }
   const todo = orders.filter(o => !o.ship).length;
@@ -156,8 +156,9 @@ async function loadOrders() {
       <details><summary>Ya tengo mi propia guía</summary><form data-ship="${esc(o.id)}" class="row" style="align-items:end"><div><label>Paquetería</label><input name="carrier" required maxlength="40" placeholder="Estafeta"></div><div><label>No. de guía</label><input name="tracking" required maxlength="40"></div><button class="alt" style="grid-column:1/3" type="submit">Guardar guía</button></form></details>`}
     <details><summary>Datos del cliente</summary><p class="muted" style="margin:6px 0 0"><strong>${esc(o.name)}</strong> · ${esc(o.phone)}<br>${esc(o.address)}</p></details></div>`;
   }).join('') || '<div class="card empty">Aún no tienes pedidos pagados.<br>Cuando un cliente compre y ASTOZ confirme su pago, aparecen aquí.</div>');
-  const sum = k => orders.reduce((n, o) => n + o[k], 0), gross = sum('amount'), net = sum('net');
+  const sum = k => orders.reduce((n, o) => n + o[k], 0), gross = sum('amount'), net = sum('net'), paidOut = (me.payouts || []).reduce((n, p) => n + p.amount, 0);
   $('mlist').innerHTML = `<div class="stat"><div class="big"><span class="muted">Te corresponde</span><strong>${money(net)}</strong></div></div>
+    <div class="card"><table class="bd"><tr><td>Ya depositado por ASTOZ</td><td class="pos">${money(paidOut)}</td></tr><tr><td><strong>Pendiente por depositar</strong></td><td><strong>${money(Math.max(0, net - paidOut))}</strong></td></tr></table>${(me.payouts || []).slice(0, 5).map(p => `<p class="muted" style="margin:6px 0 0">${new Date(p.at).toLocaleDateString('es-MX')} · ${money(p.amount)}${p.reference ? ' · ' + esc(p.reference) : ''}</p>`).join('')}</div>
     <div class="card"><table class="bd"><tr><td>Ventas</td><td>${money(gross)}</td></tr><tr><td>Envío cobrado a clientes</td><td class="pos">+${mx(sum('shipPaid'))}</td></tr><tr><td>Costo de tus guías</td><td class="neg">−${mx(sum('guideCost'))}</td></tr></table></div>
     ${orders.length ? `<h3 style="margin:18px 4px 8px;font-size:15px">Por pedido</h3>` : ''}${orders.map(o => `<details class="card" style="padding:12px 16px"><summary style="display:flex;justify-content:space-between;color:var(--tx);margin:0"><span>${esc(o.folio)}</span><strong>${money(o.net)}</strong></summary><table class="bd"><tr><td>Venta</td><td>${money(o.amount)}</td></tr><tr><td>Envío cobrado</td><td class="pos">+${mx(o.shipPaid)}</td></tr><tr><td>Guía</td><td class="neg">${o.ship?.auto ? '−' + mx(o.guideCost) : '$0.00'}</td></tr></table></details>`).join('')}
     <p class="muted">Solo pedidos con pago confirmado. ASTOZ te deposita a tu CLABE.</p>`;

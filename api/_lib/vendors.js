@@ -86,6 +86,65 @@ async function status(b) {
   return s.exists ? { status: s.data().status, storeName: s.data().storeName, reason: s.data().reason || '' } : { status: null };
 }
 
+// Finanzas: ventas, saldo por dispersar, dispersiones (egresos) y rentas cobradas (ingresos de ASTOZ)
+const r2 = n => Math.round(n * 100) / 100;
+async function finance(b, col) {
+  const now = Date.now(), m30 = now - 30 * DAY, by = {};
+  const tot = { vendors: 0, activas: 0, porVencer: 0, vencidas: 0, revision: 0, rechazados: 0, sales: 0, sales30: 0, orders: 0, pendingProducts: 0, products: 0, net: 0 };
+  const vs = await col.get();
+  vs.docs.forEach(d => { const v = d.data(); by[d.id] = { id: d.id, storeName: v.storeName, email: v.email, status: v.status, exception: !!v.exception, createdAt: v.createdAt?.toMillis?.() || 0, plan: v.status === 'aprobado' ? planOf(v).state : '', paidUntil: Number(v.plan?.paidUntil) || 0, products: 0, pending: 0, orders: 0, sales: 0, sales30: 0, net: 0, paid: 0, balance: 0 }; });
+  Object.values(by).forEach(v => { if (v.status === 'revision') tot.revision++; if (v.status === 'rechazado') tot.rechazados++; if (v.status === 'aprobado') { tot.vendors++; if (v.plan === 'activa') tot.activas++; else if (v.plan === 'por_vencer') tot.porVencer++; else tot.vencidas++; } });
+  const ps = await db().collection('products').get();
+  ps.docs.forEach(d => { const p = d.data(); if (p.sellerId && by[p.sellerId]) { by[p.sellerId].products++; tot.products++; if (p.pending) { by[p.sellerId].pending++; tot.pendingProducts++; } } });
+  const os = await db().collection('orders').get(), months = {};
+  os.docs.forEach(d => {
+    const o = d.data(); if (!PAID.includes(o.status)) return;
+    const t = o.createdAt?.toMillis?.() || 0, seen = new Set(), all = (o.items || []).reduce((n, i) => n + Number(i.price) * Number(i.qty), 0);
+    const mine = {};
+    (o.items || []).forEach(i => { if (by[i.sellerId]) mine[i.sellerId] = (mine[i.sellerId] || 0) + (Number(i.price) * Number(i.qty) || 0); });
+    Object.entries(mine).forEach(([u, a]) => {
+      const v = by[u], sh = o.vendorShip?.[u], guide = sh && !sh.buying ? Number(sh.cost) || 0 : 0, shipPaid = all > 0 ? Number(o.shipping || 0) * a / all : 0;
+      v.sales += a; tot.sales += a; v.net += a + shipPaid - guide; tot.net += a + shipPaid - guide; v.orders++; tot.orders++;
+      if (t >= m30) { v.sales30 += a; tot.sales30 += a; }
+      if (t) { const k = new Date(t).toISOString().slice(0, 7); months[k] = months[k] || { sales: 0, fees: 0, payouts: 0 }; months[k].sales += a; }
+    });
+  });
+  const docs = await db().collection('vendorDocs').get().catch(() => ({ docs: [] }));
+  let fees = 0, fees30 = 0, payouts = 0, payouts30 = 0;
+  const feeRows = [], payRows = [];
+  docs.docs.forEach(d => {
+    const x = d.data();
+    if (x.kind === 'pay' && x.status === 'aprobado') {
+      const a = Number(x.amount) || PLAN_FEE, t = x.decidedAt || 0; fees += a; if (t >= m30) fees30 += a;
+      feeRows.push({ id: d.id, storeName: x.storeName, amount: a, at: t, manual: !!x.manual, reference: x.reference || '' });
+      if (t) { const k = new Date(t).toISOString().slice(0, 7); months[k] = months[k] || { sales: 0, fees: 0, payouts: 0 }; months[k].fees += a; }
+    }
+    if (x.kind === 'payout' && x.status === 'registrado') {
+      const a = Number(x.amount) || 0; payouts += a; if (x.createdAt >= m30) payouts30 += a;
+      if (by[x.uid]) by[x.uid].paid += a;
+      payRows.push({ id: d.id, storeName: x.storeName, uid: x.uid, amount: a, at: x.createdAt, reference: x.reference || '', note: x.note || '' });
+      const k = new Date(x.createdAt).toISOString().slice(0, 7); months[k] = months[k] || { sales: 0, fees: 0, payouts: 0 }; months[k].payouts += a;
+    }
+  });
+  Object.values(by).forEach(v => { v.sales = r2(v.sales); v.sales30 = r2(v.sales30); v.net = r2(v.net); v.paid = r2(v.paid); v.balance = r2(v.net - v.paid); });
+  const pendingPayout = r2(Object.values(by).reduce((n, v) => n + Math.max(0, v.balance), 0));
+  const out = {
+    totals: { ...tot, sales: r2(tot.sales), sales30: r2(tot.sales30), net: r2(tot.net), expectedMonthly: (tot.activas + tot.porVencer) * PLAN_FEE, fees: r2(fees), fees30: r2(fees30), payouts: r2(payouts), payouts30: r2(payouts30), pendingPayout },
+    vendors: Object.values(by).sort((a, z) => z.sales - a.sales),
+    months: Object.entries(months).sort().slice(-12).map(([m, v]) => ({ month: m, sales: r2(v.sales), fees: r2(v.fees), payouts: r2(v.payouts) }))
+  };
+  if (b.action === 'export') {
+    out.fees = feeRows.sort((a, z) => z.at - a.at); out.payoutRows = payRows.sort((a, z) => z.at - a.at);
+    if (b.sensitive) {
+      const key = keyBuf();
+      if (!key) throw fail(503, 'Falta VENDOR_KEY en Vercel');
+      out.sensitive = [];
+      for (const d of vs.docs) { const v = d.data(); if (!v.data) continue; try { const x = JSON.parse(decrypt(v.data, key)); out.sensitive.push({ id: d.id, storeName: v.storeName, email: v.email, ...x }); } catch { /* registro ilegible */ } }
+    }
+  }
+  return out;
+}
+
 async function admin(b, req) {
   if (!(await isAdmin(req))) throw fail(403, 'Solo el administrador');
   const col = db().collection('vendors');
@@ -122,23 +181,12 @@ Puedes enviar otro desde tu panel:
 https://atosstickers.vercel.app/vendedor-panel.html`);
     return { ok: true };
   }
-  if (b.action === 'stats') {
-    const now = Date.now(), m30 = now - 30 * DAY, by = {}, tot = { vendors: 0, activas: 0, porVencer: 0, vencidas: 0, revision: 0, sales: 0, sales30: 0, orders: 0, pendingProducts: 0, products: 0 };
-    const vs = await col.get();
-    vs.docs.forEach(d => { const v = d.data(); by[d.id] = { id: d.id, storeName: v.storeName, status: v.status, plan: v.status === 'aprobado' ? planOf(v).state : '', paidUntil: Number(v.plan?.paidUntil) || 0, products: 0, pending: 0, orders: 0, sales: 0, sales30: 0 }; });
-    Object.values(by).forEach(v => { if (v.status === 'revision') tot.revision++; if (v.status === 'aprobado') { tot.vendors++; if (v.plan === 'activa') tot.activas++; else if (v.plan === 'por_vencer') tot.porVencer++; else tot.vencidas++; } });
-    const ps = await db().collection('products').get();
-    ps.docs.forEach(d => { const p = d.data(); if (p.sellerId && by[p.sellerId]) { by[p.sellerId].products++; tot.products++; if (p.pending) { by[p.sellerId].pending++; tot.pendingProducts++; } } });
-    const os = await db().collection('orders').get();
-    os.docs.forEach(d => {
-      const o = d.data(); if (!PAID.includes(o.status)) return;
-      const t = o.createdAt?.toMillis?.() || 0, seen = new Set();
-      (o.items || []).forEach(i => { const v = by[i.sellerId]; if (!v) return; const a = Number(i.price) * Number(i.qty) || 0; v.sales += a; tot.sales += a; if (t >= m30) { v.sales30 += a; tot.sales30 += a; } seen.add(i.sellerId); });
-      seen.forEach(u => { by[u].orders++; tot.orders++; });
-    });
-    const pays = await db().collection('vendorDocs').where('status', '==', 'aprobado').get().catch(() => ({ docs: [] }));
-    const fees30 = pays.docs.filter(d => d.data().kind === 'pay' && (d.data().decidedAt || 0) >= m30).length * PLAN_FEE;
-    return { totals: { ...tot, expectedMonthly: (tot.activas + tot.porVencer) * PLAN_FEE, fees30 }, vendors: Object.values(by).sort((a, z) => z.sales - a.sales) };
+  if (b.action === 'stats' || b.action === 'export') return finance(b, col);
+  if (b.action === 'payouts') {
+    const snap = await db().collection('vendorDocs').where('status', '==', 'registrado').get();
+    let list = snap.docs.filter(d => d.data().kind === 'payout').map(d => ({ id: d.id, ...d.data() }));
+    if (b.id) list = list.filter(p => p.uid === String(b.id));
+    return { payouts: list.sort((a, z) => z.createdAt - a.createdAt).slice(0, 300) };
   }
   const id = String(b.id || '');
   if (!/^[A-Za-z0-9]{10,40}$/.test(id)) throw fail(400, 'Vendedor inválido');
@@ -169,7 +217,26 @@ https://atosstickers.vercel.app/vendedor-panel.html`);
   }
   if (b.action === 'grant') {
     if (snap.data().status !== 'aprobado') throw fail(400, 'El vendedor no está aprobado');
-    return { ok: true, until: await addMonth(ref, snap.data()) };
+    const until = await addMonth(ref, snap.data());
+    await db().doc(`vendorDocs/fee_${id}_${Date.now()}`).set({ kind: 'pay', uid: id, storeName: snap.data().storeName, amount: PLAN_FEE, manual: true, status: 'aprobado', createdAt: Date.now(), decidedAt: Date.now() });
+    return { ok: true, until };
+  }
+  if (b.action === 'bank') {
+    const key = keyBuf();
+    if (!key) throw fail(503, 'Falta VENDOR_KEY en Vercel');
+    const v = snap.data();
+    const d = v.data ? JSON.parse(decrypt(v.data, key)) : {};
+    return { storeName: v.storeName, fullName: d.fullName || '', clabe: d.clabe || '' };
+  }
+  if (b.action === 'payout') {
+    const amount = Math.round(Number(b.amount) * 100) / 100;
+    if (!(amount > 0) || amount > 1000000) throw fail(400, 'Escribe un monto válido');
+    const fin = await finance({ action: 'stats' }, col), me = fin.vendors.find(x => x.id === id);
+    if (!me || amount > me.balance + 0.01) throw fail(400, `El monto supera lo pendiente por dispersar (${me ? me.balance.toFixed(2) : 0})`);
+    const rec = { kind: 'payout', uid: id, storeName: snap.data().storeName, amount, reference: String(b.reference || '').trim().slice(0, 60), note: String(b.note || '').trim().slice(0, 200), status: 'registrado', createdAt: Date.now() };
+    await db().doc(`vendorDocs/payout_${id}_${rec.createdAt}`).set(rec);
+    await planMail(snap.data(), 'Te depositamos tus ventas', `Hola ${snap.data().storeName},\n\nASTOZ registró un depósito a tu cuenta por $${amount.toFixed(2)} MXN${rec.reference ? ` (referencia ${rec.reference})` : ''}.\n\nPuedes ver el detalle en la sección Ganancias de tu panel:\nhttps://atosstickers.vercel.app/vendedor-panel.html`);
+    return { ok: true, balance: Math.round((me.balance - amount) * 100) / 100 };
   }
   if (b.action === 'pause' || b.action === 'resume') {
     if (snap.data().status !== 'aprobado') throw fail(400, 'El vendedor no está aprobado');
@@ -351,7 +418,9 @@ async function panel(b) {
         ship: sh && !sh.buying ? { carrier: sh.carrier, tracking: sh.tracking, trackingUrl: sh.trackingUrl || '', labelUrl: sh.labelUrl || '', auto: !!sh.auto, incomplete: !!(sh.shipmentId && (!sh.tracking || !sh.labelUrl)) } : null, buying: !!sh?.buying
       };
     }).sort((a, z) => z.createdAt - a.createdAt);
-    return { orders, commission };
+    const pd = await db().collection('vendorDocs').where('status', '==', 'registrado').get().catch(() => ({ docs: [] }));
+    const payouts = pd.docs.filter(d => d.data().kind === 'payout' && d.data().uid === uid).map(d => ({ amount: d.data().amount, reference: d.data().reference || '', at: d.data().createdAt })).sort((a, z) => z.at - a.at);
+    return { orders, commission, payouts };
   }
   if (b.action === 'ship') {
     const ref = db().doc(`orders/${String(b.orderId || '')}`), s = await ref.get();

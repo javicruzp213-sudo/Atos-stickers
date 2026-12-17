@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1a1033">
+<link rel="icon" type="image/png" href="./logo-astoz.png">
+<title>ASTOZ · Centro de vendedores</title>
+<style>
+:root{--bg:#f4f3fa;--card:#fff;--ink:#14161c;--mut:#6b7280;--line:#e5e3f0;--pri:#6d28d9;--dark:#1a1033;--ok:#166534;--okbg:#e7f5ec;--warn:#b45309;--warnbg:#fdf0e1;--bad:#a3151f;--badbg:#fde8ea}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;border:1px solid #d9d6ea;background:#fff;color:var(--ink);border-radius:10px;padding:9px 13px;font-weight:600}
+button.pri{background:var(--pri);border-color:var(--pri);color:#fff}button.bad{color:var(--bad);border-color:#f0c4c8}
+button:disabled{opacity:.5}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid #d9d6ea;border-radius:10px;background:#fff}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+.muted{color:var(--mut)}small{color:var(--mut)}
+#app{display:grid;min-height:100vh;grid-template-columns:1fr}
+aside{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));overflow-x:auto}
+aside .brand,aside .foot{display:none}
+aside button{flex:1 0 auto;min-width:64px;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mut);padding:6px 4px;position:relative}
+aside button.on{color:var(--pri)}aside button svg{width:21px;height:21px}
+aside .n{position:absolute;top:0;right:10px;background:#f59e0b;color:#fff;border-radius:99px;font-size:10px;padding:0 5px;min-width:16px;text-align:center}
+main{padding:14px 14px 90px;max-width:1200px;width:100%;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.top h1{margin:0;font-size:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px}.kpi b{display:block;font-size:22px;margin-top:2px}.kpi span{font-size:12.5px;color:var(--mut)}
+.kpi.dark{background:linear-gradient(135deg,#1a1033,#5b21b6);color:#fff;border:0}.kpi.dark span{color:#d9ccff}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
+.ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad2{background:var(--badbg);color:var(--bad)}.gray{background:#eef0f3;color:#4b5563}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row.sp{justify-content:space-between}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.tools input{flex:1 1 180px}.tools select{flex:0 1 170px}
+.grid{display:grid;gap:10px;grid-template-columns:1fr}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}td.r,th.r{text-align:right}
+.scroll{overflow-x:auto}
+.bars{display:flex;align-items:flex-end;gap:10px;height:150px;overflow-x:auto;padding-top:6px}
+.bars .m{flex:1 0 54px;display:flex;flex-direction:column;align-items:center;gap:4px}.bars .b{display:flex;align-items:flex-end;gap:3px;height:120px}.bars i{display:block;width:14px;border-radius:4px 4px 0 0;min-height:2px}
+.leg{display:flex;gap:12px;font-size:12px;color:var(--mut);margin:6px 0}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+dialog{width:calc(100% - 24px);max-width:560px;border:1px solid var(--line);border-radius:18px;padding:16px}dialog::backdrop{background:rgba(20,16,40,.55)}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.photos img{width:100%;border-radius:8px;cursor:zoom-in}
+.err{background:var(--badbg);color:var(--bad);padding:10px 12px;border-radius:12px;margin-bottom:10px}
+#login{max-width:380px;margin:12vh auto 0;padding:0 16px}
+@media(min-width:900px){
+ #app{grid-template-columns:230px 1fr}
+ aside{position:sticky;top:0;height:100vh;flex-direction:column;border:0;border-right:1px solid var(--line);padding:18px 12px;overflow:visible;background:var(--dark)}
+ aside .brand{display:block;color:#fff;font-weight:800;font-size:19px;padding:4px 10px 18px;letter-spacing:.04em}aside .brand small{display:block;color:#b9a8f5;font-weight:500;letter-spacing:0;font-size:12px}
+ aside button{flex:0 0 auto;flex-direction:row;gap:10px;font-size:14px;color:#cfc4f3;padding:11px 12px;border-radius:10px;justify-content:flex-start;width:100%}
+ aside button.on{background:rgba(255,255,255,.12);color:#fff}
+ aside .n{position:static;margin-left:auto}
+ aside .foot{display:block;margin-top:auto;color:#9d90cc;font-size:12px;padding:10px}
+ main{padding:24px 28px 40px}
+ .kpis{grid-template-columns:repeat(4,1fr)}
+ .grid.c2{grid-template-columns:1fr 1fr}.grid.c3{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+}
+@media(min-width:600px) and (max-width:899px){.kpis{grid-template-columns:repeat(3,1fr)}.grid.c3{grid-template-columns:1fr 1fr}}
+@media(max-width:899px){.hide-m{display:none}}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <div class="card"><h2 style="margin:0 0 4px">Centro de vendedores</h2><p class="muted" style="margin:0 0 12px">Solo administradores de ASTOZ.</p>
+    <div class="err" id="lmsg" hidden></div>
+    <button class="pri" id="gBtn" style="width:100%">Entrar con Google</button>
+    <p class="muted" style="text-align:center;margin:10px 0">o con correo y contraseña</p>
+    <form id="lform"><input id="lemail" type="email" placeholder="correo" autocomplete="email"><div style="height:8px"></div><input id="lpass" type="password" placeholder="contraseña" autocomplete="current-password"><div style="height:10px"></div><button class="pri" style="width:100%" type="submit">Entrar</button></form>
+  </div>
+</div>
+<div id="app" hidden>
+  <aside id="nav"></aside>
+  <main>
+    <div class="top"><h1 id="title">Resumen</h1><div class="row"><button id="refresh">Actualizar</button><a href="/admin.html" style="font-size:13px">Admin</a> <button id="out">Salir</button></div></div>
+    <div class="err" id="msg" hidden></div>
+    <div id="view"></div>
+  </main>
+</div>
+<dialog id="dlg"><div id="dbody"></div></dialog>
+<dialog id="zoom" style="max-width:min(96vw,800px)"><img id="zimg" alt="" style="width:100%;border-radius:10px"><button style="width:100%;margin-top:8px" onclick="zoom.close()">Cerrar</button></dialog>
+<script type="module" src="./empresa.js"></script>
+</body>
+</html>
