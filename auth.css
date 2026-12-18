@@ -1,0 +1,56 @@
+/* Pantallas de entrada de ASTOZ (admin, vendedores, centro de vendedores) */
+.ax{--a:#1a1033;--b:#5b21b6;--c:#8b5cf6;--ink:#16131f;--mu:#6b6880;--line:#e2dff0;--bg:#f5f3fb;--fld:#faf9fd;
+  min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr;background:var(--bg);color:var(--ink);
+  font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:left;-webkit-font-smoothing:antialiased}
+.ax[data-th="admin"]{--a:#0b0d12;--b:#27235c;--c:#6366f1;--bg:#f1f3f9;--line:#dfe3ee}
+.ax *{box-sizing:border-box}
+.ax-side{position:relative;overflow:hidden;color:#fff;padding:26px 22px 78px;background:linear-gradient(145deg,var(--a),var(--b) 70%,var(--c))}
+.ax-side::before,.ax-side::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.08);pointer-events:none}
+.ax-side::before{width:260px;height:260px;right:-90px;top:-100px}.ax-side::after{width:180px;height:180px;left:-70px;bottom:-90px}
+.ax-side>*{position:relative}
+.ax-logo{display:inline-flex;align-items:center;gap:10px}
+.ax-logo img{height:38px;width:auto;padding:6px 12px;border-radius:12px;background:#0b0b0e;display:block}
+.ax-side h1{margin:16px 0 4px;font-size:25px;line-height:1.15;letter-spacing:-.02em;font-weight:750;color:#fff}
+.ax-side p{margin:0;color:rgba(255,255,255,.78);font-size:14.5px}
+.ax-points{display:none;list-style:none;margin:26px 0 0;padding:0;gap:14px}
+.ax-points li{display:flex;gap:12px;align-items:flex-start;color:rgba(255,255,255,.9);font-size:14.5px}
+.ax-points b{flex:none;width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:15px}
+.ax-main{padding:0 14px 28px;margin-top:-52px;display:flex;flex-direction:column;align-items:center;gap:14px;position:relative}
+.ax-card{width:100%;max-width:430px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px 18px 18px;box-shadow:0 18px 44px rgba(20,16,50,.16)}
+.ax-card h2{margin:0 0 2px;font-size:20px;font-weight:750;letter-spacing:-.01em}
+.ax-card .sub{margin:0 0 14px;color:var(--mu);font-size:14px}
+.ax .ax-g,.ax .ax-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;padding:10px 14px;border-radius:14px;font:inherit;font-size:15.5px;font-weight:700;cursor:pointer;text-decoration:none;margin:0}
+.ax .ax-g{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.ax .ax-g:hover{border-color:var(--c)}
+.ax .ax-btn{border:0;color:#fff;background:linear-gradient(135deg,var(--b),var(--c));box-shadow:0 8px 18px rgba(91,33,182,.28);margin-top:16px}
+.ax[data-th="admin"] .ax-btn{background:linear-gradient(135deg,#14161c,#2d2a6e);box-shadow:0 8px 18px rgba(20,22,60,.3)}
+.ax .ax-btn:disabled{opacity:.6;box-shadow:none}
+.ax-or{display:flex;align-items:center;gap:10px;margin:16px 0 2px;color:var(--mu);font-size:13px}
+.ax-or::before,.ax-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.ax-f{margin-top:14px}
+.ax-f label{display:block;margin:0 0 5px;font-size:13px;font-weight:700;color:var(--ink)}
+.ax .ax-f input[type=email],.ax .ax-f input[type=password],.ax .ax-f input[type=text]{display:block;width:100%;min-height:50px;padding:11px 13px;border:1.5px solid var(--line);border-radius:14px;background:var(--fld);color:var(--ink);font:inherit;margin:0}
+.ax .ax-f input:focus{outline:0;border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent);background:#fff}
+.ax-pw{position:relative}.ax-pw input{padding-right:78px !important}
+.ax .ax-pw button{position:absolute;right:5px;top:5px;bottom:5px;width:auto;min-height:0;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--b);font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin:0}
+.ax-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}
+.ax .ax-chk{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink);margin:0;font-weight:500}
+.ax .ax-chk input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--b)}
+.ax .ax-link{display:inline-block;width:auto;min-height:36px;padding:0 4px;border:0;background:none;color:var(--b);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;text-decoration:none;margin:0}
+.ax-msg{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#fdecec;color:#991b1b;font-size:14px}
+.ax-msg:empty,.ax-msg[hidden]{display:none}
+.ax-foot{text-align:center;margin:14px 0 0;font-size:14px;color:var(--mu)}
+.ax-foot a{color:var(--b);font-weight:700}
+.ax-legal{width:100%;max-width:430px;text-align:center;color:var(--mu);font-size:12.5px;line-height:1.7}
+.ax-legal a{color:var(--ink);font-weight:600;text-underline-offset:2px;white-space:nowrap}
+.ax-legal .sep{opacity:.4;margin:0 6px}
+.ax-lock{display:flex;align-items:center;justify-content:center;gap:6px;margin:12px 0 0;color:var(--mu);font-size:12.5px}
+@media(min-width:900px){
+ .ax{grid-template-columns:minmax(360px,5fr) 6fr;grid-template-rows:1fr}
+ .ax-side{display:flex;flex-direction:column;justify-content:center;padding:56px 54px}
+ .ax-side h1{font-size:34px;margin-top:26px}.ax-side p{font-size:16px}
+ .ax-points{display:grid}
+ .ax-main{margin-top:0;justify-content:center;padding:32px}
+ .ax-card{padding:30px 28px 24px;box-shadow:0 10px 34px rgba(20,16,50,.1)}
+}
+@media(prefers-reduced-motion:no-preference){.ax-card{animation:axIn .35s ease both}@keyframes axIn{from{opacity:0;transform:translateY(10px)}}}

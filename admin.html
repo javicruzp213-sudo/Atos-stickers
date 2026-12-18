@@ -8,6 +8,7 @@
 <link rel="icon" type="image/png" href="./logo-astoz.png">
 <title>ASTOZ · Panel</title>
 <link rel="manifest" href="./admin.webmanifest">
+<link rel="stylesheet" href="./auth.css">
 <link rel="apple-touch-icon" href="/icon-admin-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -52,30 +53,13 @@
     background:#fee2e2; color:#7f1d1d; border:1px solid var(--red); font-size:14px; }
   #msg:empty { display:none; }
 
-  body:has(#login:not([hidden])) { background:
-    var(--bg);
-    background-attachment:fixed; min-height:100vh; }
-  body:has(#login:not([hidden])) main { padding-bottom:24px; }
-  #login { padding-top:20px; text-align:center; }
-  .hero img { width:150px; max-width:50%; padding:14px 18px; border-radius:14px; background:#0b0b0e; }
-  .hero h1 { margin:16px 0 0; font-size:24px; letter-spacing:-.02em; }
-  .hero p { margin:2px 0 20px; color:var(--muted); font-size:14px; }
-  .auth { padding:20px 18px 12px; text-align:left; border-radius:14px; background:#fff;
-    border:1px solid var(--line); box-shadow:0 6px 24px rgba(15,23,42,.08); }
-  .auth button { min-height:50px; border-radius:10px; }
-  .google { background:#fff; color:#14161c; gap:10px; border:1px solid var(--line); }
-  .or { display:flex; align-items:center; gap:10px; margin:18px 0 4px; color:var(--muted); font-size:13px; }
-  .or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
-  .auth input[type=email], .auth input[type=password], .auth input[type=text] { min-height:50px; border-radius:10px; }
-  .auth input:focus { outline:2px solid var(--blue); outline-offset:1px; }
-  .pass { position:relative; }
-  .pass input { padding-right:84px; }
-  .pass button { position:absolute; right:4px; top:0; width:auto; background:none; color:var(--blue); font-size:13px; }
-  .auth .check { margin:14px 0; font-size:14px; }
-  .auth button.enter { background:var(--ink); font-size:15.5px; }
-  .links { display:flex; justify-content:space-between; gap:8px; margin-top:6px; }
-  .links button { width:auto; padding:0 2px; font-size:14px; color:var(--blue); background:none; }
-  .lock { margin:16px 0 0; color:var(--muted); font-size:13px; }
+  body:has(#login:not([hidden])) { background:#f1f3f9; }
+  body:has(#login:not([hidden])) main { max-width:none; padding:0; }
+  body:has(#login:not([hidden])) #msg { position:fixed; left:12px; right:12px; top:10px; z-index:50; max-width:520px; margin:0 auto; }
+  #installBox:not([hidden]) { display:flex; gap:12px; align-items:center; }
+  .pols a { display:block; padding:12px 2px; border-top:1px solid var(--line); color:var(--ink); text-decoration:none; font-weight:600; }
+  .pols a:first-of-type { border-top:0; }
+  .pols a::after { content:'›'; float:right; color:var(--muted); }
   @keyframes float { 50% { transform:translateY(-6px); } }
   @media (prefers-reduced-motion:reduce) { .hero img { animation:none; } }
 
@@ -266,7 +250,7 @@
   .card, details.box { border-radius:18px; box-shadow:0 2px 10px rgba(40,20,90,.06); }
   .filters button { border-radius:18px; box-shadow:0 2px 10px rgba(40,20,90,.05); }
   button, .btn { border-radius:14px; }
-  button:not(.alt):not(.danger):not(.link):not(.google):not([data-filter]) { background:linear-gradient(135deg,#2a1457,#5b21b6); }
+  button:not(.alt):not(.danger):not(.link):not(.google):not([data-filter]):not([class*="ax-"]) { background:linear-gradient(135deg,#2a1457,#5b21b6); }
   nav { border-radius:20px 20px 0 0; box-shadow:0 -6px 24px rgba(40,20,90,.08); }
   nav button { background:none !important; }
   nav button.on { color:#6d28d9; } nav button.on::after { background:#6d28d9; }
@@ -298,33 +282,33 @@
 <main>
   <p id="msg" role="alert"></p>
 
-  <form id="login" novalidate>
-    <div class="hero">
-      <img src="./logo-astoz.png" alt="ASTOZ" onerror="this.remove()">
-      <h1>Bienvenido</h1>
-      <p>Panel de administración</p>
+  <form id="login" novalidate class="ax" data-th="admin">
+    <div class="ax-side">
+      <div class="ax-logo"><img src="./logo-astoz.png" alt="ASTOZ" onerror="this.remove()"></div>
+      <h1>Panel de administración</h1>
+      <p>Pedidos, stickers, dinero y vendedores en un solo lugar.</p>
+      <ul class="ax-points"><li><b>📦</b><span>Pedidos y guías de envío al día</span></li><li><b>🏪</b><span>Vendedores, cuotas y depósitos</span></li><li><b>🔒</b><span>Acceso solo para correos autorizados</span></li></ul>
     </div>
-    <div class="auth">
-      <button type="button" id="googleLogin" class="google">
-        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 7.2-10.4 7.2-17.6z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg>
-        Entrar con Google
-      </button>
-      <div class="or">o con tu correo</div>
-      <label for="loginEmail">Correo</label>
-      <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="tucorreo@gmail.com">
-      <label for="loginPass">Contraseña</label>
-      <div class="pass">
-        <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="••••••••">
-        <button type="button" id="togglePass">Ver</button>
+    <div class="ax-main">
+      <div class="ax-card">
+        <h2>Inicia sesión</h2>
+        <p class="sub">Entra con tu cuenta de administrador.</p>
+        <button type="button" id="googleLogin" class="ax-g">
+          <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 7.2-10.4 7.2-17.6z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg>
+          Entrar con Google
+        </button>
+        <div class="ax-or">o con tu correo</div>
+        <div class="ax-f"><label for="loginEmail">Correo</label>
+        <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="tucorreo@gmail.com"></div>
+        <div class="ax-f"><label for="loginPass">Contraseña</label>
+        <div class="ax-pw"><input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="••••••••"><button type="button" id="togglePass" class="ax-t">Ver</button></div></div>
+        <div class="ax-row"><label class="ax-chk"><input type="checkbox" name="remember" checked> Mantener sesión</label><button type="button" id="reset" class="ax-link">Olvidé mi clave</button></div>
+        <button type="submit" class="ax-btn enter">Entrar al panel</button>
+        <p class="ax-foot">¿Primera vez? <button type="button" id="signup" class="ax-link">Crear mi cuenta</button></p>
+        <p class="ax-lock">🔒 Solo correos autorizados</p>
       </div>
-      <label class="check"><input type="checkbox" name="remember" checked> Mantener sesión</label>
-      <button type="submit" class="enter">Entrar al panel →</button>
-      <div class="links">
-        <button type="button" id="reset" class="link">Olvidé mi clave</button>
-        <button type="button" id="signup" class="link">Crear mi cuenta</button>
-      </div>
+      <p class="ax-legal">Al entrar aceptas los <a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a><span class="sep">·</span><a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a></p>
     </div>
-    <p class="lock">Solo correos autorizados</p>
   </form>
 
   <div id="panel" hidden>
@@ -428,7 +412,7 @@
           </section>
 
     <section id="settings" hidden>
-      <div id="installBox" class="card" hidden style="display:flex;gap:12px;align-items:center"><img src="/icon-admin-192.png" alt="" width="44" height="44" style="border-radius:12px;flex:none"><div style="flex:1;min-width:0"><strong>Instala el panel como app</strong><br><small id="installTxt" class="muted"></small></div><button type="button" id="installBtn" hidden style="width:auto">Instalar</button></div>
+      <div id="installBox" class="card" hidden><img src="/icon-admin-192.png" alt="" width="44" height="44" style="border-radius:12px;flex:none"><div style="flex:1;min-width:0"><strong>Instala el panel como app</strong><br><small id="installTxt" class="muted"></small></div><button type="button" id="installBtn" hidden style="width:auto">Instalar</button></div>
       <h2>Ajustes</h2>
       <details class="box">
         <summary>Borrar pedidos y pruebas</summary>
@@ -493,6 +477,11 @@
         <h3>Guardados</h3>
         <div id="boxList"></div>
       </details>
+      <div class="card pols"><strong>Políticas y avisos</strong>
+        <p class="muted" style="margin:2px 0 6px">Lo que ven tus clientes y vendedores.</p>
+        <a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a>
+        <a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a>
+      </div>
     </section>
 
     <div class="pushbar" id="pushBar" hidden>

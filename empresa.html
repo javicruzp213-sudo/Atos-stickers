@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1a1033">
 <link rel="icon" type="image/png" href="./logo-astoz.png">
+<link rel="stylesheet" href="./auth.css">
 <title>ASTOZ · Centro de vendedores</title>
 <style>
 :root{--bg:#f4f3fa;--card:#fff;--ink:#14161c;--mut:#6b7280;--line:#e5e3f0;--pri:#6d28d9;--dark:#1a1033;--ok:#166534;--okbg:#e7f5ec;--warn:#b45309;--warnbg:#fdf0e1;--bad:#a3151f;--badbg:#fde8ea}
@@ -44,7 +45,6 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 dialog{width:calc(100% - 24px);max-width:560px;border:1px solid var(--line);border-radius:18px;padding:16px}dialog::backdrop{background:rgba(20,16,40,.55)}
 .photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.photos img{width:100%;border-radius:8px;cursor:zoom-in}
 .err{background:var(--badbg);color:var(--bad);padding:10px 12px;border-radius:12px;margin-bottom:10px}
-#login{max-width:380px;margin:12vh auto 0;padding:0 16px}
 @media(min-width:900px){
  #app{grid-template-columns:230px 1fr}
  aside{position:sticky;top:0;height:100vh;flex-direction:column;border:0;border-right:1px solid var(--line);padding:18px 12px;overflow:visible;background:var(--dark)}
@@ -62,12 +62,28 @@ dialog{width:calc(100% - 24px);max-width:560px;border:1px solid var(--line);bord
 </style>
 </head>
 <body>
-<div id="login" hidden>
-  <div class="card"><h2 style="margin:0 0 4px">Centro de vendedores</h2><p class="muted" style="margin:0 0 12px">Solo administradores de ASTOZ.</p>
-    <div class="err" id="lmsg" hidden></div>
-    <button class="pri" id="gBtn" style="width:100%">Entrar con Google</button>
-    <p class="muted" style="text-align:center;margin:10px 0">o con correo y contraseña</p>
-    <form id="lform"><input id="lemail" type="email" placeholder="correo" autocomplete="email"><div style="height:8px"></div><input id="lpass" type="password" placeholder="contraseña" autocomplete="current-password"><div style="height:10px"></div><button class="pri" style="width:100%" type="submit">Entrar</button></form>
+<div id="login" class="ax" hidden>
+  <div class="ax-side">
+    <div class="ax-logo"><img src="./logo-astoz.png" alt="ASTOZ" onerror="this.remove()"></div>
+    <h1>Centro de vendedores</h1>
+    <p>Aprueba vendedores, controla cuotas y deposita sus ganancias.</p>
+    <ul class="ax-points"><li><b>✅</b><span>Solicitudes y verificación de identidad</span></li><li><b>💸</b><span>Ingresos, egresos y dispersiones</span></li><li><b>🔐</b><span>Respaldos cifrados de datos sensibles</span></li></ul>
+  </div>
+  <div class="ax-main">
+    <div class="ax-card">
+      <h2>Acceso de administradores</h2>
+      <p class="sub">Solo cuentas autorizadas de ASTOZ.</p>
+      <div class="ax-msg" id="lmsg" hidden role="alert"></div>
+      <button type="button" class="ax-g" id="gBtn" style="margin-top:12px"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 7.2-10.4 7.2-17.6z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg> Entrar con Google</button>
+      <div class="ax-or">o con correo y contraseña</div>
+      <form id="lform" novalidate>
+        <div class="ax-f"><label for="lemail">Correo</label><input id="lemail" type="email" placeholder="tucorreo@gmail.com" autocomplete="email"></div>
+        <div class="ax-f"><label for="lpass">Contraseña</label><div class="ax-pw"><input id="lpass" type="password" placeholder="••••••••" autocomplete="current-password"><button type="button" id="lshow" class="ax-t">Ver</button></div></div>
+        <button type="submit" class="ax-btn">Entrar</button>
+      </form>
+      <p class="ax-lock">🔒 Acceso restringido y registrado</p>
+    </div>
+    <p class="ax-legal"><a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a><span class="sep">·</span><a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a></p>
   </div>
 </div>
 <div id="app" hidden>
@@ -76,6 +92,7 @@ dialog{width:calc(100% - 24px);max-width:560px;border:1px solid var(--line);bord
     <div class="top"><h1 id="title">Resumen</h1><div class="row"><button id="refresh">Actualizar</button><a href="/admin.html" style="font-size:13px">Admin</a> <button id="out">Salir</button></div></div>
     <div class="err" id="msg" hidden></div>
     <div id="view"></div>
+    <p class="muted" style="text-align:center;margin:26px 0 0;font-size:12.5px"><a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a> · <a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a></p>
   </main>
 </div>
 <dialog id="dlg"><div id="dbody"></div></dialog>

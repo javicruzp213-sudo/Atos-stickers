@@ -94,17 +94,20 @@ document.querySelectorAll('[data-go]').forEach(b => { b.onclick = async () => { 
 // ---- Paso 0: cuenta (primero crear cuenta o entrar) ----
 function account(mode = 'signup') {
   const signup = mode === 'signup';
-  show(`<div class="card"><button type="button" class="link" id="bk" style="width:auto;padding:0 0 8px">← Volver</button>
-    <h2>${signup ? 'Crea tu cuenta' : 'Entra a tu cuenta'}</h2><p class="muted">${signup ? 'Con ella entrarás a tu panel de vendedor.' : 'Con tu correo y contraseña de vendedor.'}</p>
+  show(`<div class="card"><div class="acc-top"><button type="button" class="link" id="bk">← Volver</button><img class="logo" src="/logo-astoz.png" alt="ASTOZ" onerror="this.remove()">
+    <h2>${signup ? 'Crea tu cuenta de vendedor' : 'Entra a tu cuenta'}</h2><p>${signup ? 'Con ella entrarás a tu panel y a tu registro.' : 'Con tu correo y contraseña de vendedor.'}</p></div>
     <div class="tabs"><button type="button" data-m="signup" class="${signup ? 'on' : ''}">Crear cuenta</button><button type="button" data-m="login" class="${signup ? '' : 'on'}">Entrar</button></div>
-    <form id="af" novalidate><label>Correo electrónico</label><input name="email" type="email" autocomplete="email" inputmode="email">
-    <label>Contraseña${signup ? ' (mínimo 6 caracteres)' : ''}</label><input name="pass" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}">
+    <button type="button" class="alt" id="gg" style="margin-top:12px">Continuar con Google</button>
+    <div class="or">o con tu correo</div>
+    <form id="af" novalidate><label>Correo electrónico</label><input name="email" type="email" autocomplete="email" inputmode="email" placeholder="tucorreo@gmail.com">
+    <label>Contraseña${signup ? ' (mínimo 6 caracteres)' : ''}</label><div class="pw"><input name="pass" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}"><button type="button" id="pwsh">Ver</button></div>
     ${signup ? '<label>Repite la contraseña</label><input name="pass2" type="password" autocomplete="new-password">' : ''}
     <div id="err"></div><button type="submit" class="go" style="margin-top:16px">${signup ? 'Crear cuenta y continuar' : 'Entrar'}</button></form>
     ${signup ? '' : '<button type="button" class="link" id="fg">Olvidé mi contraseña</button>'}
-    <div class="or">o</div><button type="button" class="alt" id="gg">Continuar con Google</button></div>`);
+    <p class="legal" style="margin-top:12px">Al continuar aceptas los <a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a> y el <a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a>.</p></div>`);
+  $('pwsh').onclick = () => { const p = $('af').elements.pass; const s = p.type === 'password'; p.type = s ? 'text' : 'password'; if (signup) $('af').elements.pass2.type = p.type; $('pwsh').textContent = s ? 'Ocultar' : 'Ver'; };
   $('bk').onclick = home;
-  if (inApp) { $('gg').hidden = true; $('gg').previousElementSibling.hidden = true; $('gg').insertAdjacentHTML('afterend', '<p class="muted">Para entrar con Google abre esta página en Chrome.</p>'); }
+  if (inApp) { $('gg').hidden = true; $('gg').nextElementSibling.hidden = true; $('gg').insertAdjacentHTML('afterend', '<p class="muted">Para entrar con Google abre esta página en Chrome.</p>'); }
   document.querySelectorAll('.tabs [data-m]').forEach(b => { b.onclick = () => account(b.dataset.m); });
   $('gg').onclick = async () => {
     try { await signInWithPopup(auth, prov); go(); } catch (e) {
@@ -194,9 +197,9 @@ function step(n) {
   if (n === 5) {
     const f = D.f, face = D.shots.selfie ? '5 fotos ✓' : '1 foto ✓';
     frame(5, `<table class="sum"><tr><td>Tienda</td><td>${esc(f.storeName)}</td></tr><tr><td>Nombre</td><td>${esc(f.fullName)}</td></tr><tr><td>CURP</td><td>${esc(f.curp)}</td></tr><tr><td>CLABE</td><td>•••• ${esc(f.clabe.slice(-4))}</td></tr><tr><td>Verificación facial</td><td>${face}</td></tr><tr><td>INE</td><td>Frente y reverso ✓</td></tr></table>
-      <label class="consent" style="margin-top:14px"><input type="checkbox" id="consent"> Acepto el <a href="/privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a> y que ASTOZ trate mis datos personales sensibles (identificación y verificación facial) para validar mi registro y depositarme mis ventas.</label>`, 'Enviar registro');
+      <label class="consent" style="margin-top:14px"><input type="checkbox" id="consent"> Acepto los <a href="/terminos.html" target="_blank" rel="noopener">términos y condiciones</a>, el <a href="/privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a> y que ASTOZ trate mis datos personales sensibles (identificación y verificación facial) para validar mi registro y depositarme mis ventas.</label>`, 'Enviar registro');
     $('next').onclick = async () => {
-      if (!$('consent').checked) return errBox('Debes aceptar el aviso de privacidad.');
+      if (!$('consent').checked) return errBox('Debes aceptar los términos y el aviso de privacidad.');
       const btn = $('next'); btn.disabled = true; btn.textContent = 'Enviando…';
       try {
         const faceData = D.shots.selfie ? D.shots : { selfie: D.selfieOnly };

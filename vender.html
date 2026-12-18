@@ -49,6 +49,12 @@
   .thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 8px; } .thumbs img { width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 8px; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
   a:focus-visible, button:focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
+  .acc-top { margin: -18px -16px 14px; padding: 18px 16px 16px; border-radius: 20px 20px 0 0; background: linear-gradient(135deg, #1a1033, var(--v2) 65%, var(--v)); color: #fff; }
+  .acc-top h2 { color: #fff; margin: 8px 0 2px; } .acc-top p { margin: 0; color: #ddd6fe; font-size: 14px; }
+  .acc-top .logo { height: 34px; padding: 5px 11px; border-radius: 11px; background: #0b0b0e; display: block; width: auto; }
+  .acc-top .link { color: #ddd6fe; text-align: left; padding: 0 0 8px; width: auto; }
+  .pw { position: relative; } .pw input { padding-right: 76px; } .pw button { position: absolute; right: 5px; top: 5px; bottom: 5px; border: 0; background: none; color: var(--v); font: inherit; font-size: 13px; font-weight: 700; padding: 0 12px; cursor: pointer; }
+  .legal { text-align: center; color: var(--mu); font-size: 12.5px; line-height: 1.8; margin: 14px 0 0; } .legal a { color: var(--tx); font-weight: 600; white-space: nowrap; } .legal .sep { opacity: .4; margin: 0 6px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -70,6 +76,7 @@
     <p class="muted center">Sin comisión por venta: solo pagas $300 al mes por usar la plataforma. Tus datos se guardan cifrados.</p>
   </section>
   <section id="flow" hidden></section>
+  <p class="legal"><a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a><span class="sep">·</span><a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a><span class="sep">·</span><a href="https://wa.me/529841343905?text=Hola%20ASTOZ%2C%20quiero%20vender%20mis%20stickers" target="_blank" rel="noopener">Ayuda</a></p>
 </div>
 <script type="module" src="./vender.js"></script>
 </body>

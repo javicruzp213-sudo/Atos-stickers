@@ -18,6 +18,7 @@ const inApp = /FBAN|FBAV|Instagram|TikTok|musical_ly|Line\/|; wv\)/i.test(naviga
 if (inApp) $('gBtn').hidden = true;
 getRedirectResult(auth).catch(e => msg(e.message, 'lmsg'));
 $('gBtn').onclick = async () => { try { await signInWithPopup(auth, gp); } catch (e) { if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') signInWithRedirect(auth, gp); else msg('No se pudo entrar con Google.', 'lmsg'); } };
+$('lshow').onclick = () => { const p = $('lpass'); const s = p.type === 'password'; p.type = s ? 'text' : 'password'; $('lshow').textContent = s ? 'Ocultar' : 'Ver'; };
 $('lform').onsubmit = async e => { e.preventDefault(); try { await signInWithEmailAndPassword(auth, $('lemail').value.trim(), $('lpass').value); } catch { msg('Correo o contraseña incorrectos.', 'lmsg'); } };
 $('out').onclick = () => signOut(auth);
 let started = false;

@@ -519,6 +519,7 @@ function renderDataStep(t) {
       ${t.wholesale ? `<div class="field"><label>¿Cuánto pagas ahora?</label><select name="plan"><option value="anticipo">Anticipo ${settings.depositPercent}%: ${money(t.total * settings.depositPercent / 100)}</option><option value="total">Total: ${money(t.total)}</option></select></div>` : ''}
       ${window.atosAuth?.user ? '<label class="check-row"><input type="checkbox" name="saveAddr"> Guardar esta dirección en mi cuenta</label>' : ''}
       <button type="submit" class="ck-go">${IC.lock}Hacer pedido y ver datos de transferencia</button>
+      <p class="ck-legal">Al hacer tu pedido aceptas los <a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a> y el <a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a>.</p>
       <div id="orderError"></div>
     </form>
   </div>`);

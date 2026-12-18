@@ -28,6 +28,7 @@ const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'selec
 $('g').onclick = async () => { err(); try { await signInWithPopup(auth, prov); } catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return signInWithRedirect(auth, prov); { if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) err('No se pudo iniciar sesión.'); } } };
 getRedirectResult(auth).catch(() => {});
 $('out').onclick = () => signOut(auth);
+$('lfs').onclick = () => { const p = $('lfp'); const s = p.type === 'password'; p.type = s ? 'text' : 'password'; $('lfs').textContent = s ? 'Ocultar' : 'Ver'; };
 $('lf').onsubmit = async e => {
   e.preventDefault(); err(); const f = e.target.elements;
   try { await signInWithEmailAndPassword(auth, f.email.value.trim(), f.pass.value); } catch (x) {
