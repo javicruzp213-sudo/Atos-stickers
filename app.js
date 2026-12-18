@@ -308,7 +308,7 @@ window.openProduct = id => {
       </div>
       <div class="pd-feat"><span>💧 Vinilo resistente al agua</span><span>✂️ Corte a contorno</span></div>
       <p class="pd-seller">Vendido y gestionado por <button type="button" class="pd-store" data-store="${esc(sellerOf(p))}">${esc(sellerOf(p))}</button></p>
-      <ul class="pd-trust"><li>🔒 ${p.sellerId ? 'Pago por transferencia, con folio de tu pedido' : 'Pago por transferencia o en efectivo (recoges en el local)'}</li><li>📦 Rastreo de tu guía en Mis pedidos</li>${p.wholesalePrice ? `<li>🏷️ Precio de mayoreo desde ${settings.wholesaleMin} piezas</li>` : ''}</ul>
+      <ul class="pd-trust"><li>🔒 ${p.sellerId && !cashSet.has(p.sellerId) ? 'Pago por transferencia, con folio de tu pedido' : 'Pago por transferencia o en efectivo (recoges en el local)'}</li><li>📦 Rastreo de tu guía en Mis pedidos</li>${p.wholesalePrice ? `<li>🏷️ Precio de mayoreo desde ${settings.wholesaleMin} piezas</li>` : ''}</ul>
     </div>
     <p class="pd-ship">🚚 Envío a todo México · gratis desde ${money(settings.freeShippingMin)} MXN. El costo exacto se calcula al finalizar tu compra.</p>
     <div class="pd-bar"><button type="button" class="action pick-add" id="pickNow" data-confirm-color="${esc(p.id)}" data-now="1" ${list.length ? 'disabled' : ''}>Comprar ahora</button>
@@ -359,7 +359,8 @@ let coupon = null; // cupón aplicado: { code, percent }
 
 // Calcula siempre con los precios actuales del catálogo
 let pickup = false; // recoger y pagar en efectivo en el local
-const cashOK = () => cart.length > 0 && cart.every(i => !products.find(x => x.id === i.id)?.sellerId); // solo stickers de ASTOZ
+let cashSet = new Set(); // tiendas que aceptan efectivo en el local (las marca el admin)
+const cashOK = () => cart.length > 0 && cart.every(i => { const s = products.find(x => x.id === i.id)?.sellerId; return !s || cashSet.has(s); });
 function totals() {
   // El precio de mayoreo depende de cuántas piezas lleva de ese sticker (sumando sus colores)
   const perProduct = {};
@@ -411,7 +412,7 @@ const shippingForm = () => { const p = savedAddr(); return `<form id="shipForm">
 // Oculta productos de vendedores sin aprobar y los de vendedores cuya cuota mensual no está al corriente
 async function visibleOnly(list) {
   let map = null;
-  try { const s = await getDoc(doc(db, 'settings', 'vendorPlans')); if (s.exists()) map = s.data().map || {}; } catch {}
+  try { const s = await getDoc(doc(db, 'settings', 'vendorPlans')); if (s.exists()) { map = s.data().map || {}; cashSet = new Set(s.data().cash || []); } } catch {}
   return list.filter(p => !p.pending && (!map || !p.sellerId || Number(map[p.sellerId]) > Date.now()));
 }
 

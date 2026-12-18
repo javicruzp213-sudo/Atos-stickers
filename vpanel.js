@@ -112,7 +112,7 @@ async function loadHome() {
   try {
     const [pr, od] = await Promise.all([api({ action: 'products' }), api({ action: 'orders' })]);
     products = pr.products; orders = od.orders; me.payouts = od.payouts || [];
-    const toShip = orders.filter(o => !o.ship).length, net = orders.reduce((n, o) => n + o.net, 0), paidOut = me.payouts.reduce((n, p) => n + p.amount, 0);
+    const toShip = orders.filter(o => !o.ship && !o.pickup).length, net = orders.reduce((n, o) => n + o.net, 0), paidOut = me.payouts.reduce((n, p) => n + p.amount, 0);
     const live = products.filter(p => !p.pending && p.available !== false).length, pend = products.filter(p => p.pending).length;
     $('kg').outerHTML = `<div class="kgrid"><button class="kc${toShip ? ' hot' : ''}" data-go="orders" type="button"><span>Pedidos por enviar</span><b>${toShip}</b></button><button class="kc" data-go="money" type="button"><span>Pendiente por depositar</span><b>${money(Math.max(0, net - paidOut))}</b></button><button class="kc" data-go="products" type="button"><span>Stickers publicados</span><b>${live}</b></button><button class="kc${pend ? ' hot' : ''}" data-go="products" type="button"><span>En revisión por ASTOZ</span><b>${pend}</b></button></div>
       <div class="quick"><button data-go="newP" type="button">+ Agregar sticker</button><button data-go="ship" type="button">Mi dirección de envío</button></div>
@@ -183,12 +183,12 @@ async function loadOrders() {
   try { const r = await api({ action: 'orders' }); orders = r.orders; me.commission = r.commission; me.payouts = r.payouts || []; } catch (e) { return err(e.message); }
   const stuck = orders.filter(o => o.ship?.incomplete);
   if (stuck.length && !loadOrders.retry) { loadOrders.retry = 1; Promise.all(stuck.map(o => api({ action: 'refresh', orderId: o.id }).catch(() => {}))).then(() => { setTimeout(() => { loadOrders.retry = 0; }, 20000); loadOrders(); }); }
-  const todo = orders.filter(o => !o.ship).length;
+  const todo = orders.filter(o => !o.ship && !o.pickup).length;
   $('olist').innerHTML = (todo ? `<p class="muted" style="margin:0 0 10px"><strong>${todo}</strong> pedido${todo > 1 ? 's' : ''} por enviar</p>` : '') + (orders.map(o => {
-    const st = o.status === 'entregado' ? ['Entregado', 'ok'] : o.ship ? ['Enviado', 'ok'] : ['Por enviar', 'wait'];
+    const st = o.status === 'entregado' ? ['Entregado', 'ok'] : o.pickup ? ['Recoge en local', 'wait'] : o.ship ? ['Enviado', 'ok'] : ['Por enviar', 'wait'];
     return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>${esc(o.folio)}</strong><span class="pill ${st[1]}">${st[0]}</span></div>
     <p style="margin:8px 0">${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}${i.color ? ' (' + esc(i.color) + ')' : ''}`).join('<br>')}</p>
-    ${o.ship ? `<p class="muted" style="margin:0 0 8px">📦 ${esc(o.ship.carrier)}${o.ship.tracking ? ' · ' + esc(o.ship.tracking) : ' · preparando guía…'}</p>
+    ${o.pickup ? '<p class="muted" style="margin:0 0 8px">💵 El cliente recoge y paga en efectivo en el local. Este pedido no lleva guía.</p>' : o.ship ? `<p class="muted" style="margin:0 0 8px">📦 ${esc(o.ship.carrier)}${o.ship.tracking ? ' · ' + esc(o.ship.tracking) : ' · preparando guía…'}</p>
       <div class="acts">${o.ship.labelUrl ? `<a class="main" href="${esc(o.ship.labelUrl)}" target="_blank" rel="noopener">Descargar guía</a>` : ''}${o.ship.trackingUrl ? `<a class="alt" href="${esc(o.ship.trackingUrl)}" target="_blank" rel="noopener">Rastrear</a>` : ''}</div>`
     : `<button class="main" data-guide="${esc(o.id)}" type="button">${o.buying ? 'Generando guía…' : 'Generar guía'}</button>
       <details><summary>Ya tengo mi propia guía</summary><form data-ship="${esc(o.id)}" class="row" style="align-items:end"><div><label>Paquetería</label><input name="carrier" required maxlength="40" placeholder="Estafeta"></div><div><label>No. de guía</label><input name="tracking" required maxlength="40"></div><button class="alt" style="grid-column:1/3" type="submit">Guardar guía</button></form></details>`}

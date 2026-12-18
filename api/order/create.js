@@ -127,7 +127,8 @@ module.exports = async (req, res) => {
     const pieces = pre.reduce((n, l) => n + l.qty, 0);
     const subtotal = cents(pre.reduce((n, l) => n + l.amount, 0));
     const pickup = b.pickup === true; // recoge y paga en efectivo en el local
-    if (pickup && pre.some(l => l.sellerId)) throw fail(409, 'El pago en efectivo solo aplica a stickers de ASTOZ. Quita los de otras tiendas o paga con envío.');
+    const cashIds = new Set(planDoc && planDoc.exists ? planDoc.data().cash || [] : []); // tiendas que aceptan efectivo en el local
+    if (pickup && pre.some(l => l.sellerId && !cashIds.has(l.sellerId))) throw fail(409, 'El pago en efectivo no aplica a stickers de otras tiendas. Quítalos o paga con envío.');
     const free = subtotal >= Number(cfg.freeShippingMin);
     // Cupón (opcional): descuenta un % del subtotal de los stickers, no del envío
     const code = couponCode(b.coupon);

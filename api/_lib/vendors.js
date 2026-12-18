@@ -156,7 +156,7 @@ async function admin(b, req) {
     const snap = await col.get();
     for (const d of snap.docs) { const v = d.data(); if (v.status === 'aprobado') await remind(d.ref, v).catch(() => {}); }
     const pays = await db().collection('vendorDocs').where('status', '==', 'pendiente').get().catch(() => ({ docs: [] }));
-    return { pendingPayments: pays.docs.filter(d => d.data().kind === 'pay').length, vendors: snap.docs.map(d => { const v = d.data(), pl = planOf(v); return { id: d.id, storeName: v.storeName, email: v.email, status: v.status, clabeLast4: v.clabeLast4, exception: !!v.exception, plan: v.status === 'aprobado' ? { state: pl.state, paidUntil: pl.paidUntil, proofPending: pl.proofPending } : null, createdAt: v.createdAt?.toMillis?.() || 0 }; }).sort((a, z) => z.createdAt - a.createdAt) };
+    return { pendingPayments: pays.docs.filter(d => d.data().kind === 'pay').length, vendors: snap.docs.map(d => { const v = d.data(), pl = planOf(v); return { id: d.id, storeName: v.storeName, email: v.email, status: v.status, clabeLast4: v.clabeLast4, exception: !!v.exception, cashPickup: !!v.cashPickup, plan: v.status === 'aprobado' ? { state: pl.state, paidUntil: pl.paidUntil, proofPending: pl.proofPending } : null, createdAt: v.createdAt?.toMillis?.() || 0 }; }).sort((a, z) => z.createdAt - a.createdAt) };
   }
   if (b.action === 'payments') {
     const snap = await db().collection('vendorDocs').where('status', '==', 'pendiente').get();
@@ -242,6 +242,12 @@ https://astoz.online/vendedor-panel.html`);
     await planMail(snap.data(), 'Te depositamos tus ventas', `Hola ${snap.data().storeName},\n\nASTOZ registró un depósito a tu cuenta por $${amount.toFixed(2)} MXN${rec.reference ? ` (referencia ${rec.reference})` : ''}.\n\nPuedes ver el detalle en la sección Ganancias de tu panel:\nhttps://astoz.online/vendedor-panel.html`);
     return { ok: true, balance: Math.round((me.balance - amount) * 100) / 100 };
   }
+  if (b.action === 'cash') {
+    if (snap.data().status !== 'aprobado') throw fail(400, 'El vendedor no está aprobado');
+    await ref.update({ cashPickup: b.on === true });
+    await publishPlans();
+    return { ok: true };
+  }
   if (b.action === 'pause' || b.action === 'resume') {
     if (snap.data().status !== 'aprobado') throw fail(400, 'El vendedor no está aprobado');
     await ref.update({ 'plan.suspended': b.action === 'pause', 'plan.accepted': true });
@@ -279,8 +285,9 @@ function planOf(v) {
 // Mapa público uid → hasta cuándo está al corriente (la tienda oculta los productos de quien no lo está)
 async function publishPlans() {
   const snap = await db().collection('vendors').where('status', '==', 'aprobado').get(), map = {};
-  snap.docs.forEach(d => { const pl = planOf(d.data()); map[d.id] = pl.locked ? 0 : pl.paidUntil; });
-  await db().doc('settings/vendorPlans').set({ map, updatedAt: Date.now() });
+  const cash = [];
+  snap.docs.forEach(d => { const pl = planOf(d.data()); map[d.id] = pl.locked ? 0 : pl.paidUntil; if (d.data().cashPickup) cash.push(d.id); }); // cash: tiendas que aceptan efectivo en el local
+  await db().doc('settings/vendorPlans').set({ map, cash, updatedAt: Date.now() });
 }
 // Cuentas con acceso de vendedor por excepción (sin registro completo). Requiere correo verificado, para que nadie se haga pasar por ellas.
 const EXCEPTIONS = ['mxdinocruz@gmail.com'];
@@ -417,7 +424,7 @@ async function panel(b) {
       // El envío que pagó el cliente se reparte entre los vendedores según lo que vendió cada uno
       const shipPaid = all > 0 ? cents(Number(o.shipping || 0) * amount / all) : 0, fee = cents(amount * commission / 100);
       return {
-        id: o.id, folio: o.folio, status: o.status, createdAt: o.createdAt?.toMillis?.() || 0, name: o.name, phone: o.phone, address: o.address, items, amount,
+        id: o.id, folio: o.folio, pickup: !!o.pickup, status: o.status, createdAt: o.createdAt?.toMillis?.() || 0, name: o.name, phone: o.phone, address: o.address, items, amount,
         fee, shipPaid, guideCost, net: cents(amount - fee + shipPaid - guideCost),
         ship: sh && !sh.buying ? { carrier: sh.carrier, tracking: sh.tracking, trackingUrl: sh.trackingUrl || '', labelUrl: sh.labelUrl || '', auto: !!sh.auto, incomplete: !!(sh.shipmentId && (!sh.tracking || !sh.labelUrl)) } : null, buying: !!sh?.buying
       };
@@ -473,6 +480,7 @@ async function panel(b) {
     const o = await db().runTransaction(async tx => {
       const s = await tx.get(ref), d = s.data();
       if (!s.exists || !(d.sellerIds || []).includes(uid) || !PAID.includes(d.status)) throw fail(404, 'Pedido no disponible');
+      if (d.pickup) throw fail(409, 'Este pedido lo recoge el cliente en el local: no lleva guía.');
       const cur = d.vendorShip?.[uid];
       if (cur && (!cur.buying || Date.now() - (cur.at || 0) < 120000)) throw fail(409, cur.buying ? 'Ya se está generando la guía. Espera un momento.' : 'Este pedido ya tiene guía.');
       tx.update(ref, { [`vendorShip.${uid}`]: { buying: true, at: Date.now() } });
