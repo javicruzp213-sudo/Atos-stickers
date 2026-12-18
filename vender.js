@@ -94,20 +94,21 @@ document.querySelectorAll('[data-go]').forEach(b => { b.onclick = async () => { 
 // ---- Paso 0: cuenta (primero crear cuenta o entrar) ----
 function account(mode = 'signup') {
   const signup = mode === 'signup';
-  show(`<div class="card"><div class="acc-top"><button type="button" class="link" id="bk">← Volver</button><img class="logo" src="/logo-astoz.png" alt="ASTOZ" onerror="this.remove()">
-    <h2>${signup ? 'Crea tu cuenta de vendedor' : 'Entra a tu cuenta'}</h2><p>${signup ? 'Con ella entrarás a tu panel y a tu registro.' : 'Con tu correo y contraseña de vendedor.'}</p></div>
-    <div class="tabs"><button type="button" data-m="signup" class="${signup ? 'on' : ''}">Crear cuenta</button><button type="button" data-m="login" class="${signup ? '' : 'on'}">Entrar</button></div>
-    <button type="button" class="alt" id="gg" style="margin-top:12px">Continuar con Google</button>
-    <div class="or">o con tu correo</div>
-    <form id="af" novalidate><label>Correo electrónico</label><input name="email" type="email" autocomplete="email" inputmode="email" placeholder="tucorreo@gmail.com">
-    <label>Contraseña${signup ? ' (mínimo 6 caracteres)' : ''}</label><div class="pw"><input name="pass" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}"><button type="button" id="pwsh">Ver</button></div>
-    ${signup ? '<label>Repite la contraseña</label><input name="pass2" type="password" autocomplete="new-password">' : ''}
-    <div id="err"></div><button type="submit" class="go" style="margin-top:16px">${signup ? 'Crear cuenta y continuar' : 'Entrar'}</button></form>
-    ${signup ? '' : '<button type="button" class="link" id="fg">Olvidé mi contraseña</button>'}
-    <p class="legal" style="margin-top:12px">Al continuar aceptas los <a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a> y el <a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a>.</p></div>`);
+  show(`<div class="ax axfix" data-th="vendedor"><div class="ax-wrap"><button type="button" class="ax-back" id="bk">← Volver</button><div style="clear:both"></div>
+    <div class="ax-ava"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 21c.4-4.6 3.8-7.2 8.2-7.2s7.8 2.6 8.2 7.2z"/></svg></div>
+    <h1 class="ax-h">${signup ? 'Crea tu cuenta de vendedor' : 'Entra a tu cuenta'}</h1><p class="ax-s">${signup ? 'Con ella entrarás a tu panel y a tu registro' : 'Con tu correo y contraseña de vendedor'}</p>
+    <div class="ax-tabs tabs"><button type="button" data-m="signup" class="${signup ? 'on' : ''}">Crear cuenta</button><button type="button" data-m="login" class="${signup ? '' : 'on'}">Entrar</button></div>
+    <button type="button" class="ax-g" id="gg"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 7.2-10.4 7.2-17.6z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg> Continuar con Google</button>
+    <div class="ax-or">o con tu correo</div>
+    <form id="af" novalidate><div class="ax-f"><label for="afe">Correo electrónico</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input id="afe" name="email" type="email" autocomplete="email" inputmode="email" placeholder="Correo"></div>
+    <div class="ax-f pw"><label for="afp">Contraseña</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="afp" name="pass" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" placeholder="Contraseña${signup ? ' (mín. 6)' : ''}"><button type="button" id="pwsh" class="ax-t">Ver</button></div>
+    ${signup ? '<div class="ax-f"><label for="afp2">Repite la contraseña</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="afp2" name="pass2" type="password" autocomplete="new-password" placeholder="Repite la contraseña"></div>' : ''}
+    <div id="err" style="margin-bottom:10px"></div><button type="submit" class="ax-btn">${signup ? 'Crear cuenta y continuar' : 'Entrar'}</button></form>
+    ${signup ? '' : '<p class="ax-foot"><button type="button" class="ax-link" id="fg">¿Olvidaste tu contraseña?</button></p>'}
+    <p class="ax-legal">Al continuar aceptas los <a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a><span class="sep">·</span><a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a></p></div></div>`);
   $('pwsh').onclick = () => { const p = $('af').elements.pass; const s = p.type === 'password'; p.type = s ? 'text' : 'password'; if (signup) $('af').elements.pass2.type = p.type; $('pwsh').textContent = s ? 'Ocultar' : 'Ver'; };
   $('bk').onclick = home;
-  if (inApp) { $('gg').hidden = true; $('gg').nextElementSibling.hidden = true; $('gg').insertAdjacentHTML('afterend', '<p class="muted">Para entrar con Google abre esta página en Chrome.</p>'); }
+  if (inApp) { $('gg').hidden = true; $('gg').nextElementSibling.hidden = true; $('gg').insertAdjacentHTML('afterend', '<p class="ax-hint">Para entrar con Google abre esta página en Chrome.</p>'); }
   document.querySelectorAll('.tabs [data-m]').forEach(b => { b.onclick = () => account(b.dataset.m); });
   $('gg').onclick = async () => {
     try { await signInWithPopup(auth, prov); go(); } catch (e) {

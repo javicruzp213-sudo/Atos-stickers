@@ -1,56 +1,49 @@
-/* Pantallas de entrada de ASTOZ (admin, vendedores, centro de vendedores) */
-.ax{--a:#1a1033;--b:#5b21b6;--c:#8b5cf6;--ink:#16131f;--mu:#6b6880;--line:#e2dff0;--bg:#f5f3fb;--fld:#faf9fd;
-  min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr;background:var(--bg);color:var(--ink);
-  font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:left;-webkit-font-smoothing:antialiased}
-.ax[data-th="admin"]{--a:#0b0d12;--b:#27235c;--c:#6366f1;--bg:#f1f3f9;--line:#dfe3ee}
+/* Pantallas de entrada de ASTOZ (admin, vendedores, centro de vendedores, registro) */
+.ax{--bg0:#060a36;--bg1:#0d1250;--g1:rgba(24,150,170,.5);--g2:rgba(217,120,120,.34);--acc:#3f6bff;--acc2:#2f55e0;--navy:#0d1250;
+  position:relative;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:28px 18px;overflow:hidden;
+  background:radial-gradient(55% 48% at 10% 18%,var(--g1),transparent 70%),radial-gradient(60% 50% at 96% 100%,var(--g2),transparent 70%),linear-gradient(160deg,var(--bg0),var(--bg1) 55%,#1a1458);
+  color:#fff;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center;-webkit-font-smoothing:antialiased}
+.ax[data-th="vendedor"]{--bg0:#0b0630;--bg1:#1b1060;--g1:rgba(98,70,220,.5);--g2:rgba(225,110,150,.32);--acc:#7a4dff;--acc2:#6238e6;--navy:#1b1060}
+.ax[data-th="empresa"]{--bg0:#051a2e;--bg1:#0a2a52;--g1:rgba(20,170,150,.5);--g2:rgba(90,110,230,.34);--acc:#14a39a;--acc2:#0e8a82;--navy:#0a2a52}
 .ax *{box-sizing:border-box}
-.ax-side{position:relative;overflow:hidden;color:#fff;padding:26px 22px 78px;background:linear-gradient(145deg,var(--a),var(--b) 70%,var(--c))}
-.ax-side::before,.ax-side::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.08);pointer-events:none}
-.ax-side::before{width:260px;height:260px;right:-90px;top:-100px}.ax-side::after{width:180px;height:180px;left:-70px;bottom:-90px}
-.ax-side>*{position:relative}
-.ax-logo{display:inline-flex;align-items:center;gap:10px}
-.ax-logo img{height:38px;width:auto;padding:6px 12px;border-radius:12px;background:#0b0b0e;display:block}
-.ax-side h1{margin:16px 0 4px;font-size:25px;line-height:1.15;letter-spacing:-.02em;font-weight:750;color:#fff}
-.ax-side p{margin:0;color:rgba(255,255,255,.78);font-size:14.5px}
-.ax-points{display:none;list-style:none;margin:26px 0 0;padding:0;gap:14px}
-.ax-points li{display:flex;gap:12px;align-items:flex-start;color:rgba(255,255,255,.9);font-size:14.5px}
-.ax-points b{flex:none;width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:15px}
-.ax-main{padding:0 14px 28px;margin-top:-52px;display:flex;flex-direction:column;align-items:center;gap:14px;position:relative}
-.ax-card{width:100%;max-width:430px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px 18px 18px;box-shadow:0 18px 44px rgba(20,16,50,.16)}
-.ax-card h2{margin:0 0 2px;font-size:20px;font-weight:750;letter-spacing:-.01em}
-.ax-card .sub{margin:0 0 14px;color:var(--mu);font-size:14px}
-.ax .ax-g,.ax .ax-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;padding:10px 14px;border-radius:14px;font:inherit;font-size:15.5px;font-weight:700;cursor:pointer;text-decoration:none;margin:0}
-.ax .ax-g{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
-.ax .ax-g:hover{border-color:var(--c)}
-.ax .ax-btn{border:0;color:#fff;background:linear-gradient(135deg,var(--b),var(--c));box-shadow:0 8px 18px rgba(91,33,182,.28);margin-top:16px}
-.ax[data-th="admin"] .ax-btn{background:linear-gradient(135deg,#14161c,#2d2a6e);box-shadow:0 8px 18px rgba(20,22,60,.3)}
-.ax .ax-btn:disabled{opacity:.6;box-shadow:none}
-.ax-or{display:flex;align-items:center;gap:10px;margin:16px 0 2px;color:var(--mu);font-size:13px}
-.ax-or::before,.ax-or::after{content:"";flex:1;height:1px;background:var(--line)}
-.ax-f{margin-top:14px}
-.ax-f label{display:block;margin:0 0 5px;font-size:13px;font-weight:700;color:var(--ink)}
-.ax .ax-f input[type=email],.ax .ax-f input[type=password],.ax .ax-f input[type=text]{display:block;width:100%;min-height:50px;padding:11px 13px;border:1.5px solid var(--line);border-radius:14px;background:var(--fld);color:var(--ink);font:inherit;margin:0}
-.ax .ax-f input:focus{outline:0;border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent);background:#fff}
-.ax-pw{position:relative}.ax-pw input{padding-right:78px !important}
-.ax .ax-pw button{position:absolute;right:5px;top:5px;bottom:5px;width:auto;min-height:0;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--b);font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin:0}
-.ax-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap}
-.ax .ax-chk{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink);margin:0;font-weight:500}
-.ax .ax-chk input{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--b)}
-.ax .ax-link{display:inline-block;width:auto;min-height:36px;padding:0 4px;border:0;background:none;color:var(--b);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;text-decoration:none;margin:0}
-.ax-msg{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#fdecec;color:#991b1b;font-size:14px}
+.ax.axfix{position:fixed;inset:0;z-index:60;overflow:auto;align-items:flex-start}
+.ax-wrap{width:100%;max-width:380px;margin:auto;position:relative}
+.ax-ava{width:92px;height:92px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.9);box-shadow:0 0 0 8px rgba(255,255,255,.08)}
+.ax-ava svg{width:56px;height:56px;color:var(--navy)}
+.ax h1.ax-h{margin:0 0 4px;font-size:22px;font-weight:700;letter-spacing:-.01em;color:#fff}
+.ax .ax-s{margin:0 0 22px;color:rgba(255,255,255,.72);font-size:14px}
+.ax-f{position:relative;margin:0 0 14px;text-align:left}
+.ax-f label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ax-f>svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--navy);opacity:.75;pointer-events:none;z-index:1}
+.ax .ax-f input[type=email],.ax .ax-f input[type=password],.ax .ax-f input[type=text]{display:block;width:100%;min-height:54px;padding:12px 14px 12px 47px;border:2px solid transparent;border-radius:14px;background:rgba(255,255,255,.93);color:#141833;font:inherit;font-size:15.5px;margin:0}
+.ax .ax-f input::placeholder{color:#6b7090}
+.ax .ax-f input:focus{outline:0;border-color:var(--acc);background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.16)}
+.ax .ax-f.pw input{padding-right:76px}
+.ax .ax-f.pw button{position:absolute;right:6px;top:6px;bottom:6px;width:auto;min-height:0;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--acc2);font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin:0}
+.ax .ax-g,.ax .ax-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;padding:10px 14px;border-radius:14px;font:inherit;font-size:15px;cursor:pointer;text-decoration:none;margin:0}
+.ax .ax-g{background:#fff;color:#1b1e33;border:0;font-weight:650}
+.ax .ax-g:hover{background:#f3f4fb}
+.ax .ax-btn{border:0;color:#fff;background:var(--acc);font-weight:700;text-transform:uppercase;letter-spacing:.1em;font-size:14px;margin-top:6px;transition:background .15s,transform .1s}
+.ax .ax-btn:hover{background:var(--acc2)}.ax .ax-btn:active{transform:scale(.99)}
+.ax .ax-btn:disabled{opacity:.6}
+.ax-or{display:flex;align-items:center;gap:12px;margin:18px 0;color:rgba(255,255,255,.6);font-size:13px}
+.ax-or::before,.ax-or::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.2)}
+.ax-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 14px;flex-wrap:wrap;font-size:13.5px}
+.ax .ax-chk{display:flex;align-items:center;gap:8px;color:rgba(255,255,255,.88);margin:0;font-weight:500;cursor:pointer}
+.ax .ax-chk input{width:17px;height:17px;min-height:0;margin:0;accent-color:var(--acc)}
+.ax .ax-link{display:inline-block;width:auto;min-height:32px;padding:0 2px;border:0;background:none;color:rgba(255,255,255,.88);font:inherit;font-size:13.5px;font-style:italic;cursor:pointer;text-decoration:none;margin:0}
+.ax .ax-link:hover{color:#fff;text-decoration:underline}
+.ax-msg{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:rgba(239,68,68,.18);border:1px solid rgba(252,165,165,.45);color:#ffe1e1;font-size:14px;text-align:left}
 .ax-msg:empty,.ax-msg[hidden]{display:none}
-.ax-foot{text-align:center;margin:14px 0 0;font-size:14px;color:var(--mu)}
-.ax-foot a{color:var(--b);font-weight:700}
-.ax-legal{width:100%;max-width:430px;text-align:center;color:var(--mu);font-size:12.5px;line-height:1.7}
-.ax-legal a{color:var(--ink);font-weight:600;text-underline-offset:2px;white-space:nowrap}
-.ax-legal .sep{opacity:.4;margin:0 6px}
-.ax-lock{display:flex;align-items:center;justify-content:center;gap:6px;margin:12px 0 0;color:var(--mu);font-size:12.5px}
-@media(min-width:900px){
- .ax{grid-template-columns:minmax(360px,5fr) 6fr;grid-template-rows:1fr}
- .ax-side{display:flex;flex-direction:column;justify-content:center;padding:56px 54px}
- .ax-side h1{font-size:34px;margin-top:26px}.ax-side p{font-size:16px}
- .ax-points{display:grid}
- .ax-main{margin-top:0;justify-content:center;padding:32px}
- .ax-card{padding:30px 28px 24px;box-shadow:0 10px 34px rgba(20,16,50,.1)}
-}
-@media(prefers-reduced-motion:no-preference){.ax-card{animation:axIn .35s ease both}@keyframes axIn{from{opacity:0;transform:translateY(10px)}}}
+.ax-foot{margin:16px 0 0;font-size:14px;color:rgba(255,255,255,.75)}
+.ax-foot a,.ax-foot .ax-link{color:#fff;font-style:normal;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.ax-lock{display:flex;align-items:center;justify-content:center;gap:6px;margin:14px 0 0;color:rgba(255,255,255,.6);font-size:12.5px}
+.ax-legal{margin:22px 0 0;color:rgba(255,255,255,.6);font-size:12.5px;line-height:1.8}
+.ax-legal a{color:rgba(255,255,255,.92);font-weight:600;text-underline-offset:2px;white-space:nowrap}
+.ax-legal .sep{opacity:.5;margin:0 6px}
+.ax-hint{color:rgba(255,255,255,.7);font-size:13px;margin:10px 0 0}
+.ax .ax-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 16px;border-radius:14px;background:rgba(255,255,255,.12)}
+.ax .ax-tabs button{min-height:42px;border:0;border-radius:11px;background:transparent;color:rgba(255,255,255,.8);font:inherit;font-weight:700;font-size:14px;cursor:pointer;margin:0;padding:8px}
+.ax .ax-tabs button.on{background:#fff;color:#141833}
+.ax .ax-back{display:inline-block;width:auto;min-height:36px;margin:0 0 10px;padding:0 4px;border:0;background:none;color:rgba(255,255,255,.85);font:inherit;font-size:14px;cursor:pointer;float:left}
+@media(prefers-reduced-motion:no-preference){.ax-wrap{animation:axIn .4s ease both}@keyframes axIn{from{opacity:0;transform:translateY(12px)}}}
