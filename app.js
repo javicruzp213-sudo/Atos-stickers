@@ -4,6 +4,7 @@ import { firebaseConfig, defaults, WHATSAPP, money, esc } from './config.js';
 import { initCompras, startPayment } from './compras.js';
 import { tellAdmin } from './push-client.js';
 import { initAccount } from './account.js';
+import { pickupCard } from './pickup.js';
 
 const fbApp = initializeApp(firebaseConfig);
 const db = getFirestore(fbApp);
@@ -307,7 +308,7 @@ window.openProduct = id => {
       </div>
       <div class="pd-feat"><span>💧 Vinilo resistente al agua</span><span>✂️ Corte a contorno</span></div>
       <p class="pd-seller">Vendido y gestionado por <button type="button" class="pd-store" data-store="${esc(sellerOf(p))}">${esc(sellerOf(p))}</button></p>
-      <ul class="pd-trust"><li>🔒 Pago por transferencia, con folio de tu pedido</li><li>📦 Rastreo de tu guía en Mis pedidos</li>${p.wholesalePrice ? `<li>🏷️ Precio de mayoreo desde ${settings.wholesaleMin} piezas</li>` : ''}</ul>
+      <ul class="pd-trust"><li>🔒 ${p.sellerId ? 'Pago por transferencia, con folio de tu pedido' : 'Pago por transferencia o en efectivo (recoges en el local)'}</li><li>📦 Rastreo de tu guía en Mis pedidos</li>${p.wholesalePrice ? `<li>🏷️ Precio de mayoreo desde ${settings.wholesaleMin} piezas</li>` : ''}</ul>
     </div>
     <p class="pd-ship">🚚 Envío a todo México · gratis desde ${money(settings.freeShippingMin)} MXN. El costo exacto se calcula al finalizar tu compra.</p>
     <div class="pd-bar"><button type="button" class="action pick-add" id="pickNow" data-confirm-color="${esc(p.id)}" data-now="1" ${list.length ? 'disabled' : ''}>Comprar ahora</button>
@@ -357,6 +358,8 @@ let quote = null;
 let coupon = null; // cupón aplicado: { code, percent }
 
 // Calcula siempre con los precios actuales del catálogo
+let pickup = false; // recoger y pagar en efectivo en el local
+const cashOK = () => cart.length > 0 && cart.every(i => !products.find(x => x.id === i.id)?.sellerId); // solo stickers de ASTOZ
 function totals() {
   // El precio de mayoreo depende de cuántas piezas lleva de ese sticker (sumando sus colores)
   const perProduct = {};
@@ -377,8 +380,9 @@ function totals() {
   const free = subtotal >= settings.freeShippingMin;
   const discount = coupon ? Math.round(subtotal * coupon.percent) / 100 : 0;
   const rate = quote && quote.pieces === pieces ? quote : null;
-  const shipping = free ? 0 : rate ? rate.price : null;
-  return { lines, pieces, subtotal, discount, coupon, free, rate, shipping, total: Math.round((subtotal - discount + (shipping || 0)) * 100) / 100, wholesale: lines.some(l => l.wholesale) };
+  const pk = pickup && cashOK();
+  const shipping = pk ? 0 : free ? 0 : rate ? rate.price : null;
+  return { lines, pieces, subtotal, discount, coupon, free, rate, shipping, pickup: pk, total: Math.round((subtotal - discount + (shipping || 0)) * 100) / 100, wholesale: lines.some(l => l.wholesale) };
 }
 
 let otherAddr = false; // el cliente eligió una dirección distinta a la guardada
@@ -481,13 +485,16 @@ function renderCart() {
     <div class="ck-sum">
       <div><span>Subtotal</span><span>${money(t.subtotal)}</span></div>
       ${t.discount ? `<div class="disc"><span>Cupón ${esc(t.coupon.code)} (−${Number(t.coupon.percent)}%)</span><span>−${money(t.discount)}</span></div>` : ''}
-      ${t.shipping === null ? '' : `<div><span>Envío</span><span>${t.free ? 'Gratis' : money(t.shipping)}</span></div>`}
+      ${t.pickup ? '<div><span>Envío</span><span>Recoges en el local</span></div>' : t.shipping === null ? '' : `<div><span>Envío</span><span>${t.free ? 'Gratis' : money(t.shipping)}</span></div>`}
       <div class="grand"><span>Total</span><strong>${money(t.total)}</strong></div>
     </div>
-    <div class="ck-rows">
+    ${cashOK() ? `<div class="ck-mode" role="group" aria-label="Cómo quieres tu pedido">
+      <button type="button" class="${t.pickup ? '' : 'on'}" data-mode="ship"><b>🚚 Envío a domicilio</b><small>Pagas por transferencia</small></button>
+      <button type="button" class="${t.pickup ? 'on' : ''}" data-mode="pickup"><b>💵 Recoger y pagar en efectivo</b><small>Sin costo de envío</small></button></div>` : ''}
+    ${t.pickup ? pickupCard() : `<div class="ck-rows">
       <button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.truck}</span><span class="ck-rt"><strong>Envío</strong><small>${shipText}</small></span>${IC.chev}</button>
       ${true ? `<button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.pin}</span><span class="ck-rt"><strong>Enviar a</strong><small>${addr ? esc(addr) : 'Agrega tu dirección de entrega'}</small></span>${IC.chev}</button>` : ''}
-    </div>
+    </div>`}
     <p class="guarantee">Compra protegida: si tu pedido no te llega, te devolvemos tu dinero.</p>
     ${logged ? `<button type="button" class="ck-go" data-go>${IC.lock}Finalizar compra · ${money(t.total)}</button>` : `<div class="ck-choice"><p>¿Cómo quieres comprar?</p>
       <button type="button" class="ck-go" data-go>${IC.lock}Seguir como invitado · ${money(t.total)}</button>
@@ -509,16 +516,16 @@ function renderDataStep(t) {
   cartModal(`<div class="ck">
     <button type="button" class="ck-back" data-back>← Tu carrito</button>
     <div class="ck-head"><div><h2>Tus datos</h2><span>Paso 2 de 2 · último paso</span></div></div>
-    <div class="ck-mini"><span>${t.pieces} ${t.pieces === 1 ? 'producto' : 'productos'}${t.discount ? ` · cupón −${Number(t.coupon.percent)}%` : ''}${t.free ? ' · envío gratis' : t.rate ? ` · envío ${money(t.shipping)}` : ''}</span><strong>${money(t.total)}</strong></div>
+    <div class="ck-mini"><span>${t.pieces} ${t.pieces === 1 ? 'producto' : 'productos'}${t.discount ? ` · cupón −${Number(t.coupon.percent)}%` : ''}${t.pickup ? ' · recoges en el local' : t.free ? ' · envío gratis' : t.rate ? ` · envío ${money(t.shipping)}` : ''}</span><strong>${money(t.total)}</strong></div>
     <form id="orderForm">
       <div class="field"><label>Nombre completo</label><input name="name" required maxlength="80" autocomplete="name"></div>
       <div class="field"><label>WhatsApp</label><input name="phone" type="tel" required pattern="[0-9 +]{10,16}" maxlength="16" autocomplete="tel"></div>
       <div class="field"><label>Correo (opcional, para avisos de tu pedido)</label><input name="email" type="email" maxlength="120" autocomplete="email"></div>
-      <div class="field"><label>Calle, número y referencias</label><textarea name="address" required maxlength="150"></textarea></div>
-      ${t.free ? '<div class="field"><label>Colonia, municipio, estado y C.P.</label><input name="area" required maxlength="140"></div>' : ''}
-      ${t.wholesale ? `<div class="field"><label>¿Cuánto pagas ahora?</label><select name="plan"><option value="anticipo">Anticipo ${settings.depositPercent}%: ${money(t.total * settings.depositPercent / 100)}</option><option value="total">Total: ${money(t.total)}</option></select></div>` : ''}
-      ${window.atosAuth?.user ? '<label class="check-row"><input type="checkbox" name="saveAddr"> Guardar esta dirección en mi cuenta</label>' : ''}
-      <button type="submit" class="ck-go">${IC.lock}Hacer pedido y ver datos de transferencia</button>
+      ${t.pickup ? pickupCard() : `<div class="field"><label>Calle, número y referencias</label><textarea name="address" required maxlength="150"></textarea></div>`}
+      ${t.free && !t.pickup ? '<div class="field"><label>Colonia, municipio, estado y C.P.</label><input name="area" required maxlength="140"></div>' : ''}
+      ${t.wholesale && !t.pickup ? `<div class="field"><label>¿Cuánto pagas ahora?</label><select name="plan"><option value="anticipo">Anticipo ${settings.depositPercent}%: ${money(t.total * settings.depositPercent / 100)}</option><option value="total">Total: ${money(t.total)}</option></select></div>` : ''}
+      ${window.atosAuth?.user && !t.pickup ? '<label class="check-row"><input type="checkbox" name="saveAddr"> Guardar esta dirección en mi cuenta</label>' : ''}
+      <button type="submit" class="ck-go">${IC.lock}${t.pickup ? 'Hacer pedido · pago en efectivo al recoger' : 'Hacer pedido y ver datos de transferencia'}</button>
       <p class="ck-legal">Al hacer tu pedido aceptas los <a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a> y el <a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a>.</p>
       <div id="orderError"></div>
     </form>
@@ -532,6 +539,7 @@ function renderDataStep(t) {
 $('modalContent').addEventListener('click', e => {
   if (!$('modalContent').querySelector('.ck')) return;
   if (e.target.closest('[data-login]')) return window.openAccount?.();
+  const mode = e.target.closest('[data-mode]'); if (mode) { pickup = mode.dataset.mode === 'pickup'; return window.openCart(); }
   if (e.target.closest('[data-clear]')) {
     if (confirm('¿Vaciar tu carrito?')) { cart = []; coupon = coupon?.mine ? coupon : null; quote = null; save(); window.closeModal(); }
     return;
@@ -625,8 +633,9 @@ async function placeOrder(e) {
       body: JSON.stringify({
         items: t.lines.map(({ id, qty, color }) => ({ id, qty, color })),
         name: f.get('name').trim(), phone: f.get('phone').trim(), email: String(f.get('email') || '').trim(),
-        address: f.get('address').trim(), area: f.get('area') || '', plan: f.get('plan') || 'total',
-        shipTo: t.rate && !t.free ? { zip_to: t.rate.zip_to, state: t.rate.state, city: t.rate.city, neighborhood: t.rate.neighborhood } : undefined,
+        address: t.pickup ? 'Recoge en el local (pago en efectivo)' : f.get('address').trim(), area: f.get('area') || '', plan: f.get('plan') || 'total',
+        ...(t.pickup && { pickup: true }),
+        shipTo: t.rate && !t.free && !t.pickup ? { zip_to: t.rate.zip_to, state: t.rate.state, city: t.rate.city, neighborhood: t.rate.neighborhood } : undefined,
         coupon: coupon?.code || undefined,
         idToken: coupon ? await window.getIdToken?.() : undefined,
         expectedTotal: t.total
@@ -654,10 +663,11 @@ async function placeOrder(e) {
   if (f.get('saveAddr')) window.saveAddress?.({ street: String(f.get('address') || '').trim().slice(0, 120), ...(t.rate && !t.free && { zip: t.rate.zip_to, state: t.rate.state, city: t.rate.city, neighborhood: t.rate.neighborhood }) }).catch(() => {});
   otherAddr = false;
   coupon = null;
+  pickup = false;
   tellAdmin('new-order', order.id);
   cart = [];
   save();
-  startPayment({ id: order.id, due: order.due, total: order.total, items: order.items });
+  startPayment({ id: order.id, due: order.due, total: order.total, items: order.items, ...(t.pickup && { pickup: true }) });
 }
 
 async function compressImage(file) {

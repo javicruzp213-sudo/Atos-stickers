@@ -5,11 +5,12 @@ const push = require('./push');
 
 function draft(o, stage, id) {
   const guide = o.trackingNumber ? `\nPaquetería: ${o.carrier || ''}\nGuía: ${o.trackingNumber}${o.trackingUrl ? `\nRastreo: ${o.trackingUrl}` : ''}` : '';
+  const pk = o.pickup === true; // pedido en efectivo: se recoge en el local
   const [subject, body] = {
-    preparacion: ['Estamos preparando tu pedido', `Recibimos tu pago y ya estamos preparando tus stickers.${o.total - o.paid > 0.01 ? `\nSaldo pendiente: $${(o.total - o.paid).toFixed(2)}` : ''}`],
+    preparacion: pk ? ['Tu pedido está listo para recoger', 'Ya puedes pasar por tus stickers al local y pagar en efectivo.\nUbicación: https://www.google.com/maps/search/?api=1&query=20.677945,-87.127097'] : ['Estamos preparando tu pedido', `Recibimos tu pago y ya estamos preparando tus stickers.${o.total - o.paid > 0.01 ? `\nSaldo pendiente: $${(o.total - o.paid).toFixed(2)}` : ''}`],
     enviado: ['Tu guía de envío está lista', `Ya registramos el envío de tus stickers.${guide}`],
     reparto: ['Tu pedido está en reparto', `La paquetería ya lo lleva a tu domicilio.${guide}`],
-    entregado: ['Tu pedido fue entregado', 'La paquetería reporta que tu pedido ya fue entregado. ¡Que disfrutes tus stickers!\n\n¿Cómo te fue? Califica tu compra con estrellas en Mis compras, nos ayuda mucho:\nhttps://astoz.online/#compras']
+    entregado: pk ? ['Gracias por tu compra', 'Entregamos tu pedido en el local. ¡Que disfrutes tus stickers!\n\n¿Cómo te fue? Califica tu compra con estrellas en Mis compras, nos ayuda mucho:\nhttps://astoz.online/#compras'] : ['Tu pedido fue entregado', 'La paquetería reporta que tu pedido ya fue entregado. ¡Que disfrutes tus stickers!\n\n¿Cómo te fue? Califica tu compra con estrellas en Mis compras, nos ayuda mucho:\nhttps://astoz.online/#compras']
   }[stage];
   return [`${subject} · ${o.folio}`, `Hola ${o.name},\n\n${body}\n\n${id ? `Ve el estado de tu pedido aquí (sin cuenta): https://astoz.online/?pedido=${id}\n\n` : ''}Gracias por comprar en ASTOZ.`];
 }

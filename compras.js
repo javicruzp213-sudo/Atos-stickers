@@ -2,6 +2,7 @@
 import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { WHATSAPP, money, esc } from './config.js';
 import { tellAdmin, pushButton, syncPush } from './push-client.js';
+import { pickupCard } from './pickup.js';
 
 // Las compras se guardan por cuenta: otra cuenta en el mismo teléfono no ve las ajenas
 let uid = null;
@@ -55,7 +56,7 @@ export function startPayment(order) {
   orders.unshift({ ...order, createdAt: Date.now() });
   store();
   render();
-  stepTransfer(order.id);
+  order.pickup ? stepCash(order.id) : stepTransfer(order.id);
   syncPush({ orderIds: orders.map(o => o.id) });
   refresh();
 }
@@ -71,6 +72,20 @@ function stepTransfer(id) {
     <p class="guarantee">Compra protegida: si tu pedido no te llega, te devolvemos tu dinero.</p>
     ${row('Beneficiario', s.beneficiary)}${row('Banco', s.bank)}${row('CLABE', s.clabe)}${row('Concepto', reference(id))}
     <button type="button" class="action pay-main" data-receipt="${id}">Ya transferí →</button>
+    ${linkBox(id)}`);
+}
+
+const isPickup = o => !!(o.pickup || live[o.id]?.pickup);
+// Pago en efectivo: se paga al recoger el pedido en el local
+function stepCash(id) {
+  const o = find(id);
+  open = null;
+  modal(`<p class="pay-step">Pedido registrado ✓</p>
+    <h2>Paga ${money(o.due)} en efectivo al recogerlo</h2>
+    <p class="muted">No necesitas transferir ni mandar comprobante. Ve al local, dile tu código y paga ahí.</p>
+    ${row('Tu código de pedido', reference(id))}
+    ${pickupCard()}
+    <a class="action pay-main" href="${wa(`Hola ASTOZ, hice el pedido ${reference(id)} y lo voy a recoger y pagar en efectivo. ¿A qué hora los encuentro?`)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Avisar por WhatsApp que voy</a>
     ${linkBox(id)}`);
 }
 
@@ -155,6 +170,7 @@ function label(o) {
   if (delivered(o)) return ['Entregado', 'ok'];
   if (s.trackingNumber) return [s.label || 'Envío registrado', 'ok'];
   if (s.status === 'enviado') return ['Enviado', 'ok'];
+  if (isPickup(o)) return s.status === 'en preparación' ? ['Listo para recoger', 'ok'] : ['Pagas al recoger', 'wait'];
   if (s.status === 'en preparación') return ['En preparación', 'ok'];
   return [o.receipt ? 'Verificando pago' : 'Falta tu comprobante', 'wait'];
 }
@@ -174,7 +190,7 @@ function rating(o) {
 const sentOut = o => !delivered(o) && (!!live[o.id]?.trackingNumber || live[o.id]?.status === 'enviado');
 const stageOf = o => delivered(o) ? 4 : sentOut(o) ? 3 : (live[o.id]?.status === 'en preparación' ? 3 : 2); // paso activo (1 pedido, 2 pago, 3 en ruta, 4 entregado)
 const inTab = o => tab === 'todos' || (tab === 'ent' ? finished(o) : tab === 'camino' ? sentOut(o) : !finished(o) && !sentOut(o));
-const progress = o => { const a = stageOf(o), alert = a === 2 && !o.receipt; return `<ol class="op-steps">${['Pedido', 'Pago', 'En ruta', 'Entregado'].map((t, i) => { const n = i + 1, cls = n < a || a === 4 ? 'done' : n === a ? (alert ? 'alert' : 'now') : ''; return `<li class="${cls}"><i>${cls === 'done' ? '✓' : cls === 'alert' ? '!' : ''}</i><span>${n}. ${t}</span></li>`; }).join('')}</ol>`; };
+const progress = o => { const a = stageOf(o), alert = a === 2 && !o.receipt && !isPickup(o); return `<ol class="op-steps">${(isPickup(o) ? ['Pedido', 'Pago al recoger', 'Listo', 'Entregado'] : ['Pedido', 'Pago', 'En ruta', 'Entregado']).map((t, i) => { const n = i + 1, cls = n < a || a === 4 ? 'done' : n === a ? (alert ? 'alert' : 'now') : ''; return `<li class="${cls}"><i>${cls === 'done' ? '✓' : cls === 'alert' ? '!' : ''}</i><span>${n}. ${t}</span></li>`; }).join('')}</ol>`; };
 const finished = o => delivered(o) || live[o.id]?.status === 'cancelado';
 const canCancel = o => !delivered(o) && !live[o.id]?.trackingNumber && !['enviado', 'cancelado'].includes(live[o.id]?.status);
 
@@ -233,7 +249,8 @@ function card(o) {
     ${s.trackingNumber ? `<p class="muted">Guía ${esc(s.carrier)}: ${esc(s.trackingNumber)}</p>
       <button type="button" class="quote-link" data-show="${o.id}">Ver estado del envío</button>` : ''}
     ${delivered(o) ? `<p class="delivered">✓ Envío finalizado${end ? ' el ' + day(end) : ''}</p>` : ''}
-    ${!o.receipt && !folio ? `<button type="button" class="op-main" data-transfer="${o.id}">Subir comprobante de pago</button>` : ''}
+    ${isPickup(o) && !finished(o) ? `<button type="button" class="op-main" data-cash="${o.id}">Ver ubicación y cómo pagar</button>` : ''}
+    ${!isPickup(o) && !o.receipt && !folio ? `<button type="button" class="op-main" data-transfer="${o.id}">Subir comprobante de pago</button>` : ''}
     ${s.trackingNumber ? `<button type="button" class="op-sec" data-show="${o.id}">Rastrear envío</button>` : ''}
     ${finished(o) && !live[o.id]?.status?.includes('cancel') ? '<a class="op-sec" href="#catalogo">Volver a comprar</a>' : ''}
     ${canCancel(o) ? (o.cancelAsked
@@ -313,7 +330,7 @@ async function refresh() {
       const d = snap.data();
       const s = live[o.id] ||= {};
       if (s.trackingNumber !== d.trackingNumber) Object.assign(s, { checked: 0, step: 0, label: '', event: '', eventDate: null });
-      Object.assign(s, { status: d.status, folio: d.folio, trackingNumber: d.trackingNumber, carrier: d.carrier || 'Paquetería', deliveredAt: d.deliveredAt?.toMillis?.() });
+      Object.assign(s, { pickup: !!d.pickup, status: d.status, folio: d.folio, trackingNumber: d.trackingNumber, carrier: d.carrier || 'Paquetería', deliveredAt: d.deliveredAt?.toMillis?.() });
       if (s.trackingNumber) await track(s);
     } catch (err) { console.error('Estado:', err); }
   }));
@@ -344,7 +361,7 @@ export function initCompras(database, settingsGetter) {
   adoptLink();
 
   document.addEventListener('click', async e => {
-    const t = e.target.closest('[data-copy],[data-receipt],[data-transfer],[data-go-orders],[data-show],[data-cancel],[data-refund],[data-tab],[data-hide]');
+    const t = e.target.closest('[data-copy],[data-receipt],[data-transfer],[data-cash],[data-go-orders],[data-show],[data-cancel],[data-refund],[data-tab],[data-hide]');
     if (!t) return;
     const d = t.dataset;
     if (d.copy !== undefined) {
@@ -353,6 +370,7 @@ export function initCompras(database, settingsGetter) {
     else if (d.refund) askRefund(d.refund, t);
     else if (d.receipt) stepReceipt(d.receipt);
     else if (d.transfer) stepTransfer(d.transfer);
+    else if (d.cash) stepCash(d.cash);
     else if (d.show) { chosen = d.show; renderShipment(); location.hash = 'rastreo'; }
     else if (d.tab) { tab = d.tab; document.activeElement?.blur(); render(); }
     else if (d.hide) { orders = orders.filter(o => o.id !== d.hide); store(); document.activeElement?.blur(); render(); }

@@ -346,7 +346,14 @@ function orderCard(o, isOpen) {
 
   // Cada pedido dice qué hacer y muestra solo los botones de ese paso
   let step = '', main = [], extra = [btn('wa', 'WhatsApp al cliente', 'alt'), btn('mail', 'Enviar mensaje', 'alt')];
-  if (o.status === 'pendiente') {
+  if (o.pickup && o.status === 'pendiente') {
+    step = 'Paga en efectivo en el local. Cuando venga por su pedido, cóbralo y entrégalo.';
+    main = [btn('cashdone', 'Cobrado y entregado'), btn('pay', 'Anotar pago parcial', 'alt')];
+    extra = [btn('wa', 'WhatsApp al cliente', 'alt'), btn('mail', 'Enviar mensaje', 'alt')];
+  } else if (o.pickup && o.status === 'en preparación') {
+    step = 'El pedido está listo en el local. Cuando lo recoja, márcalo como entregado.';
+    main = [btn('deliver', 'Marcar como entregado')];
+  } else if (o.status === 'pendiente') {
     step = o.paid > 0 ? `Ya dio ${money(o.paid)}. Si aceptas ese anticipo, pásalo a envío.` : 'Mira el comprobante, revisa tu banco y anota cuánto llegó.';
     main = [btn('receipt', '1. Ver comprobante', 'alt'), btn('pay', '2. Anotar pago')];
     if (o.paid > 0) main.push(btn('advance', 'Aceptar anticipo y preparar'));
@@ -400,7 +407,7 @@ function orderCard(o, isOpen) {
       ${o.email ? `<p>Correo: ${esc(o.email)}</p>` : ''}
       <p>Dirección: ${esc(o.address)}</p>
       <p>${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)} (${money(i.price)})`).join('<br>')}</p>
-      <p>Envío ${money(o.shipping)} · ${esc(o.carrier)}</p>
+      <p>${o.pickup ? '💵 Pago en efectivo · recoge en el local' : `Envío ${money(o.shipping)} · ${esc(o.carrier)}`}</p>
       <p>Pagado ${money(o.paid)} · ${o.plan === 'anticipo' ? 'eligió anticipo de ' : 'eligió pagar '}${money(o.due)}</p>
       ${o.trackingNumber ? `<p>Guía: ${esc(o.trackingNumber)}${o.trackingUrl ? ` · <a class="inline" href="${esc(o.trackingUrl)}" target="_blank" rel="noopener">Rastrear</a>` : ''}</p>` : ''}
       <label>Cambiar estatus a mano</label>
@@ -1097,6 +1104,26 @@ document.addEventListener('click', async e => {
       b.closest('.ai-box').innerHTML = aiReceiptBox(d.aiReceipt, r);
     } else if (d.pay) {
       registerPayment(orders.find(o => o.id === d.pay));
+    } else if (d.cashdone) {
+      const o = orders.find(x => x.id === d.cashdone), rest = Math.max(0, Math.round((o.total - o.paid) * 100) / 100);
+      if (confirm(`¿Ya cobraste ${money(rest)} en efectivo a ${o.name} y le entregaste el pedido?`)) {
+        await runTransaction(db, async tx => {
+          const ref = doc(db, 'orders', o.id), current = (await tx.get(ref)).data();
+          const left = Math.max(0, Math.round((current.total - current.paid) * 100) / 100);
+          tx.update(ref, { paid: Math.round((current.paid + left) * 100) / 100 });
+          if (left > 0) tx.set(doc(collection(db, 'movements')), { orderId: o.id, folio: o.folio, amount: left, date: serverTimestamp() });
+        });
+        await setStatus(o, 'entregado');
+        await setDoc(doc(db, 'settings', 'estado_' + o.id), { deliveredAt: serverTimestamp() }, { merge: true });
+        await load();
+      }
+    } else if (d.deliver) {
+      const o = orders.find(x => x.id === d.deliver);
+      if (confirm(`¿${o.name} ya recogió su pedido?`)) {
+        await setStatus(o, 'entregado');
+        await setDoc(doc(db, 'settings', 'estado_' + o.id), { deliveredAt: serverTimestamp() }, { merge: true });
+        await load();
+      }
     } else if (d.advance && confirm('¿Pasar a envío con este anticipo? Quedará un saldo por cobrar.')) {
       await setStatus(orders.find(o => o.id === d.advance), 'en preparación'); await load();
     } else if (d.cancel) {

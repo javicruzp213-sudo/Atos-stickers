@@ -126,6 +126,8 @@ module.exports = async (req, res) => {
     const pre = build(await d.getAll(...refs)).lines;
     const pieces = pre.reduce((n, l) => n + l.qty, 0);
     const subtotal = cents(pre.reduce((n, l) => n + l.amount, 0));
+    const pickup = b.pickup === true; // recoge y paga en efectivo en el local
+    if (pickup && pre.some(l => l.sellerId)) throw fail(409, 'El pago en efectivo solo aplica a stickers de ASTOZ. Quita los de otras tiendas o paga con envío.');
     const free = subtotal >= Number(cfg.freeShippingMin);
     // Cupón (opcional): descuenta un % del subtotal de los stickers, no del envío
     const code = couponCode(b.coupon);
@@ -139,8 +141,9 @@ module.exports = async (req, res) => {
     }
     const discount = coupon ? cents(subtotal * coupon.percent / 100) : 0;
 
-    let shipping = 0, carrier = 'Envío gratis', place;
-    if (!free) {
+    let shipping = 0, carrier = pickup ? 'Recoge en el local · pago en efectivo' : 'Envío gratis', place;
+    if (pickup) place = 'Recoge en el local';
+    else if (!free) {
       const s = b.shipTo || {};
       if (!/^\d{5}$/.test(s.zip_to) || ![s.state, s.city, s.neighborhood].every(v => text(v, 80))) throw fail(400, 'Falta la dirección de envío');
       const rate = (await getRates({ zip_to: s.zip_to, state: s.state, city: s.city, neighborhood: s.neighborhood, pieces }))[0];
@@ -154,17 +157,18 @@ module.exports = async (req, res) => {
       throw Object.assign(fail(409, 'El total cambió. Revisa el carrito antes de pagar.'), { total });
     }
     const wholesale = pre.some(l => l.wholesale);
-    const plan = wholesale && b.plan === 'anticipo' ? 'anticipo' : 'total';
+    const plan = !pickup && wholesale && b.plan === 'anticipo' ? 'anticipo' : 'total';
     const due = cents(plan === 'anticipo' ? total * Number(cfg.depositPercent) / 100 : total);
 
     const ref = d.collection('orders').doc();
     const folio = 'ASTOZ' + ref.id.slice(0, 5).toUpperCase();
     const order = {
       ...(email && { email }), folio, plan, due, name: b.name.trim(), phone: b.phone.trim(),
-      address: [b.address.trim(), place || String(b.area).trim()].join(', ').slice(0, 300),
+      address: (pickup ? 'Recoge en el local (pago en efectivo)' : [b.address.trim(), place || String(b.area).trim()].join(', ')).slice(0, 300),
       items: pre.map(({ id, name, qty, price, color, sellerId }) => ({ id, name, qty, price, ...(color && { color }), ...(sellerId && { sellerId }) })),
       sellerIds: [...new Set(pre.map(l => l.sellerId).filter(Boolean))],
       ...(coupon && { coupon: { ...coupon, discount } }),
+      ...(pickup && { pickup: true, payMethod: 'efectivo' }),
       shipping, carrier, total, paid: 0, status: 'pendiente', stockDeducted: true, createdAt: FieldValue.serverTimestamp()
     };
     // Aparta el stock y crea el pedido en una sola operación; si alguien se adelantó, falla
@@ -178,7 +182,7 @@ module.exports = async (req, res) => {
       if (cents(now.lines.reduce((n, l) => n + l.amount, 0)) !== subtotal) throw fail(409, 'Cambió un precio. Revisa el carrito antes de pagar.');
       now.updates.forEach((upd, n) => { if (Object.keys(upd).length) tx.update(refs[n], upd); });
       tx.set(ref, order);
-      tx.set(d.doc(`settings/estado_${ref.id}`), { status: 'pendiente', folio }); // estado público: lo usa el enlace del pedido
+      tx.set(d.doc(`settings/estado_${ref.id}`), { status: 'pendiente', folio, ...(pickup && { pickup: true }) }); // estado público: lo usa el enlace del pedido
     });
     res.status(200).json({ id: ref.id, folio, due, total, items: order.items.map(({ name, qty }) => ({ name, qty })) });
   } catch (err) {
