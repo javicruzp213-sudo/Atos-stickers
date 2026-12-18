@@ -50,6 +50,7 @@ onAuthStateChanged(auth, async user => {
   }
   const my = ++gen; flowUid = user ? user.uid : null;
   curUser = user;
+  if (!user) $('boot').hidden = true;
   $('login').hidden = !!user; $('out').hidden = !user; $('tabs').hidden = true; $('box').hidden = true;
   ['home', 'products', 'orders', 'money', 'ship'].forEach(t => { $('tab-' + t).hidden = true; });
   if (!user) return;
@@ -76,7 +77,7 @@ onAuthStateChanged(auth, async user => {
   } catch (e) {
     $('box').hidden = false;
     $('box').innerHTML = `<h2>Panel no disponible</h2><p class="muted">${esc(e.message)}</p><p class="muted">Si ya te registraste, espera a que ASTOZ apruebe tu registro. Si no, <a href="/">regístrate como vendedor desde la tienda</a> (menú → Vende en ASTOZ).</p>`;
-  }
+  } finally { $('boot').hidden = true; }
 });
 let shownTab = null;
 function show(t, push = true) {
@@ -126,6 +127,7 @@ $('hlist').onclick = e => {
 // ---- Productos ----
 const status = p => p.pending ? '<span class="pill wait">En revisión</span>' : p.available === false ? '<span class="pill off">Oculto</span>' : '<span class="pill ok">Publicado</span>';
 async function loadProducts() {
+  if (!$('plist').innerHTML) $('plist').innerHTML = '<p class="muted" style="text-align:center;padding:24px 0"><span class="spin" style="border-color:#d9d3ee;border-top-color:#6d28d9"></span> Cargando productos…</p>';
   try { products = (await api({ action: 'products' })).products; } catch (e) { return err(e.message); }
   const live = products.filter(p => !p.pending && p.available !== false).length;
   $('plist').innerHTML = `<div class="kpis"><div><strong>${products.length}</strong><span>Productos</span></div><div><strong>${live}</strong><span>Publicados</span></div><div><strong>${products.length - products.filter(p => !p.pending).length}</strong><span>En revisión</span></div></div>` + products.map(p => `<div class="card"><div class="item">${p.image ? `<img src="${esc(p.image)}" alt="">` : '<img alt="">'}<div><strong>${esc(p.name)}</strong><br>${status(p)}<br><span class="muted">${money(p.price)}${p.wholesalePrice ? ` · mayoreo ${money(p.wholesalePrice)}` : ''} · quedan ${Number(p.stock) || 0}</span></div></div>
@@ -177,6 +179,7 @@ $('pForm').onsubmit = async e => {
 const ST = { 'en preparación': ['Por enviar', 'wait', 1], enviado: ['Enviado', 'ok', 2], entregado: ['Entregado', 'ok', 3] };
 const mx = n => money(Math.abs(n));
 async function loadOrders() {
+  if (!$('olist').innerHTML) $('olist').innerHTML = '<p class="muted" style="text-align:center;padding:24px 0"><span class="spin" style="border-color:#d9d3ee;border-top-color:#6d28d9"></span> Cargando pedidos…</p>';
   try { const r = await api({ action: 'orders' }); orders = r.orders; me.commission = r.commission; me.payouts = r.payouts || []; } catch (e) { return err(e.message); }
   const stuck = orders.filter(o => o.ship?.incomplete);
   if (stuck.length && !loadOrders.retry) { loadOrders.retry = 1; Promise.all(stuck.map(o => api({ action: 'refresh', orderId: o.id }).catch(() => {}))).then(() => { setTimeout(() => { loadOrders.retry = 0; }, 20000); loadOrders(); }); }
