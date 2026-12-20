@@ -360,7 +360,7 @@ let coupon = null; // cupón aplicado: { code, percent }
 // Calcula siempre con los precios actuales del catálogo
 let pickup = false; // recoger y pagar en efectivo en el local
 let cashSet = new Set(); // tiendas que aceptan efectivo en el local (las marca el admin)
-const cashOK = () => cart.length > 0 && cart.every(i => { const s = products.find(x => x.id === i.id)?.sellerId; return !s || cashSet.has(s); });
+const cashOK = () => { if (!cart.length) return false; const ss = new Set(cart.map(i => products.find(x => x.id === i.id)?.sellerId || '')); const [s] = [...ss]; return ss.size === 1 && (!s || cashSet.has(s)); }; // una sola tienda (o ASTOZ) por pedido en efectivo
 function totals() {
   // El precio de mayoreo depende de cuántas piezas lleva de ese sticker (sumando sus colores)
   const perProduct = {};

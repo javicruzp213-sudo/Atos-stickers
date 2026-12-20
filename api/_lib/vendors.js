@@ -108,7 +108,7 @@ async function finance(b, col) {
     (o.items || []).forEach(i => { if (by[i.sellerId]) mine[i.sellerId] = (mine[i.sellerId] || 0) + (Number(i.price) * Number(i.qty) || 0); });
     Object.entries(mine).forEach(([u, a]) => {
       const v = by[u], sh = o.vendorShip?.[u], guide = sh && !sh.buying ? Number(sh.cost) || 0 : 0, shipPaid = all > 0 ? Number(o.shipping || 0) * a / all : 0;
-      v.sales += a; tot.sales += a; v.net += a + shipPaid - guide; tot.net += a + shipPaid - guide; v.orders++; tot.orders++;
+      v.sales += a; tot.sales += a; if (!o.pickup) { v.net += a + shipPaid - guide; tot.net += a + shipPaid - guide; } v.orders++; tot.orders++; // efectivo en el local: lo cobra el vendedor, no entra al saldo por depositar
       if (t >= m30) { v.sales30 += a; tot.sales30 += a; }
       if (t) { const k = new Date(t).toISOString().slice(0, 7); months[k] = months[k] || { sales: 0, fees: 0, payouts: 0 }; months[k].sales += a; }
     });
@@ -415,7 +415,8 @@ async function panel(b) {
   if (b.action === 'orders') {
     const snap = await db().collection('orders').where('sellerIds', 'array-contains', uid).limit(150).get();
     const cents = n => Math.round(n * 100) / 100;
-    const docs = snap.docs.map(d => d.data() && { id: d.id, ...d.data() }).filter(o => PAID.includes(o.status));
+    // los pedidos de efectivo se ven desde que se hacen: el vendedor los cobra y entrega en su local
+    const docs = snap.docs.map(d => d.data() && { id: d.id, ...d.data() }).filter(o => PAID.includes(o.status) || (o.pickup && o.status === 'pendiente'));
     await syncDelivered(docs);
     const orders = docs.map(o => {
       const items = (o.items || []).filter(i => i.sellerId === uid).map(({ name, qty, price, color }) => ({ name, qty, price, color: color || '' }));
@@ -425,13 +426,34 @@ async function panel(b) {
       const shipPaid = all > 0 ? cents(Number(o.shipping || 0) * amount / all) : 0, fee = cents(amount * commission / 100);
       return {
         id: o.id, folio: o.folio, pickup: !!o.pickup, status: o.status, createdAt: o.createdAt?.toMillis?.() || 0, name: o.name, phone: o.phone, address: o.address, items, amount,
-        fee, shipPaid, guideCost, net: cents(amount - fee + shipPaid - guideCost),
+        fee, shipPaid, guideCost, cash: !!o.pickup, net: o.pickup ? 0 : cents(amount - fee + shipPaid - guideCost), // en efectivo el vendedor se queda el dinero: ASTOZ no le debe nada
         ship: sh && !sh.buying ? { carrier: sh.carrier, tracking: sh.tracking, trackingUrl: sh.trackingUrl || '', labelUrl: sh.labelUrl || '', auto: !!sh.auto, incomplete: !!(sh.shipmentId && (!sh.tracking || !sh.labelUrl)) } : null, buying: !!sh?.buying
       };
     }).sort((a, z) => z.createdAt - a.createdAt);
     const pd = await db().collection('vendorDocs').where('status', '==', 'registrado').get().catch(() => ({ docs: [] }));
     const payouts = pd.docs.filter(d => d.data().kind === 'payout' && d.data().uid === uid).map(d => ({ amount: d.data().amount, reference: d.data().reference || '', at: d.data().createdAt })).sort((a, z) => z.at - a.at);
     return { orders, commission, payouts };
+  }
+  if (b.action === 'cashdone') {
+    // El cliente llega al local, dice su codigo y el vendedor cobra en efectivo y entrega
+    const ref = db().doc(`orders/${String(b.orderId || '')}`), s = await ref.get();
+    if (!s.exists || !(s.data().sellerIds || []).includes(uid) || s.data().pickup !== true) throw fail(404, 'Pedido no disponible');
+    const typed = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), want = 'REF' + ref.id.slice(-6).toUpperCase();
+    if (typed !== want && 'REF' + typed !== want) throw fail(400, 'El código no coincide. Pídele al cliente que lo revise en su pedido o en su correo.');
+    const res = await db().runTransaction(async tx => {
+      const c = (await tx.get(ref)).data();
+      if (!c) return 'no';
+      if (c.status === 'entregado') return 'ya';
+      if (!['pendiente', 'en preparación'].includes(c.status)) return 'no';
+      tx.update(ref, { status: 'entregado', paid: Number(c.total) || 0, cashBy: uid, cashAt: Date.now() });
+      return 'ok';
+    });
+    if (res === 'no') throw fail(409, 'Este pedido ya no se puede cobrar.');
+    if (res === 'ok') {
+      await db().doc(`settings/estado_${ref.id}`).set({ status: 'entregado', folio: s.data().folio, deliveredAt: FieldValue.serverTimestamp() }, { merge: true });
+      await require('./notify')(ref.id).catch(() => {});
+    }
+    return { ok: true, already: res === 'ya' };
   }
   if (b.action === 'ship') {
     const ref = db().doc(`orders/${String(b.orderId || '')}`), s = await ref.get();

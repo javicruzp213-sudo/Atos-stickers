@@ -19,7 +19,8 @@ const IC = {
 };
 const I = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const TITLES = { home: () => ['Hola, ' + (me?.storeName || ''), new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })], products: () => ['Productos', 'Tus stickers, precios y existencias'], orders: () => ['Pedidos', 'Envíos y guías de tus ventas'], money: () => ['Ganancias', 'Lo que te corresponde y tus depósitos'], ship: () => ['Mi envío', 'Dirección desde donde envías'] };
-function ostat(o) { return o.status === 'entregado' ? ['Entregado', 'ok', 'done'] : o.pickup ? ['Recoge en local', 'wait', 'pick'] : o.ship ? ['Enviado', 'ok', 'sent'] : ['Por enviar', 'wait', 'todo']; }
+const sold = o => !o.pickup || o.status === 'entregado'; // el efectivo cuenta como venta hasta que se cobra
+function ostat(o) { return o.status === 'entregado' ? ['Entregado', 'ok', 'done'] : o.pickup ? ['Por cobrar en local', 'wait', 'pick'] : o.ship ? ['Enviado', 'ok', 'sent'] : ['Por enviar', 'wait', 'todo']; }
 
 async function api(body) {
   const send = async force => {
@@ -127,11 +128,11 @@ async function loadHome() {
   try {
     const [pr, od] = await Promise.all([api({ action: 'products' }), api({ action: 'orders' })]);
     products = pr.products; orders = od.orders; me.payouts = od.payouts || [];
-    const toShip = orders.filter(o => !o.ship && !o.pickup).length, net = orders.reduce((n, o) => n + o.net, 0), gross = orders.reduce((n, o) => n + o.amount, 0), paidOut = me.payouts.reduce((n, p) => n + p.amount, 0);
+    const toShip = orders.filter(o => !o.ship && !o.pickup).length, cashDue = orders.filter(o => o.pickup && o.status !== 'entregado').length, net = orders.reduce((n, o) => n + o.net, 0), gross = orders.filter(sold).reduce((n, o) => n + o.amount, 0), paidOut = me.payouts.reduce((n, p) => n + p.amount, 0);
     const live = products.filter(p => !p.pending && p.available !== false).length, pend = products.filter(p => p.pending).length;
     const recent = orders.slice(0, 4).map(o => { const st = ostat(o); return `<button class="ro" data-go="orders" type="button"><div><strong>${esc(o.folio)}</strong><small>${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}`).join(', ')}</small></div><div class="am">${money(o.amount)}<br><span class="pill ${st[1]}">${st[0]}</span></div></button>`; }).join('');
     $('kg').outerHTML = `<div class="bal"><span>Pendiente por depositar</span><b>${money(Math.max(0, net - paidOut))}</b><div class="bal-row"><div><small>Ventas</small><strong>${money(gross)}</strong></div><div><small>Ya depositado</small><strong>${money(paidOut)}</strong></div><div><small>Pedidos</small><strong>${orders.length}</strong></div></div></div>
-      <div class="kgrid"><button class="kc${toShip ? ' hot' : ''}" data-go="orders" type="button"><i>${I('truck')}</i><b>${toShip}</b><span>Pedidos por enviar</span></button><button class="kc" data-go="products" type="button"><i>${I('check')}</i><b>${live}</b><span>Stickers publicados</span></button><button class="kc${pend ? ' hot' : ''}" data-go="products" type="button"><i>${I('clock')}</i><b>${pend}</b><span>En revisión por ASTOZ</span></button><button class="kc" data-go="money" type="button"><i>${I('cash')}</i><b>${money(net)}</b><span>Te corresponde</span></button></div>
+      <div class="kgrid"><button class="kc${toShip || cashDue ? ' hot' : ''}" data-go="orders" type="button"><i>${I('truck')}</i><b>${toShip}${cashDue ? ` <small style="font-size:13px;color:var(--warn)">+${cashDue} en local</small>` : ''}</b><span>Pedidos por enviar</span></button><button class="kc" data-go="products" type="button"><i>${I('check')}</i><b>${live}</b><span>Stickers publicados</span></button><button class="kc${pend ? ' hot' : ''}" data-go="products" type="button"><i>${I('clock')}</i><b>${pend}</b><span>En revisión por ASTOZ</span></button><button class="kc" data-go="money" type="button"><i>${I('cash')}</i><b>${money(net)}</b><span>Te corresponde</span></button></div>
       <div class="sec"><h3>Pedidos recientes</h3>${orders.length ? '<button data-go="orders" type="button">Ver todos</button>' : ''}</div>
       <div class="card list0">${recent || '<div class="empty">Aún no tienes pedidos pagados.</div>'}</div>
       <div class="sec"><h3>Acciones rápidas</h3></div>
@@ -208,7 +209,7 @@ function drawOrders() {
     return `<div class="card oc ${st[1]}"><div class="oc-h"><strong>${esc(o.folio)}</strong><span class="pill ${st[1]}">${st[0]}</span></div>
     <ul class="oc-i">${o.items.map(i => `<li><span>${Number(i.qty)}×</span> ${esc(i.name)}${i.color ? ' (' + esc(i.color) + ')' : ''}</li>`).join('')}</ul>
     <div class="oc-m"><span>${esc(o.name)}</span><b>${money(o.amount)}</b></div>
-    ${o.pickup ? '<p class="muted" style="margin:0 0 8px">💵 El cliente recoge y paga en efectivo en el local. Este pedido no lleva guía.</p>' : o.ship ? `<p class="muted" style="margin:0 0 8px">📦 ${esc(o.ship.carrier)}${o.ship.tracking ? ' · ' + esc(o.ship.tracking) : ' · preparando guía…'}</p>
+    ${o.pickup && o.status === 'entregado' ? '<p class="muted" style="margin:0 0 8px">💵 Cobrado en efectivo y entregado. Ese dinero es tuyo: ASTOZ no lo deposita.</p>' : o.pickup ? `<form data-cash="${esc(o.id)}" style="margin:0"><p class="muted" style="margin:0 0 8px">💵 El cliente recoge y paga en efectivo en tu local. Cuando llegue, pídele su <strong>código de pedido</strong> (empieza con REF), escríbelo aquí y cóbrale ${money(o.amount)}.</p><input name="code" required maxlength="14" placeholder="Código del cliente (REF…)" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;margin-bottom:10px"><button class="main" type="submit">Cobrar y entregar</button></form>` : o.ship ? `<p class="muted" style="margin:0 0 8px">📦 ${esc(o.ship.carrier)}${o.ship.tracking ? ' · ' + esc(o.ship.tracking) : ' · preparando guía…'}</p>
       <div class="acts">${o.ship.labelUrl ? `<a class="main" href="${esc(o.ship.labelUrl)}" target="_blank" rel="noopener">Descargar guía</a>` : ''}${o.ship.trackingUrl ? `<a class="alt" href="${esc(o.ship.trackingUrl)}" target="_blank" rel="noopener">Rastrear</a>` : ''}</div>`
     : `<button class="main" data-guide="${esc(o.id)}" type="button">${o.buying ? 'Generando guía…' : 'Generar guía'}</button>
       <details><summary>Ya tengo mi propia guía</summary><form data-ship="${esc(o.id)}" class="row" style="align-items:end"><div><label>Paquetería</label><input name="carrier" required maxlength="40" placeholder="Estafeta"></div><div><label>No. de guía</label><input name="tracking" required maxlength="40"></div><button class="alt" style="grid-column:1/3" type="submit">Guardar guía</button></form></details>`}
@@ -221,16 +222,23 @@ async function loadOrders() {
   const stuck = orders.filter(o => o.ship?.incomplete);
   if (stuck.length && !loadOrders.retry) { loadOrders.retry = 1; Promise.all(stuck.map(o => api({ action: 'refresh', orderId: o.id }).catch(() => {}))).then(() => { setTimeout(() => { loadOrders.retry = 0; }, 20000); loadOrders(); }); }
   drawOrders();
-  const sum = k => orders.reduce((n, o) => n + o[k], 0), gross = sum('amount'), net = sum('net'), paidOut = (me.payouts || []).reduce((n, p) => n + p.amount, 0);
+  const sum = k => orders.reduce((n, o) => n + o[k], 0), gross = orders.filter(sold).reduce((n, o) => n + o.amount, 0), net = sum('net'), paidOut = (me.payouts || []).reduce((n, p) => n + p.amount, 0);
   const pend$ = Math.max(0, net - paidOut);
   $('mlist').innerHTML = `<div class="bal"><span>Pendiente por depositar</span><b>${money(pend$)}</b><div class="bal-row"><div><small>Te corresponde</small><strong>${money(net)}</strong></div><div><small>Ya depositado</small><strong>${money(paidOut)}</strong></div><div><small>Ventas</small><strong>${money(gross)}</strong></div></div></div>
     <div class="card"><h2>Desglose</h2><table class="bd"><tr><td>Ventas</td><td>${money(gross)}</td></tr><tr><td>Envío cobrado a clientes</td><td class="pos">+${mx(sum('shipPaid'))}</td></tr><tr><td>Costo de tus guías</td><td class="neg">−${mx(sum('guideCost'))}</td></tr></table></div>
     ${(me.payouts || []).length ? `<div class="card"><h2>Depósitos de ASTOZ</h2><table class="bd">${me.payouts.slice(0, 6).map(p => `<tr><td>${new Date(p.at).toLocaleDateString('es-MX')}${p.reference ? ' · ' + esc(p.reference) : ''}</td><td>${money(p.amount)}</td></tr>`).join('')}</table></div>` : ''}
-    ${orders.length ? `<div class="sec"><h3>Por pedido</h3></div>` : ''}${orders.map(o => `<details class="card" style="padding:12px 16px"><summary style="display:flex;justify-content:space-between;color:var(--tx);margin:0"><span>${esc(o.folio)}</span><strong>${money(o.net)}</strong></summary><table class="bd"><tr><td>Venta</td><td>${money(o.amount)}</td></tr><tr><td>Envío cobrado</td><td class="pos">+${mx(o.shipPaid)}</td></tr><tr><td>Guía</td><td class="neg">${o.ship?.auto ? '−' + mx(o.guideCost) : '$0.00'}</td></tr></table></details>`).join('')}
+    ${orders.length ? `<div class="sec"><h3>Por pedido</h3></div>` : ''}${orders.map(o => `<details class="card" style="padding:12px 16px"><summary style="display:flex;justify-content:space-between;color:var(--tx);margin:0"><span>${esc(o.folio)}${o.pickup ? ' · efectivo' : ''}</span><strong>${o.pickup ? 'Lo cobras tú' : money(o.net)}</strong></summary><table class="bd"><tr><td>Venta</td><td>${money(o.amount)}</td></tr><tr><td>Envío cobrado</td><td class="pos">+${mx(o.shipPaid)}</td></tr><tr><td>Guía</td><td class="neg">${o.ship?.auto ? '−' + mx(o.guideCost) : '$0.00'}</td></tr></table></details>`).join('')}
     <p class="muted">Solo pedidos con pago confirmado. ASTOZ te deposita a tu CLABE.</p>`;
 }
 $('olist').onsubmit = async e => {
-  e.preventDefault(); const id = e.target.dataset.ship; if (!id) return;
+  e.preventDefault();
+  const cid = e.target.dataset.cash;
+  if (cid) {
+    const btn = e.target.querySelector('[type=submit]'); btn.disabled = true; err();
+    try { await api({ action: 'cashdone', orderId: cid, code: e.target.elements.code.value }); } catch (x) { err(x.message); btn.disabled = false; return; }
+    return loadOrders();
+  }
+  const id = e.target.dataset.ship; if (!id) return;
   try { await api({ action: 'ship', orderId: id, carrier: e.target.elements.carrier.value, tracking: e.target.elements.tracking.value }); loadOrders(); } catch (x) { err(x.message); }
 };
 $('olist').onclick = async e => {

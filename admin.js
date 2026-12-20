@@ -346,9 +346,11 @@ function orderCard(o, isOpen) {
 
   // Cada pedido dice qué hacer y muestra solo los botones de ese paso
   let step = '', main = [], extra = [btn('wa', 'WhatsApp al cliente', 'alt'), btn('mail', 'Enviar mensaje', 'alt')];
-  if (o.pickup && o.status === 'pendiente') {
-    step = 'Paga en efectivo en el local. Cuando venga por su pedido, cóbralo y entrégalo.';
-    main = [btn('cashdone', 'Cobrado y entregado'), btn('pay', 'Anotar pago parcial', 'alt')];
+  if (o.pickup && o.items.some(i => i.sellerId) && !['entregado', 'cancelado'].includes(o.status)) {
+    step = 'Efectivo en la tienda del vendedor: él cobra y entrega desde su panel con el código del cliente. Aquí se marca entregado solo.';
+  } else if (o.pickup && o.status === 'pendiente') {
+    step = `Cuando el cliente llegue, pídele su código del pedido, escríbelo y cóbrale en efectivo.<input data-code="${o.id}" placeholder="Código del cliente (REF…)" autocomplete="off" autocapitalize="characters" maxlength="14" style="display:block;width:100%;margin-top:8px;text-transform:uppercase">`;
+    main = [btn('cashdone', 'Verificar código y cobrar'), btn('pay', 'Anotar pago parcial', 'alt')];
     extra = [btn('wa', 'WhatsApp al cliente', 'alt'), btn('mail', 'Enviar mensaje', 'alt')];
   } else if (o.pickup && o.status === 'en preparación') {
     step = 'El pedido está listo en el local. Cuando lo recoja, márcalo como entregado.';
@@ -1106,6 +1108,8 @@ document.addEventListener('click', async e => {
       registerPayment(orders.find(o => o.id === d.pay));
     } else if (d.cashdone) {
       const o = orders.find(x => x.id === d.cashdone), rest = Math.max(0, Math.round((o.total - o.paid) * 100) / 100);
+      const typed = String(document.querySelector(`input[data-code="${o.id}"]`)?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), want = reference(o.id);
+      if (typed !== want && 'REF' + typed !== want) return alert('El código no coincide. Escribe el código que el cliente ve en su pedido (empieza con REF).');
       if (confirm(`¿Ya cobraste ${money(rest)} en efectivo a ${o.name} y le entregaste el pedido?`)) {
         await runTransaction(db, async tx => {
           const ref = doc(db, 'orders', o.id), current = (await tx.get(ref)).data();
