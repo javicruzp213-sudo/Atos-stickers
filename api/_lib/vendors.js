@@ -464,6 +464,13 @@ async function panel(b) {
     await afterShip(ref.id);
     return { ok: true };
   }
+  if (b.action === 'pushsub') {
+    // Este celular recibirá los avisos de pedidos de la tienda
+    const push = require('./push');
+    if (!push.validSubscription(b.subscription || {})) throw fail(400, 'Suscripción no válida');
+    await push.subscribe(b.subscription, { vendor: uid, orderIds: [] });
+    return { ok: true };
+  }
   if (b.action === 'pickup') {
     // Local donde los clientes recogen y pagan en efectivo (se publica para el mapa de la tienda)
     if (b.save) {

@@ -25,11 +25,12 @@ function validSubscription(s) {
   } catch { return false; }
 }
 
-async function subscribe(s, { admin, orderIds }) {
+async function subscribe(s, { admin, orderIds, vendor }) {
   const id = crypto.createHash('sha256').update(s.endpoint).digest('hex');
   await db().collection('pushSubs').doc(id).set({
     sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } },
     ...(admin && { admin: true }),
+    ...(vendor && { vendor }),
     ...(orderIds.length && { orders: FieldValue.arrayUnion(...orderIds) })
   }, { merge: true });
 }
@@ -54,6 +55,7 @@ async function send(query, message) {
 
 module.exports = {
   keys, validSubscription, subscribe,
+  toVendor: (uid, title, body) => send(c => c.where('vendor', '==', uid), { title, body, url: '/vendedor-panel.html' }),
   toAdmins: (title, body) => send(c => c.where('admin', '==', true), { title, body, url: '/admin.html' }),
   toCustomer: (orderId, title, body) => send(c => c.where('orders', 'array-contains', orderId), { title, body, url: '/#compras' })
 };

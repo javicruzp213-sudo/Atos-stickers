@@ -122,9 +122,29 @@ function installCard() {
 document.addEventListener('click', async e => {
   if (e.target.id === 'doInstall' && installEv) { installEv.prompt(); await installEv.userChoice.catch(() => {}); installEv = null; $('installCard').hidden = true; }
 });
+// Avisos de pedidos nuevos en el celular (notificaciones push)
+const pushOK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function subscribePush() {
+  const w = await navigator.serviceWorker.register('/sw.js'); await navigator.serviceWorker.ready;
+  let sub = await w.pushManager.getSubscription();
+  if (!sub) { const { publicKey } = await (await fetch('/api/push')).json(), raw = atob(publicKey.replace(/-/g, '+').replace(/_/g, '/')); sub = await w.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) }); }
+  await api({ action: 'pushsub', subscription: sub.toJSON() });
+}
+function pushCard() {
+  const box = $('pushCard'); if (!box) return;
+  if (pushOK && Notification.permission === 'granted') { subscribePush().catch(() => {}); return; } // ya activados: solo liga este celular a tu tienda
+  box.hidden = false;
+  box.innerHTML = pushOK ? '<div><strong>Entérate al instante de cada pedido</strong>Activa los avisos y te llegan al celular cuando alguien compre.</div><button id="doPush" type="button">Activar</button>' : '<div><strong>Avisos de pedidos</strong>En iPhone: toca Compartir, “Agregar a pantalla de inicio” y abre el panel desde ahí para activarlos.</div>';
+}
+document.addEventListener('click', async e => {
+  if (e.target.id !== 'doPush') return;
+  const b = e.target; b.disabled = true;
+  try { if (await Notification.requestPermission() !== 'granted') throw new Error('permiso'); await subscribePush(); $('pushCard').innerHTML = '<div><strong>Avisos activados ✓</strong>Te avisaremos de cada pedido nuevo en este celular.</div>'; }
+  catch (x) { b.disabled = false; $('pushCard').querySelector('div').insertAdjacentHTML('beforeend', '<br><span style="color:#b91c1c">' + (x.message === 'permiso' ? 'Permite las notificaciones en tu navegador y vuelve a tocar.' : 'No se pudo activar. Intenta de nuevo.') + '</span>'); }
+});
 async function loadHome() {
-  $('hlist').innerHTML = `<div id="installCard" class="install" hidden></div><div id="kg"><p class="muted" style="text-align:center;padding:24px 0"><span class="spin" style="border-color:#d9d3ee;border-top-color:#6d28d9"></span> Cargando tu resumen…</p></div>`;
-  installCard();
+  $('hlist').innerHTML = `<div id="installCard" class="install" hidden></div><div id="pushCard" class="install" hidden></div><div id="kg"><p class="muted" style="text-align:center;padding:24px 0"><span class="spin" style="border-color:#d9d3ee;border-top-color:#6d28d9"></span> Cargando tu resumen…</p></div>`;
+  installCard(); pushCard();
   try {
     const [pr, od] = await Promise.all([api({ action: 'products' }), api({ action: 'orders' })]);
     products = pr.products; orders = od.orders; me.payouts = od.payouts || [];

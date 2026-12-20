@@ -57,6 +57,27 @@ async function vendorMail(orderId, ref) {
     await ref.update({ 'notified.vendor_preparacion': FieldValue.delete() });
     throw err;
   }
+  // aviso en el celular del vendedor (si activó las notificaciones)
+  for (const uid of c.o.sellerIds || []) await push.toVendor(uid, '📦 Pedido por enviar', `${c.o.folio} · ya está pagado, genera la guía en tu panel`).catch(err => console.warn('Push a vendedor:', err.message));
+}
+
+// Pedido en efectivo: avisa al vendedor al momento, porque el cliente va a su local (una sola vez)
+async function vendorCash(orderId) {
+  const ref = db().collection('orders').doc(orderId);
+  const o = await db().runTransaction(async tx => {
+    const x = (await tx.get(ref)).data();
+    if (!x || x.pickup !== true || x.notified?.vendor_cash || !(x.sellerIds || []).length) return null;
+    tx.update(ref, { 'notified.vendor_cash': FieldValue.serverTimestamp() });
+    return x;
+  });
+  if (!o) return;
+  for (const uid of o.sellerIds) {
+    await push.toVendor(uid, '💵 Pedido en efectivo', `${o.name} irá a tu local · ${o.folio}`).catch(err => console.warn('Push a vendedor:', err.message));
+    const v = (await db().doc(`vendors/${uid}`).get()).data();
+    if (!v?.email) continue;
+    const lines = (o.items || []).filter(i => i.sellerId === uid).map(i => `• ${i.qty} × ${i.name}${i.color ? ' (' + i.color + ')' : ''}`).join('\n');
+    await sendMail(v.email, `Pedido en efectivo · ${o.folio}`, `Hola ${v.storeName},\n\nUn cliente pidió y va a pagar en efectivo en tu local:\n\n${lines}\n\nTotal a cobrar: $${Number(o.total).toFixed(2)}\n\nCuando llegue, pídele su código de pedido (empieza con REF). Escríbelo en tu panel, en Pedidos, y toca "Cobrar y entregar".\n\nEntra a tu panel: https://astoz.online/panel\n\nASTOZ`).catch(err => console.warn('Correo a vendedor:', err.message));
+  }
 }
 
 module.exports = async function notify(orderId, forced) {
@@ -75,3 +96,4 @@ module.exports = async function notify(orderId, forced) {
     throw err;
   }
 };
+module.exports.vendorCash = vendorCash;

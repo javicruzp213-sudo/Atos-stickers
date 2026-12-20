@@ -193,6 +193,7 @@ module.exports = async (req, res) => {
       tx.set(ref, order);
       tx.set(d.doc(`settings/estado_${ref.id}`), { status: 'pendiente', folio, ...(pickup && { pickup: true, pickupLoc }) }); // estado público: lo usa el enlace del pedido
     });
+    if (pickup && order.sellerIds?.length) { try { await require('../_lib/notify').vendorCash(ref.id); } catch (err) { console.warn('Aviso a vendedor:', err.message); } } // el aviso nunca debe tumbar el pedido
     res.status(200).json({ id: ref.id, folio, due, total, items: order.items.map(({ name, qty }) => ({ name, qty })) });
   } catch (err) {
     if (!err.code || err.code === 502) console.error('Crear pedido:', err);
