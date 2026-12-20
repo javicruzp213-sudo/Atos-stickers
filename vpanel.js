@@ -131,7 +131,8 @@ async function loadHome() {
     const toShip = orders.filter(o => !o.ship && !o.pickup).length, cashDue = orders.filter(o => o.pickup && o.status !== 'entregado').length, net = orders.reduce((n, o) => n + o.net, 0), gross = orders.filter(sold).reduce((n, o) => n + o.amount, 0), paidOut = me.payouts.reduce((n, p) => n + p.amount, 0);
     const live = products.filter(p => !p.pending && p.available !== false).length, pend = products.filter(p => p.pending).length;
     const recent = orders.slice(0, 4).map(o => { const st = ostat(o); return `<button class="ro" data-go="orders" type="button"><div><strong>${esc(o.folio)}</strong><small>${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}`).join(', ')}</small></div><div class="am">${money(o.amount)}<br><span class="pill ${st[1]}">${st[0]}</span></div></button>`; }).join('');
-    $('kg').outerHTML = `<div class="bal"><span>Pendiente por depositar</span><b>${money(Math.max(0, net - paidOut))}</b><div class="bal-row"><div><small>Ventas</small><strong>${money(gross)}</strong></div><div><small>Ya depositado</small><strong>${money(paidOut)}</strong></div><div><small>Pedidos</small><strong>${orders.length}</strong></div></div></div>
+    const needLoc = me.cash && !me.hasLoc ? `<div class="card" style="border-color:#f3dba0;background:#fffbf0"><strong>Falta la ubicación de tu local</strong><p class="muted" style="margin:4px 0 10px">Tu tienda acepta pagos en efectivo, pero tus clientes no verán esa opción hasta que registres dónde recogen.</p><button class="main" data-go="ship" type="button">Configurar mi local</button></div>` : '';
+    $('kg').outerHTML = `${needLoc}<div class="bal"><span>Pendiente por depositar</span><b>${money(Math.max(0, net - paidOut))}</b><div class="bal-row"><div><small>Ventas</small><strong>${money(gross)}</strong></div><div><small>Ya depositado</small><strong>${money(paidOut)}</strong></div><div><small>Pedidos</small><strong>${orders.length}</strong></div></div></div>
       <div class="kgrid"><button class="kc${toShip || cashDue ? ' hot' : ''}" data-go="orders" type="button"><i>${I('truck')}</i><b>${toShip}${cashDue ? ` <small style="font-size:13px;color:var(--warn)">+${cashDue} en local</small>` : ''}</b><span>Pedidos por enviar</span></button><button class="kc" data-go="products" type="button"><i>${I('check')}</i><b>${live}</b><span>Stickers publicados</span></button><button class="kc${pend ? ' hot' : ''}" data-go="products" type="button"><i>${I('clock')}</i><b>${pend}</b><span>En revisión por ASTOZ</span></button><button class="kc" data-go="money" type="button"><i>${I('cash')}</i><b>${money(net)}</b><span>Te corresponde</span></button></div>
       <div class="sec"><h3>Pedidos recientes</h3>${orders.length ? '<button data-go="orders" type="button">Ver todos</button>' : ''}</div>
       <div class="card list0">${recent || '<div class="empty">Aún no tienes pedidos pagados.</div>'}</div>
@@ -252,10 +253,31 @@ $('olist').onclick = async e => {
 async function loadProfile() {
   let o; try { o = (await api({ action: 'profile' })).origin || {}; } catch (e) { return err(e.message); }
   const f = (n, l, ph = '', t = 'text') => `<label>${l}</label><input name="${n}" type="${t}" value="${esc(o[n] || '')}" placeholder="${esc(ph)}" required>`;
+  // Local para pagos en efectivo (solo si el admin activó el efectivo en esta tienda)
+  let pk = null; if (me.cash) { try { pk = (await api({ action: 'pickup' })).pickup || {}; } catch { pk = {}; } }
+  const cfHtml = pk ? `<form id="cf" class="card"><h2>Tu local para efectivo</h2><p class="muted">Aquí recogen y pagan tus clientes en efectivo. Verán esta dirección y el mapa al hacer su pedido.</p>
+    <label>Dirección del local</label><textarea name="address" required maxlength="150" rows="2" placeholder="Calle, número, colonia y referencias">${esc(pk.a || '')}</textarea>
+    <label>Horario (opcional)</label><input name="hours" maxlength="80" value="${esc(pk.h || '')}" placeholder="Lun a Sáb, 10:00 a 18:00">
+    <label>WhatsApp para que te avisen (opcional)</label><input name="whatsapp" type="tel" inputmode="numeric" maxlength="14" value="${esc(pk.w || '')}" placeholder="10 dígitos">
+    <label>Ubicación en el mapa</label><input name="coords" required value="${pk.lat != null ? esc(pk.lat + ', ' + pk.lng) : ''}" placeholder="20.6779450, -87.1270970">
+    <div class="acts"><button class="alt" type="button" id="geo">📍 Usar mi ubicación actual</button></div>
+    <p class="muted" style="margin:8px 0 0">Estando en tu local, toca el botón. O en Google Maps mantén presionado tu local y copia las coordenadas.</p><div id="cmap"></div>
+    <button class="main" type="submit" style="margin-top:14px">Guardar local</button></form>` : '';
   $('slist').innerHTML = `<form id="pf" class="card"><h2>Desde dónde envías</h2><p class="muted">Esta dirección es el remitente de tus guías. Los clientes la verán en la etiqueta.</p>
     ${f('name', 'Nombre del remitente', 'Tu tienda o tu nombre')}${f('phone', 'Teléfono (10 dígitos)', '5512345678', 'tel')}${f('zip', 'Código postal', '86400')}
     <div class="row"><div>${f('state', 'Estado')}</div><div>${f('city', 'Ciudad o municipio')}</div></div>${f('neighborhood', 'Colonia')}${f('street', 'Calle y número', 'Av. Juárez 123')}
-    <button class="main" type="submit" style="margin-top:14px">Guardar dirección</button></form>`;
+    <button class="main" type="submit" style="margin-top:14px">Guardar dirección</button></form>${cfHtml}`;
+  if (pk) {
+    const parseC = v => { const m = String(v).match(/(-?\d{1,3}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)/); return m ? [Number(m[1]), Number(m[2])] : null; };
+    const cm = () => { const c = parseC($('cf').elements.coords.value); $('cmap').innerHTML = c ? `<iframe title="Mapa" style="width:100%;height:190px;border:0;border-radius:12px;margin-top:10px" loading="lazy" src="https://maps.google.com/maps?q=${c[0]},${c[1]}&z=17&output=embed"></iframe>` : ''; };
+    $('cf').elements.coords.oninput = cm; cm();
+    $('geo').onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { $('cf').elements.coords.value = p.coords.latitude.toFixed(6) + ', ' + p.coords.longitude.toFixed(6); cm(); }, () => err('No pudimos obtener tu ubicación. Pega las coordenadas desde Google Maps.'), { enableHighAccuracy: true, timeout: 12000 }) : err('Tu navegador no permite usar la ubicación. Pega las coordenadas.');
+    $('cf').onsubmit = async e => {
+      e.preventDefault(); err(); const f = e.target.elements, c = parseC(f.coords.value);
+      if (!c) return err('Las coordenadas no se entienden. Ejemplo: 20.677945, -87.127097');
+      try { await api({ action: 'pickup', save: true, address: f.address.value, hours: f.hours.value, whatsapp: f.whatsapp.value, lat: c[0], lng: c[1] }); me.hasLoc = true; alert('Local guardado. Tus clientes ya pueden pagar en efectivo y verán este mapa.'); } catch (x) { err(x.message); }
+    };
+  }
   const zip = $('pf').elements.zip;
   zip.oninput = async () => {
     if (!/^\d{5}$/.test(zip.value)) return;

@@ -4,7 +4,7 @@ import { firebaseConfig, defaults, WHATSAPP, money, esc } from './config.js';
 import { initCompras, startPayment } from './compras.js';
 import { tellAdmin } from './push-client.js';
 import { initAccount } from './account.js';
-import { pickupCard } from './pickup.js';
+import { pickupCard, LOCS, locFor } from './pickup.js';
 
 const fbApp = initializeApp(firebaseConfig);
 const db = getFirestore(fbApp);
@@ -308,7 +308,7 @@ window.openProduct = id => {
       </div>
       <div class="pd-feat"><span>💧 Vinilo resistente al agua</span><span>✂️ Corte a contorno</span></div>
       <p class="pd-seller">Vendido y gestionado por <button type="button" class="pd-store" data-store="${esc(sellerOf(p))}">${esc(sellerOf(p))}</button></p>
-      <ul class="pd-trust"><li>🔒 ${p.sellerId && !cashSet.has(p.sellerId) ? 'Pago por transferencia, con folio de tu pedido' : 'Pago por transferencia o en efectivo (recoges en el local)'}</li><li>📦 Rastreo de tu guía en Mis pedidos</li>${p.wholesalePrice ? `<li>🏷️ Precio de mayoreo desde ${settings.wholesaleMin} piezas</li>` : ''}</ul>
+      <ul class="pd-trust"><li>🔒 ${p.sellerId && !(cashSet.has(p.sellerId) && LOCS[p.sellerId]) ? 'Pago por transferencia, con folio de tu pedido' : 'Pago por transferencia o en efectivo (recoges en el local)'}</li><li>📦 Rastreo de tu guía en Mis pedidos</li>${p.wholesalePrice ? `<li>🏷️ Precio de mayoreo desde ${settings.wholesaleMin} piezas</li>` : ''}</ul>
     </div>
     <p class="pd-ship">🚚 Envío a todo México · gratis desde ${money(settings.freeShippingMin)} MXN. El costo exacto se calcula al finalizar tu compra.</p>
     <div class="pd-bar"><button type="button" class="action pick-add" id="pickNow" data-confirm-color="${esc(p.id)}" data-now="1" ${list.length ? 'disabled' : ''}>Comprar ahora</button>
@@ -360,7 +360,8 @@ let coupon = null; // cupón aplicado: { code, percent }
 // Calcula siempre con los precios actuales del catálogo
 let pickup = false; // recoger y pagar en efectivo en el local
 let cashSet = new Set(); // tiendas que aceptan efectivo en el local (las marca el admin)
-const cashOK = () => { if (!cart.length) return false; const ss = new Set(cart.map(i => products.find(x => x.id === i.id)?.sellerId || '')); const [s] = [...ss]; return ss.size === 1 && (!s || cashSet.has(s)); }; // una sola tienda (o ASTOZ) por pedido en efectivo
+const cashOK = () => { if (!cart.length) return false; const ss = new Set(cart.map(i => products.find(x => x.id === i.id)?.sellerId || '')); const [s] = [...ss]; return ss.size === 1 && (!s || (cashSet.has(s) && !!LOCS[s])); };
+const cartLoc = () => locFor(products.find(x => x.id === cart[0]?.id)?.sellerId); // una sola tienda (o ASTOZ) por pedido en efectivo
 function totals() {
   // El precio de mayoreo depende de cuántas piezas lleva de ese sticker (sumando sus colores)
   const perProduct = {};
@@ -412,7 +413,7 @@ const shippingForm = () => { const p = savedAddr(); return `<form id="shipForm">
 // Oculta productos de vendedores sin aprobar y los de vendedores cuya cuota mensual no está al corriente
 async function visibleOnly(list) {
   let map = null;
-  try { const s = await getDoc(doc(db, 'settings', 'vendorPlans')); if (s.exists()) { map = s.data().map || {}; cashSet = new Set(s.data().cash || []); } } catch {}
+  try { const s = await getDoc(doc(db, 'settings', 'vendorPlans')); if (s.exists()) { map = s.data().map || {}; cashSet = new Set(s.data().cash || []); Object.keys(LOCS).forEach(k => delete LOCS[k]); Object.assign(LOCS, s.data().loc || {}); } } catch {}
   return list.filter(p => !p.pending && (!map || !p.sellerId || Number(map[p.sellerId]) > Date.now()));
 }
 
@@ -492,7 +493,7 @@ function renderCart() {
     ${cashOK() ? `<div class="ck-mode" role="group" aria-label="Cómo quieres tu pedido">
       <button type="button" class="${t.pickup ? '' : 'on'}" data-mode="ship"><b>🚚 Envío a domicilio</b><small>Pagas por transferencia</small></button>
       <button type="button" class="${t.pickup ? 'on' : ''}" data-mode="pickup"><b>💵 Recoger y pagar en efectivo</b><small>Sin costo de envío</small></button></div>` : ''}
-    ${t.pickup ? pickupCard() : `<div class="ck-rows">
+    ${t.pickup ? pickupCard(cartLoc()) : `<div class="ck-rows">
       <button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.truck}</span><span class="ck-rt"><strong>Envío</strong><small>${shipText}</small></span>${IC.chev}</button>
       ${true ? `<button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.pin}</span><span class="ck-rt"><strong>Enviar a</strong><small>${addr ? esc(addr) : 'Agrega tu dirección de entrega'}</small></span>${IC.chev}</button>` : ''}
     </div>`}
@@ -522,7 +523,7 @@ function renderDataStep(t) {
       <div class="field"><label>Nombre completo</label><input name="name" required maxlength="80" autocomplete="name"></div>
       <div class="field"><label>WhatsApp</label><input name="phone" type="tel" required pattern="[0-9 +]{10,16}" maxlength="16" autocomplete="tel"></div>
       <div class="field"><label>Correo (opcional, para avisos de tu pedido)</label><input name="email" type="email" maxlength="120" autocomplete="email"></div>
-      ${t.pickup ? pickupCard() : `<div class="field"><label>Calle, número y referencias</label><textarea name="address" required maxlength="150"></textarea></div>`}
+      ${t.pickup ? pickupCard(cartLoc()) : `<div class="field"><label>Calle, número y referencias</label><textarea name="address" required maxlength="150"></textarea></div>`}
       ${t.free && !t.pickup ? '<div class="field"><label>Colonia, municipio, estado y C.P.</label><input name="area" required maxlength="140"></div>' : ''}
       ${t.wholesale && !t.pickup ? `<div class="field"><label>¿Cuánto pagas ahora?</label><select name="plan"><option value="anticipo">Anticipo ${settings.depositPercent}%: ${money(t.total * settings.depositPercent / 100)}</option><option value="total">Total: ${money(t.total)}</option></select></div>` : ''}
       ${window.atosAuth?.user && !t.pickup ? '<label class="check-row"><input type="checkbox" name="saveAddr"> Guardar esta dirección en mi cuenta</label>' : ''}

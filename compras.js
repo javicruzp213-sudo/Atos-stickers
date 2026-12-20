@@ -2,7 +2,7 @@
 import { doc, getDoc, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { WHATSAPP, money, esc } from './config.js';
 import { tellAdmin, pushButton, syncPush } from './push-client.js';
-import { pickupCard } from './pickup.js';
+import { pickupCard, PICKUP } from './pickup.js';
 
 // Las compras se guardan por cuenta: otra cuenta en el mismo teléfono no ve las ajenas
 let uid = null;
@@ -78,14 +78,15 @@ function stepTransfer(id) {
 const isPickup = o => !!(o.pickup || live[o.id]?.pickup);
 // Pago en efectivo: se paga al recoger el pedido en el local
 function stepCash(id) {
-  const o = find(id);
+  const o = find(id), loc = o.pickupLoc || live[id]?.pickupLoc || PICKUP, own = !loc.s || loc.s === 'ASTOZ';
   open = null;
+  const wlink = loc.w ? `https://wa.me/52${String(loc.w).replace(/\D/g, '')}?text=${encodeURIComponent(`Hola, hice el pedido ${reference(id)} en ASTOZ y lo voy a recoger y pagar en efectivo. ¿A qué hora los encuentro?`)}` : own ? wa(`Hola ASTOZ, hice el pedido ${reference(id)} y lo voy a recoger y pagar en efectivo. ¿A qué hora los encuentro?`) : '';
   modal(`<p class="pay-step">Pedido registrado ✓</p>
     <h2>Paga ${money(o.due)} en efectivo al recogerlo</h2>
     <p class="muted">No necesitas transferir ni mandar comprobante. Ve al local, dile tu código y paga ahí.</p>
     ${row('Tu código de pedido', reference(id))}
-    ${pickupCard()}
-    <a class="action pay-main" href="${wa(`Hola ASTOZ, hice el pedido ${reference(id)} y lo voy a recoger y pagar en efectivo. ¿A qué hora los encuentro?`)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Avisar por WhatsApp que voy</a>
+    ${pickupCard(loc)}
+    ${wlink ? `<a class="action pay-main" href="${wlink}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Avisar por WhatsApp que voy</a>` : ''}
     ${linkBox(id)}`);
 }
 
@@ -330,7 +331,7 @@ async function refresh() {
       const d = snap.data();
       const s = live[o.id] ||= {};
       if (s.trackingNumber !== d.trackingNumber) Object.assign(s, { checked: 0, step: 0, label: '', event: '', eventDate: null });
-      Object.assign(s, { pickup: !!d.pickup, status: d.status, folio: d.folio, trackingNumber: d.trackingNumber, carrier: d.carrier || 'Paquetería', deliveredAt: d.deliveredAt?.toMillis?.() });
+      Object.assign(s, { pickup: !!d.pickup, pickupLoc: d.pickupLoc, status: d.status, folio: d.folio, trackingNumber: d.trackingNumber, carrier: d.carrier || 'Paquetería', deliveredAt: d.deliveredAt?.toMillis?.() });
       if (s.trackingNumber) await track(s);
     } catch (err) { console.error('Estado:', err); }
   }));

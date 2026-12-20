@@ -129,6 +129,14 @@ module.exports = async (req, res) => {
     const pickup = b.pickup === true; // recoge y paga en efectivo en el local
     const cashIds = new Set(planDoc && planDoc.exists ? planDoc.data().cash || [] : []); // tiendas que aceptan efectivo en el local
     if (pickup && (new Set(pre.map(l => l.sellerId || '')).size > 1 || pre.some(l => l.sellerId && !cashIds.has(l.sellerId)))) throw fail(409, 'El pago en efectivo solo aplica a stickers de una misma tienda que lo acepte. Separa tus stickers o paga con envío.');
+    // Local donde se recoge: el de la tienda del vendedor (lo configura en su panel) o el de ASTOZ
+    let pickupLoc = null;
+    if (pickup) {
+      const sid = pre[0]?.sellerId || '', l = sid && planDoc && planDoc.exists ? (planDoc.data().loc || {})[sid] : null;
+      if (sid && !l) throw fail(409, 'Esta tienda todavía no configura su local para pagos en efectivo. Paga con envío.');
+      const t = (v, n) => String(v || '').slice(0, n);
+      pickupLoc = sid ? { s: t(l.s, 60), a: t(l.a, 150), h: t(l.h, 80), w: t(l.w, 10), lat: Number(l.lat), lng: Number(l.lng) } : { s: 'ASTOZ', a: '', h: '', w: '', lat: 20.677945, lng: -87.127097 };
+    }
     const free = subtotal >= Number(cfg.freeShippingMin);
     // Cupón (opcional): descuenta un % del subtotal de los stickers, no del envío
     const code = couponCode(b.coupon);
@@ -169,7 +177,7 @@ module.exports = async (req, res) => {
       items: pre.map(({ id, name, qty, price, color, sellerId }) => ({ id, name, qty, price, ...(color && { color }), ...(sellerId && { sellerId }) })),
       sellerIds: [...new Set(pre.map(l => l.sellerId).filter(Boolean))],
       ...(coupon && { coupon: { ...coupon, discount } }),
-      ...(pickup && { pickup: true, payMethod: 'efectivo' }),
+      ...(pickup && { pickup: true, payMethod: 'efectivo', pickupLoc }),
       shipping, carrier, total, paid: 0, status: 'pendiente', stockDeducted: true, createdAt: FieldValue.serverTimestamp()
     };
     // Aparta el stock y crea el pedido en una sola operación; si alguien se adelantó, falla
@@ -183,7 +191,7 @@ module.exports = async (req, res) => {
       if (cents(now.lines.reduce((n, l) => n + l.amount, 0)) !== subtotal) throw fail(409, 'Cambió un precio. Revisa el carrito antes de pagar.');
       now.updates.forEach((upd, n) => { if (Object.keys(upd).length) tx.update(refs[n], upd); });
       tx.set(ref, order);
-      tx.set(d.doc(`settings/estado_${ref.id}`), { status: 'pendiente', folio, ...(pickup && { pickup: true }) }); // estado público: lo usa el enlace del pedido
+      tx.set(d.doc(`settings/estado_${ref.id}`), { status: 'pendiente', folio, ...(pickup && { pickup: true, pickupLoc }) }); // estado público: lo usa el enlace del pedido
     });
     res.status(200).json({ id: ref.id, folio, due, total, items: order.items.map(({ name, qty }) => ({ name, qty })) });
   } catch (err) {

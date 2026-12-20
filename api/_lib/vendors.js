@@ -156,7 +156,7 @@ async function admin(b, req) {
     const snap = await col.get();
     for (const d of snap.docs) { const v = d.data(); if (v.status === 'aprobado') await remind(d.ref, v).catch(() => {}); }
     const pays = await db().collection('vendorDocs').where('status', '==', 'pendiente').get().catch(() => ({ docs: [] }));
-    return { pendingPayments: pays.docs.filter(d => d.data().kind === 'pay').length, vendors: snap.docs.map(d => { const v = d.data(), pl = planOf(v); return { id: d.id, storeName: v.storeName, email: v.email, status: v.status, clabeLast4: v.clabeLast4, exception: !!v.exception, cashPickup: !!v.cashPickup, plan: v.status === 'aprobado' ? { state: pl.state, paidUntil: pl.paidUntil, proofPending: pl.proofPending } : null, createdAt: v.createdAt?.toMillis?.() || 0 }; }).sort((a, z) => z.createdAt - a.createdAt) };
+    return { pendingPayments: pays.docs.filter(d => d.data().kind === 'pay').length, vendors: snap.docs.map(d => { const v = d.data(), pl = planOf(v); return { id: d.id, storeName: v.storeName, email: v.email, status: v.status, clabeLast4: v.clabeLast4, exception: !!v.exception, cashPickup: !!v.cashPickup, hasLoc: !!v.pickup, plan: v.status === 'aprobado' ? { state: pl.state, paidUntil: pl.paidUntil, proofPending: pl.proofPending } : null, createdAt: v.createdAt?.toMillis?.() || 0 }; }).sort((a, z) => z.createdAt - a.createdAt) };
   }
   if (b.action === 'payments') {
     const snap = await db().collection('vendorDocs').where('status', '==', 'pendiente').get();
@@ -285,9 +285,9 @@ function planOf(v) {
 // Mapa público uid → hasta cuándo está al corriente (la tienda oculta los productos de quien no lo está)
 async function publishPlans() {
   const snap = await db().collection('vendors').where('status', '==', 'aprobado').get(), map = {};
-  const cash = [];
-  snap.docs.forEach(d => { const pl = planOf(d.data()); map[d.id] = pl.locked ? 0 : pl.paidUntil; if (d.data().cashPickup) cash.push(d.id); }); // cash: tiendas que aceptan efectivo en el local
-  await db().doc('settings/vendorPlans').set({ map, cash, updatedAt: Date.now() });
+  const cash = [], loc = {};
+  snap.docs.forEach(d => { const v = d.data(), pl = planOf(v); map[d.id] = pl.locked ? 0 : pl.paidUntil; if (v.cashPickup) { cash.push(d.id); if (v.pickup) loc[d.id] = { s: v.storeName, ...v.pickup }; } }); // cash: tiendas que aceptan efectivo; loc: su local
+  await db().doc('settings/vendorPlans').set({ map, cash, loc, updatedAt: Date.now() });
 }
 // Cuentas con acceso de vendedor por excepción (sin registro completo). Requiere correo verificado, para que nadie se haga pasar por ellas.
 const EXCEPTIONS = ['mxdinocruz@gmail.com'];
@@ -365,7 +365,7 @@ async function panel(b) {
     return s;
   };
   const plan = planOf(vendor);
-  if (b.action === 'me') { remind(vref, vendor).catch(() => {}); return { storeName: vendor.storeName, commission, plan }; }
+  if (b.action === 'me') { remind(vref, vendor).catch(() => {}); return { storeName: vendor.storeName, commission, plan, cash: !!vendor.cashPickup, hasLoc: !!vendor.pickup }; }
   if (b.action === 'plan') {
     const st = (await db().doc('settings/store').get()).data() || {};
     return { plan, bank: { beneficiary: st.beneficiary || '', bank: st.bank || '', clabe: st.clabe || '' }, concept: `CUOTA ${vendor.storeName}`.slice(0, 40) };
@@ -463,6 +463,20 @@ async function panel(b) {
     await ref.update({ [`vendorShip.${uid}`]: { carrier, tracking, at: Date.now() } });
     await afterShip(ref.id);
     return { ok: true };
+  }
+  if (b.action === 'pickup') {
+    // Local donde los clientes recogen y pagan en efectivo (se publica para el mapa de la tienda)
+    if (b.save) {
+      const t = (v, n) => String(v || '').trim().slice(0, n), lat = Number(b.lat), lng = Number(b.lng);
+      const o = { a: t(b.address, 150), h: t(b.hours, 80), w: t(b.whatsapp, 20).replace(/\D/g, '').slice(-10), lat, lng };
+      if (o.a.length < 5) throw fail(400, 'Escribe la dirección de tu local.');
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) throw fail(400, 'Marca la ubicación de tu local: usa “Usar mi ubicación” o pega las coordenadas de Google Maps.');
+      if (o.w && o.w.length !== 10) throw fail(400, 'El WhatsApp debe tener 10 dígitos.');
+      await vref.update({ pickup: o });
+      await publishPlans().catch(e => console.warn('Planes:', e.message));
+      return { pickup: o };
+    }
+    return { pickup: vendor.pickup || null, cash: !!vendor.cashPickup };
   }
   if (b.action === 'profile') {
     if (b.save) {
