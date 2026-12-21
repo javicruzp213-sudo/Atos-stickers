@@ -305,9 +305,14 @@ window.openProduct = id => {
   const img = String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : '<span class="pd-ph">Sin imagen</span>';
   const dot = (c, hidden) => { const have = cart.find(i => sameLine(i, p.id, c))?.qty || 0, left = Math.max(0, colorLeft(p, c) - have), max = Math.min(left, room);
     return `<button type="button" class="dot${max <= 0 ? ' out' : ''}${hidden ? ' on' : ''}" ${hidden ? 'hidden' : ''} role="radio" aria-checked="${!!hidden}" data-pick="${esc(c)}" data-max="${max === Infinity ? 100000 : max}" data-have="${have}" data-left="${colorLeft(p, c) === Infinity ? '' : colorLeft(p, c)}" ${max <= 0 ? 'disabled' : ''} aria-label="${esc(c || 'Único')}">${c ? `<span style="background:${esc(colorHex(c))}"></span>` : ''}</button>`; };
+  const sn = sellerOf(p), official = sn === 'ASTOZ';
+  const more = [...products.filter(x => x.id !== p.id && stockLevel(x).cls !== 'soldout')].sort((x, y) => (sellerOf(y) === sn) - (sellerOf(x) === sn)).slice(0, 4);
   cartModal(`<div class="ck pd">
     <button type="button" class="ck-back" onclick="closeModal()">← Volver</button>
-    <div class="pd-img"><span class="tag ${lv.cls}">${lv.text}</span>${img}</div>
+    <div class="pd-grid">
+    <div class="pd-gal"><div class="pd-img"><span class="tag ${lv.cls}">${lv.text}</span>${img}</div></div>
+    <div class="pd-info">
+    <p class="pd-by">Por <button type="button" class="pd-store" data-store="${esc(sn)}">${esc(sn)}</button> <span class="gok" title="${official ? 'Tienda oficial' : 'Vendedor verificado'}">✔</span></p>
     <h2 class="pd-name">${esc(p.name)}</h2>
     <div class="pd-price"><strong>${money(p.price)}</strong> <small>MXN</small></div>
     ${p.wholesalePrice ? `<span class="pd-chip">Mayoreo: ${money(p.wholesalePrice)} c/u (desde ${settings.wholesaleMin} pzas)</span>` : ''}
@@ -320,13 +325,14 @@ window.openProduct = id => {
         <div class="qty-row"><span class="muted">Cantidad${n !== Infinity && n <= 50 ? ` (${n} disponibles)` : ''}</span><span class="stepper big"><button type="button" data-qstep="-1" aria-label="Quitar uno">−</button><input id="qtyInput" type="number" inputmode="numeric" min="1" value="1" aria-label="Cantidad"><button type="button" data-qstep="1" aria-label="Agregar uno">+</button></span></div>
         <div class="qty-total" id="qtyTotal"></div><p class="muted" id="qtyHint"></p>
       </div>
-      <div class="pd-feat"><span>💧 Vinilo resistente al agua</span><span>✂️ Corte a contorno</span></div>
-      <p class="pd-seller">Vendido y gestionado por <button type="button" class="pd-store" data-store="${esc(sellerOf(p))}">${esc(sellerOf(p))}</button></p>
-      <ul class="pd-trust"><li>🔒 ${p.sellerId && !(cashSet.has(p.sellerId) && LOCS[p.sellerId]) ? 'Pago por transferencia, con folio de tu pedido' : 'Pago por transferencia o en efectivo (recoges en el local)'}</li><li>📦 Rastreo de tu guía en Mis pedidos</li>${p.wholesalePrice ? `<li>🏷️ Precio de mayoreo desde ${settings.wholesaleMin} piezas</li>` : ''}</ul>
+      <div class="pd-bar"><button type="button" class="action pick-add" id="pickNow" data-confirm-color="${esc(p.id)}" data-now="1" ${list.length ? 'disabled' : ''}>Comprar ahora</button>
+        <button type="button" class="pick-now" id="pickAdd" data-confirm-color="${esc(p.id)}" ${list.length ? 'disabled' : ''}>${list.length ? 'Elige un color' : 'Agregar al carrito'}</button></div>
     </div>
-    <p class="pd-ship">🚚 Envío a todo México · gratis desde ${money(settings.freeShippingMin)} MXN. El costo exacto se calcula al finalizar tu compra.</p>
-    <div class="pd-bar"><button type="button" class="action pick-add" id="pickNow" data-confirm-color="${esc(p.id)}" data-now="1" ${list.length ? 'disabled' : ''}>Comprar ahora</button>
-      <button type="button" class="pick-now" id="pickAdd" data-confirm-color="${esc(p.id)}" ${list.length ? 'disabled' : ''}>${list.length ? 'Elige un color' : 'Agregar al carrito'}</button></div>
+    <div class="pd-ship"><span class="pd-sico">🚚</span><div><b>Envío a todo México</b><small>Gratis desde ${money(settings.freeShippingMin)} MXN. El costo exacto se calcula al finalizar tu compra.</small></div></div>
+    <ul class="pd-trust"><li>🔒 ${p.sellerId && !(cashSet.has(p.sellerId) && LOCS[p.sellerId]) ? 'Pago por transferencia, con folio de tu pedido' : 'Pago por transferencia o en efectivo (recoges en el local)'}</li><li>📦 Rastreo de tu guía en Mis pedidos</li>${p.wholesalePrice ? `<li>🏷️ Precio de mayoreo desde ${settings.wholesaleMin} piezas</li>` : ''}<li>💧 Vinilo resistente al agua · ✂️ Corte a contorno</li></ul>
+    <button type="button" class="pd-seller-card" data-store="${esc(sn)}"><span class="sav">${esc(sn.trim()[0] || 'A').toUpperCase()}</span><span><b>${esc(sn)}</b><small>${official ? 'Tienda oficial' : '✔ Vendedor verificado'} · ver todos sus stickers</small></span><i>›</i></button>
+    </div></div>
+    ${more.length ? `<section class="pd-more"><h3>También te pueden gustar</h3><div class="pd-mgrid">${more.map(miniCard).join('')}</div></section>` : ''}
   </div>`);
   if (!list.length) syncQty();
 };
