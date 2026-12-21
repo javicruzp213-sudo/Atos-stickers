@@ -1942,6 +1942,7 @@
     .vend .check-row input { margin-top: 3px; flex: none; }
   .sell-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;padding:12px 14px;border-radius:14px;background:#efeafd;color:#4c1d95;text-decoration:none;font-size:14px}.sell-strip span{font-weight:700;white-space:nowrap}
 </style>
+  <link rel="stylesheet" href="ui2.css">
 </head>
 <body>
 <noscript><h1>ASTOZ · Stickers de vinilo</h1><p>Stickers de vinilo sueltos, por mayoreo y personalizados con envíos a todo México. Activa JavaScript para ver el catálogo y comprar.</p></noscript>
@@ -2007,6 +2008,15 @@
       </div>
     </div>
   </header>
+  <div class="subnav" aria-label="Secciones de la tienda"><div class="wrap">
+    <a href="#catalogo">Catálogo</a>
+    <button type="button" data-q="mayoreo">Mayoreo</button>
+    <button type="button" data-q="personaliza">Personalizar</button>
+    <a href="#compras">Mis compras</a>
+    <a href="#rastreo">Rastrear envío</a>
+    <a href="/vender.html">Vender en ASTOZ</a>
+    <span class="sn-end">🚚 Enviamos a todo México · Envío gratis desde $799</span>
+  </div></div>
 
   <div class="auth-bg" id="authBg"></div>
 
@@ -2014,13 +2024,24 @@
     <div class="home-top" id="inicio" data-view="inicio">
       <div class="loc-strip"><div class="wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.2A7 7 0 0119 9.8C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.6"/></svg><span>Enviar a todo México · Envío gratis desde <span data-free-min>$799</span></span></div></div>
       <div class="wrap">
-        <div class="hero-card">
-          <div class="hc-text"><h1>STICKERS DE VINILO</h1><p class="hc-may">Mayoreo desde <span id="heroMay">$23</span> c/u</p><p class="hc-tag">Decora. Personaliza. <em>Destaca.</em></p></div>
-          <div class="hero-art" aria-label="Stickers die-cut ASTOZ">
-            <div class="hero-sticker a"><span class="logo" role="img" aria-label="ASTOZ"></span></div>
-            <div class="hero-sticker b"><svg width="60" height="60" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M21 23l5 5m0-5l-5 5M38 23l5 5m0-5l-5 5" stroke="#111" stroke-width="4" stroke-linecap="round"/><path d="M19 38c3.5 6 22.5 6 26 0" stroke="#111" stroke-width="4" stroke-linecap="round"/></svg></div>
-            <div class="hero-sticker c">TU <em>ESTILO</em></div>
+        <div class="hx">
+          <div class="hx-text">
+            <span class="hx-chip hc-may">Mayoreo desde <b id="heroMay">$23</b> c/u</span>
+            <h1>Stickers de vinilo que <em>hacen destacar</em></h1>
+            <p>Sueltos, por mayoreo o personalizados con tu diseño. Resistentes al agua, con envío a todo México.</p>
+            <div class="hx-cta"><a class="hx-b1" href="#catalogo">Ver catálogo</a><button type="button" class="hx-b2" onclick="openWholesale()">Personalizar el mío</button></div>
           </div>
+          <div class="hx-art" aria-label="Stickers ASTOZ">
+            <div class="hx-s a"><img src="logo-astoz.png" alt="ASTOZ"></div>
+            <div class="hx-s b"><svg width="54" height="54" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M21 23l5 5m0-5l-5 5M38 23l5 5m0-5l-5 5" stroke="#111" stroke-width="4" stroke-linecap="round"/><path d="M19 38c3.5 6 22.5 6 26 0" stroke="#111" stroke-width="4" stroke-linecap="round"/></svg></div>
+            <div class="hx-s c">TU <em>ESTILO</em></div>
+          </div>
+        </div>
+        <div class="perks">
+          <div class="perk"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h11v10H2zM13 9h4.5L21 12.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></i><div><b>Envíos a todo México</b><span>Con guía y rastreo</span></div></div>
+          <div class="perk"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></i><div><b>Compra segura</b><span>Transferencia o efectivo</span></div></div>
+          <div class="perk"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg></i><div><b>Precio de mayoreo</b><span>Desde 10 piezas</span></div></div>
+          <div class="perk"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 5 6.5 5 10a5 5 0 01-10 0c0-3.5 2-6 5-10z"/></svg></i><div><b>Vinilo resistente</b><span>Agua y sol</span></div></div>
         </div>
         <div class="quick" role="navigation" aria-label="Accesos rápidos">
           <button type="button" data-q="todos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="14" height="14" rx="2"/><path d="M8 3h12v12"/></svg><span>Todos</span></button>
@@ -2028,9 +2049,15 @@
           <button type="button" data-q="mayoreo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg><span>Mayoreo</span></button>
           <button type="button" data-q="pulpo"><img src="don-pulpo.jpg" alt="" width="52" height="52"><span>Don Pulpo</span></button>
         </div>
-        <a class="sell-strip" href="/vender.html"><strong>¿Quieres vender tus stickers?</strong><span>Abre tu tienda en ASTOZ →</span></a>
       </div>
     </div>
+
+    <section class="section-tight" id="tiendasRow" data-view="inicio" hidden>
+      <div class="wrap">
+        <div class="section-head"><h2>Tiendas en ASTOZ</h2></div>
+        <div class="stores" id="storesList"></div>
+      </div>
+    </section>
 
     <section class="section-tight" id="destacados" data-view="inicio">
       <div class="wrap">
@@ -2094,9 +2121,11 @@
         </div>
         <input type="search" id="searchInput" class="search" placeholder="Buscar sticker..." aria-label="Buscar sticker" oninput="filterProducts()" hidden>
         <div class="store-head" id="storeHead" hidden></div>
+        <div class="cat-grid"><aside class="cat-side"><p class="cs-h">Filtrar y ordenar</p>
         <div class="ctabs" id="catTabs" role="tablist" aria-label="Categorías" hidden></div>
         <span id="catCount" class="muted"></span>
         <div class="cat-bar"><select id="catSeller" aria-label="Tienda" hidden></select><select id="catSort" aria-label="Ordenar"><option value="recientes">Recomendados</option><option value="menor">Precio: menor a mayor</option><option value="mayor">Precio: mayor a menor</option></select></div>
+        </aside><div class="cat-main">
         <p class="muted" id="searchEmpty" hidden>No encontramos stickers con esa búsqueda.</p>
         <div class="products" id="products">
           <div class="empty-catalog">
@@ -2104,6 +2133,7 @@
             Pronto agregaremos nuestros diseños de vinilo disponibles.
           </div>
         </div>
+        </div></div>
       </div>
     </section>
 
@@ -2147,6 +2177,8 @@
     </section>
 
   </main>
+
+  <section class="section-tight sell-wrap" data-view="inicio"><div class="wrap"><div class="sellband"><div><h2>Vende tus stickers en ASTOZ</h2><p>Abre tu tienda, recibe pedidos y genera tus guías de envío. Solo $300 al mes, sin comisión por venta.</p></div><a class="sb-btn" href="/vender.html">Abrir mi tienda →</a></div></div></section>
 
   <footer id="contacto">
     <div class="wrap">

@@ -65,7 +65,7 @@ function toast(html) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 4500);
 }
 
-const FEATURED = 9; // el inicio muestra 2 a la vista y unos 7 más al deslizar a la izquierda; el resto está en "Ver todo el catálogo"
+const FEATURED = 10; // el inicio muestra 2 a la vista y unos 7 más al deslizar a la izquierda; el resto está en "Ver todo el catálogo"
 const stockOf = p => (typeof p.stock === 'number' ? p.stock : Infinity);
 const inStock = p => p.available && stockOf(p) > 0;
 const maxQty = p => Math.min(1000, stockOf(p));
@@ -149,11 +149,24 @@ let pendingStore = typeof window.__store === 'string' ? window.__store : null;
 window.openStore = name => { pendingStore = name; if (typeof products !== 'undefined' && products.length) { catSeller = name; catSel = 'Todos'; pendingStore = null; renderCatalog(); } };
 const sellerName = p => (p.seller || '').trim() || 'ASTOZ';
 let MULTI = false;
+const cashFor = p => !p.sellerId || (cashSet.has(p.sellerId) && !!LOCS[p.sellerId]); // ¿se puede pagar en efectivo en el local?
 const miniCard = p => {
-  const lv = stockLevel(p), out = lv.cls === 'soldout';
+  const lv = stockLevel(p), out = lv.cls === 'soldout', own = sellerName(p) === 'ASTOZ';
   const img = String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : '<div class="no-image">Sin imagen</div>';
-  return `<article class="gcard${out ? ' out' : ''}" data-open="${esc(p.id)}"><div class="gimg" data-open="${esc(p.id)}">${img}${out ? '<span class="gtag">Agotado</span>' : ''}<button type="button" class="fav${isFav(p.id) ? ' on' : ''}" data-fav="${esc(p.id)}" aria-pressed="${isFav(p.id)}" aria-label="Guardar ${esc(p.name)} en favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.4 4.8 6.6 4.8c2 0 3.7 1.1 5.4 3.2 1.7-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.4-1.8 4.7-9.3 9.3-9.3 9.3z"/></svg></button></div><h3 data-open="${esc(p.id)}">${esc(p.name)}</h3><div class="gprice">${money(p.price)} <small>MXN</small></div>${MULTI ? `<button type="button" class="gsell" data-store="${esc(sellerName(p))}">${esc(sellerName(p))}</button>` : ''}${p.wholesalePrice ? `<div class="gmay">Mayoreo ${money(p.wholesalePrice)}</div>` : ''}</article>`;
+  const tag = out ? '<span class="gtag">Agotado</span>' : lv.cls === 'low' ? '<span class="gtag low">¡Últimas piezas!</span>' : '';
+  return `<article class="gcard${out ? ' out' : ''}" data-open="${esc(p.id)}"><div class="gimg" data-open="${esc(p.id)}">${img}${tag}<button type="button" class="fav${isFav(p.id) ? ' on' : ''}" data-fav="${esc(p.id)}" aria-pressed="${isFav(p.id)}" aria-label="Guardar ${esc(p.name)} en favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.4 4.8 6.6 4.8c2 0 3.7 1.1 5.4 3.2 1.7-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.4-1.8 4.7-9.3 9.3-9.3 9.3z"/></svg></button></div>
+    <div class="gbody"><h3 data-open="${esc(p.id)}">${esc(p.name)}</h3><div class="gprice">${money(p.price)} <small>MXN</small></div>${p.wholesalePrice ? `<div class="gmay">Mayoreo desde ${money(p.wholesalePrice)} c/u</div>` : ''}
+    <div class="gship">Envío a todo México${cashFor(p) ? ' · <span class="gcash">Efectivo</span>' : ''}</div>
+    <div class="gseller">${own ? 'Por <b>ASTOZ</b> · Tienda oficial' : `Por <button type="button" class="gsell" data-store="${esc(sellerName(p))}">${esc(sellerName(p))}</button> <span class="gok" title="Vendedor verificado">✔</span>`}</div></div></article>`;
 };
+// Fila de tiendas del inicio
+function renderStores() {
+  const box = $('tiendasRow'); if (!box) return;
+  const map = new Map(); products.forEach(p => map.set(sellerName(p), (map.get(sellerName(p)) || 0) + 1));
+  box.hidden = map.size < 2;
+  const names = [...map.keys()].sort((x, y) => x === 'ASTOZ' ? -1 : y === 'ASTOZ' ? 1 : x.localeCompare(y, 'es'));
+  $('storesList').innerHTML = names.map(n => `<a class="scard" href="#tienda/${encodeURIComponent(n)}"><span class="sav">${esc(n.trim()[0] || 'A').toUpperCase()}</span><div><b>${esc(n)}</b><small>${n === 'ASTOZ' ? 'Tienda oficial · ' : '✔ Verificado · '}${map.get(n)} sticker${map.get(n) === 1 ? '' : 's'}</small></div></a>`).join('');
+}
 function renderCatalog() {
   const catOf = p => (p.category || '').trim();
   const cats = [...new Set(products.map(catOf).filter(Boolean))];
@@ -169,7 +182,8 @@ function renderCatalog() {
   ss.innerHTML = '<option value="">Todas las tiendas</option>' + sellers.map(s => `<option value="${esc(s)}"${s === catSeller ? ' selected' : ''}>${esc(s)}</option>`).join('');
   const head = $('storeHead'), n = products.filter(p => sellerName(p) === catSeller).length;
   head.hidden = !catSeller;
-  head.innerHTML = catSeller ? `<span class="sh-ava">${esc(catSeller.trim()[0] || 'A').toUpperCase()}</span><div><strong>${esc(catSeller)}</strong><small>${n} sticker${n === 1 ? '' : 's'}</small></div><button type="button" data-store="">Ver todas las tiendas</button>` : '';
+  const sid = products.find(p => sellerName(p) === catSeller)?.sellerId, lo = sid ? LOCS[sid] : null, cash = catSeller === 'ASTOZ' || (sid && cashSet.has(sid) && !!lo);
+  head.innerHTML = catSeller ? `<span class="sh-ava">${esc(catSeller.trim()[0] || 'A').toUpperCase()}</span><div><strong>${esc(catSeller)}</strong><em class="sh-ok">${catSeller === 'ASTOZ' ? 'Tienda oficial' : '✔ Vendedor verificado'}</em><small>${n} sticker${n === 1 ? '' : 's'}${cash ? ' · 💵 Recoge y paga en efectivo' + (lo?.a ? ' · ' + esc(lo.a) : '') : ''}</small></div><button type="button" data-store="">Ver todas las tiendas</button>` : '';
   let list = (catSel === 'Todos' ? [...products] : products.filter(p => catOf(p) === catSel)).filter(p => !catSeller || sellerName(p) === catSeller);
   if (catSort === 'menor') list.sort((a, b) => a.price - b.price);
   else if (catSort === 'mayor') list.sort((a, b) => b.price - a.price);
@@ -188,7 +202,7 @@ function renderProducts() {
   const wmin = Math.min(...products.filter(p => p.wholesalePrice > 0).map(p => p.wholesalePrice));
   if ($('heroMay')) $('heroMay').textContent = Number.isFinite(wmin) ? money(wmin).replace(/\.00$/, '') : '';
   $('heroMay')?.closest('.hc-may')?.toggleAttribute('hidden', !Number.isFinite(wmin));
-  renderCatalog();
+  renderCatalog(); renderStores();
   // Inicio: 4 de muestra; con una categoría elegida se ven todos los de esa categoría
   const sorted = [...products].sort((a, b) => inStock(b) - inStock(a));
   const shown = chip === 'Todos' ? sorted.slice(0, FEATURED) : sorted.filter(p => chip === 'Mayoreo' ? p.wholesalePrice > 0 : (p.category || '').trim() === chip);
@@ -789,12 +803,13 @@ try {
 
 
 // Accesos rápidos del inicio
-document.querySelector('.quick')?.addEventListener('click', e => {
+document.querySelectorAll('.quick, .subnav').forEach(box => box.addEventListener('click', e => {
   const q = e.target.closest('[data-q]')?.dataset.q;
   if (!q) return;
   if (q === 'personaliza') return window.openWholesale();
   if (q === 'pulpo') return window.toggleAI?.();
   chip = q === 'mayoreo' ? 'Mayoreo' : 'Todos';
   renderProducts();
-  $('destacados')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
+  if (location.hash && location.hash !== '#inicio' && location.hash !== '#') location.hash = 'inicio';
+  setTimeout(() => $('destacados')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+}));
