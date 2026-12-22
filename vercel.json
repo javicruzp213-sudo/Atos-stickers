@@ -5,6 +5,10 @@
       "destination": "/vender.html"
     },
     {
+      "source": "/pagos",
+      "destination": "/pagos.html"
+    },
+    {
       "source": "/panel",
       "destination": "/vendedor-panel.html"
     }

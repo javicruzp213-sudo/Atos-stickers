@@ -562,4 +562,4 @@ async function handle(req, res, b) {
   }
 }
 
-module.exports = { handle, encrypt, decrypt, clabeOk, CURP };
+module.exports = { handle, encrypt, decrypt, clabeOk, CURP, keyBuf };
