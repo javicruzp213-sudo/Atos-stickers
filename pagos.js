@@ -12,6 +12,9 @@ const fdate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return
 const fmonth = k => { const [y, m] = k.split('-'); return `${MES[+m - 1]} ${y}`; };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+let tt;
+const toast = (t, bad) => { const e = $('toast'); e.textContent = t; e.className = bad ? 'bad' : ''; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 5000); };
+const mailNote = m => m === 'sent' ? toast('✉ Recibo enviado por correo') : m === 'error' ? toast('El pago se guardó, pero no se pudo enviar el correo. Revisa GMAIL_USER y GMAIL_APP_PASSWORD en Vercel.', 1) : m === 'noemail' ? toast('Pago guardado. Este usuario no tiene correo, así que no se le avisó.') : 0;
 const ST = { verificado: ['Verificado', 'ok'], pendiente: ['Pendiente', 'warn'], rechazado: ['Rechazado', 'bad'] };
 
 // ---------- sesión ----------
@@ -91,9 +94,9 @@ function vUsers() {
 }
 const payCard = (p, showName) => { const d = byId(p.debtorId) || { name: '(usuario borrado)' }, st = ST[p.status] || ST.pendiente;
   return `<div class="card pay"><div><b>${showName ? esc(d.name) : fdate(p.date)}</b>${showName ? `<br><small>${fdate(p.date)}</small>` : ''}</div><div class="amt">${mxn(p.amount)}</div>
-  <div><small>${[p.bank, p.reference && 'Ref. ' + p.reference, p.concept].filter(Boolean).map(esc).join(' · ') || 'Sin más datos'}</small></div><div style="text-align:right"><span class="pill ${st[1]}">${st[0]}</span></div>
+  <div><small>${[p.bank, p.reference && 'Ref. ' + p.reference, p.concept].filter(Boolean).map(esc).join(' · ') || 'Sin más datos'}</small></div><div style="text-align:right"><span class="pill ${st[1]}">${st[0]}</span>${p.notified ? '<br><small>✉ Recibo enviado</small>' : ''}</div>
   <div class="acts"><select data-st="${esc(p.id)}" aria-label="Estado">${Object.entries(ST).map(([k, v]) => `<option value="${k}"${k === p.status ? ' selected' : ''}>${v[0]}</option>`).join('')}</select>
-  ${p.hasPhoto ? `<button class="sm" data-photo="${esc(p.id)}">📎 Ver foto</button>` : ''}<button class="sm" data-pedit="${esc(p.id)}">Editar</button><button class="sm bad" data-pdel="${esc(p.id)}">Borrar</button></div></div>`; };
+  ${p.status === 'verificado' ? `<button class="sm" data-resend="${esc(p.id)}">${p.notified ? '✉ Reenviar recibo' : '✉ Enviar recibo'}</button>` : ''}${p.hasPhoto ? `<button class="sm" data-photo="${esc(p.id)}">📎 Ver foto</button>` : ''}<button class="sm" data-pedit="${esc(p.id)}">Editar</button><button class="sm bad" data-pdel="${esc(p.id)}">Borrar</button></div></div>`; };
 function vDetail(d) {
   if (!d) { sel = null; return vUsers(); }
   const s = stats(d), pc = d.owed > 0 ? Math.min(100, Math.round(s.paid / d.owed * 100)) : (s.paid > 0 ? 100 : 0);
@@ -102,7 +105,7 @@ function vDetail(d) {
   return `<div class="row" style="margin-bottom:10px"><button class="sm" data-back>← Usuarios</button><span class="grow"></span><button class="sm" data-dedit="${esc(d.id)}">Editar</button><button class="sm bad" data-ddel="${esc(d.id)}">Borrar</button></div>
   <div class="card"><div class="row"><h3 class="grow" style="font-size:20px">${esc(d.name)}</h3>${d.closed ? '<span class="pill gray">Cerrado</span>' : s.done ? '<span class="pill ok">Liquidado</span>' : ''}</div>
   ${d.concept ? `<div>${esc(d.concept)}</div>` : ''}${d.note ? `<small>${esc(d.note)}</small><br>` : ''}
-  ${tel.length >= 10 ? `<small><a href="tel:${esc(tel)}">${esc(d.phone)}</a> · <a href="https://wa.me/52${esc(tel.slice(-10))}" target="_blank" rel="noopener">WhatsApp</a></small>` : ''}
+  ${d.email ? `<small>✉ ${esc(d.email)}</small><br>` : '<small>Sin correo: no recibirá avisos. Agrégalo en “Editar”.</small><br>'}${tel.length >= 10 ? `<small><a href="tel:${esc(tel)}">${esc(d.phone)}</a> · <a href="https://wa.me/52${esc(tel.slice(-10))}" target="_blank" rel="noopener">WhatsApp</a></small>` : ''}
   <div class="bar2"><i style="width:${pc}%"></i></div>
   <div class="nums"><span>Debe <b>${mxn(d.owed)}</b></span><span>Pagó <b>${mxn(s.paid)}</b></span><span>Falta <b>${mxn(s.left)}</b></span>${s.pend ? `<span>Por verificar <b>${mxn(s.pend)}</b></span>` : ''}</div></div>
   <h3 style="margin:16px 2px 8px">Pagos (${l.length})</h3>
@@ -140,7 +143,7 @@ view.addEventListener('input', e => {
 view.addEventListener('change', async e => {
   const t = e.target;
   if (t.id === 'ps') { ps = t.value; render(); } else if (t.id === 'pd') { pd = t.value; render(); } else if (t.id === 'pm') { pm = t.value; render(); }
-  else if (t.dataset.st) { try { await call({ action: 'payStatus', id: t.dataset.st, status: t.value }); P.find(p => p.id === t.dataset.st).status = t.value; msg(''); } catch (er) { msg(er.message); } render(); }
+  else if (t.dataset.st) { try { const r = await call({ action: 'payStatus', id: t.dataset.st, status: t.value }); const pp = P.find(p => p.id === t.dataset.st); pp.status = t.value; if (r.mail === 'sent') pp.notified = true; mailNote(r.mail === 'noemail' ? '' : r.mail); msg(''); } catch (er) { msg(er.message); } render(); }
 });
 view.addEventListener('click', async e => {
   const b = e.target.closest('button,[data-open]'); if (!b) return;
@@ -150,6 +153,7 @@ view.addEventListener('click', async e => {
   else if (b.hasAttribute('data-back')) { sel = null; render(); }
   else if (d.dedit) debtorForm(byId(d.dedit));
   else if (d.ddel) { const x = byId(d.ddel); if (confirm(`¿Borrar a ${x.name} y todos sus pagos? No se puede deshacer.`)) { try { await call({ action: 'debtorDelete', id: x.id }); sel = null; await load(); } catch (er) { msg(er.message); } } }
+  else if (d.resend) { b.disabled = true; try { await call({ action: 'resend', id: d.resend }); toast('✉ Recibo enviado por correo'); await load(); } catch (er) { toast(er.message, 1); b.disabled = false; } }
   else if (d.photo) showPhoto(d.photo);
   else if (d.pedit) payForm({ pay: P.find(p => p.id === d.pedit) });
   else if (d.pdel) { if (confirm('¿Borrar este pago y su foto?')) { try { await call({ action: 'payDelete', id: d.pdel }); await load(); } catch (er) { msg(er.message); } } }
@@ -167,6 +171,7 @@ function debtorForm(d) {
   <label>Nombre</label><input id="f_name" maxlength="80" value="${esc(d?.name || '')}" autocomplete="off">
   <label>¿Qué debe? (concepto)</label><input id="f_concept" maxlength="120" value="${esc(d?.concept || '')}" placeholder="Ej. Renta, pedido, préstamo…">
   <div class="two"><div><label>Monto que debe (MXN)</label><input id="f_owed" inputmode="decimal" value="${d ? d.owed : ''}" placeholder="0.00"></div><div><label>Teléfono (opcional)</label><input id="f_phone" inputmode="tel" maxlength="20" value="${esc(d?.phone || '')}"></div></div>
+  <label>Correo (para mandarle sus recibos)</label><input id="f_email" type="email" inputmode="email" maxlength="100" autocomplete="off" value="${esc(d?.email || '')}" placeholder="correo@ejemplo.com">
   <label>Nota (opcional)</label><input id="f_note" maxlength="300" value="${esc(d?.note || '')}">
   ${d ? `<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="f_closed" style="width:auto"${d.closed ? ' checked' : ''}> Cuenta cerrada (ya no cuenta en “Te deben”)</label>` : ''}
   <div class="row" style="margin-top:14px"><button class="grow" id="f_cancel">Cancelar</button><button class="pri grow" id="f_save">Guardar</button></div>`);
@@ -174,7 +179,7 @@ function debtorForm(d) {
   $('f_save').onclick = async () => {
     const btn = $('f_save'); btn.disabled = true;
     try {
-      const r = await call({ action: 'debtorSave', id: d?.id, name: $('f_name').value, concept: $('f_concept').value, owed: $('f_owed').value, phone: $('f_phone').value, note: $('f_note').value, closed: $('f_closed')?.checked });
+      const r = await call({ action: 'debtorSave', id: d?.id, name: $('f_name').value, concept: $('f_concept').value, owed: $('f_owed').value, phone: $('f_phone').value, email: $('f_email').value, note: $('f_note').value, closed: $('f_closed')?.checked });
       shut(); await load(); if (!d) { sel = r.id; render(); }
     } catch (e) { $('fe').textContent = e.message; $('fe').hidden = false; btn.disabled = false; }
   };
@@ -215,14 +220,18 @@ function payForm({ pay, debtorId, image, read, note, more }) {
   <div class="two"><div><label>Monto (MXN)</label><input id="p_amount" inputmode="decimal" value="${esc(v.amount)}" placeholder="0.00"></div><div><label>Fecha</label><input id="p_date" type="date" value="${esc(v.date)}"></div></div>
   <div class="two"><div><label>Banco</label><input id="p_bank" maxlength="60" value="${esc(v.bank)}"></div><div><label>Referencia / clave de rastreo</label><input id="p_ref" maxlength="60" value="${esc(v.reference)}"></div></div>
   <label>Concepto</label><input id="p_concept" maxlength="120" value="${esc(v.concept)}">
+  <label style="display:flex;gap:8px;align-items:center;font-weight:500" id="p_nl"><input type="checkbox" id="p_notify" style="width:auto"> <span id="p_nt"></span></label>
   <label>Estado</label><select id="p_status">${Object.entries(ST).map(([k, s]) => `<option value="${k}"${k === v.status ? ' selected' : ''}>${s[0]}</option>`).join('')}</select>
   <div class="row" style="margin-top:14px"><button class="grow" id="p_cancel">${more ? 'Omitir' : 'Cancelar'}</button><button class="pri grow" id="p_save">Guardar${more ? ' y seguir' : ''}</button></div>`);
+  const sync = () => { const dd = byId($('p_debtor').value), ok = dd?.email && $('p_status').value === 'verificado' && !p.notified; $('p_notify').checked = !!ok && !pay; $('p_notify').disabled = !ok; $('p_nt').textContent = !dd ? 'Enviar recibo por correo' : !dd.email ? 'Este usuario no tiene correo (agrégalo en “Editar”)' : p.notified ? 'Ya se le envió el recibo de este pago' : $('p_status').value !== 'verificado' ? 'El recibo se envía cuando el pago queda verificado' : `Enviar recibo a ${dd.email}`; };
+  $('p_debtor').onchange = sync; $('p_status').onchange = sync; sync();
+  if (pay && !p.notified && byId(v.debtorId)?.email && v.status === 'verificado') { $('p_notify').disabled = false; }
   $('p_cancel').onclick = () => { image && queue.length ? nextFile() : shut(); };
   const save = async force => {
     const btn = $('p_save'); btn.disabled = true;
     try {
-      await call({ action: 'paySave', id: pay?.id, debtorId: $('p_debtor').value, amount: $('p_amount').value, date: $('p_date').value, bank: $('p_bank').value, reference: $('p_ref').value, concept: $('p_concept').value, status: $('p_status').value, image, ai: !!read && !pay, force });
-      await load(); if (image && queue.length) nextFile(); else shut();
+      const r = await call({ action: 'paySave', id: pay?.id, debtorId: $('p_debtor').value, amount: $('p_amount').value, date: $('p_date').value, bank: $('p_bank').value, reference: $('p_ref').value, concept: $('p_concept').value, status: $('p_status').value, image, ai: !!read && !pay, force, notify: $('p_notify').checked });
+      mailNote(r.mail); await load(); if (image && queue.length) nextFile(); else shut();
     } catch (e) {
       if (e.status === 409 && e.data?.dup && confirm(e.message + '\n\nAceptar = guardarlo de todos modos.')) return save(true);
       $('fe').textContent = e.message; $('fe').hidden = false; btn.disabled = false;

@@ -55,6 +55,7 @@ dialog{border:0;border-radius:18px;padding:0;width:min(520px,94vw);max-height:92
 .thumb{width:100%;max-height:200px;object-fit:contain;background:#eef3f4;border-radius:12px;margin:8px 0 2px}
 .ai{background:#e3f5f3;color:#0a5f59;border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0;font-weight:600}
 .spin{display:inline-block;width:16px;height:16px;border:3px solid #cfe4e2;border-top-color:var(--pri);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:6px}@keyframes sp{to{transform:rotate(360deg)}}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:60;max-width:min(92vw,440px);background:#0f2a3f;color:#fff;border-radius:12px;padding:11px 16px;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center}#toast.bad{background:#a3151f}
 @media(min-width:760px){nav.tabs{position:static;border:0;background:none;max-width:980px;margin:12px auto 0;padding:0 14px;gap:8px}nav.tabs button{flex:none;flex-direction:row;gap:7px;font-size:14px;padding:8px 14px;border:1px solid var(--line);border-radius:99px;background:#fff}nav.tabs button.on{background:var(--dark);border-color:var(--dark);color:#fff}nav.tabs svg{width:18px;height:18px}main{padding-bottom:40px}.fab{bottom:24px}.kpi b{font-size:21px}}
 </style>
 </head>
@@ -84,6 +85,7 @@ dialog{border:0;border-radius:18px;padding:0;width:min(520px,94vw);max-height:92
   </main>
   <button class="pri fab" id="fab" hidden></button>
 </div>
+<div id="toast" hidden role="status"></div>
 <input type="file" id="file" accept="image/*" multiple hidden>
 <dialog id="dlg"><div class="dlg" id="dbody"></div></dialog>
 <dialog id="zoom" style="width:min(820px,96vw)"><div class="dlg"><img id="zimg" alt="Comprobante" style="width:100%;border-radius:10px"><button style="width:100%;margin-top:10px" id="zclose">Cerrar</button></div></dialog>

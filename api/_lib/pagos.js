@@ -25,8 +25,48 @@ const unseal = d => {
   return v.decrypt(d.img, key);
 };
 
+const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mxn = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const fdate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); const M = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']; return m ? `${+m[3]} de ${M[+m[2] - 1]} de ${m[1]}` : s; };
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+// Recibo por correo: diseño propio y neutro (no lleva la marca de la tienda)
+async function sendReceipt(debtor, pay, paid) {
+  const { GMAIL_USER, GMAIL_APP_PASSWORD } = process.env;
+  if (!GMAIL_USER || !GMAIL_APP_PASSWORD) throw new Error('Falta configurar GMAIL_USER y GMAIL_APP_PASSWORD en Vercel');
+  const left = Math.max(0, debtor.owed - paid), done = debtor.owed > 0 && paid >= debtor.owed;
+  const rows = [['Monto recibido', mxn(pay.amount)], ['Fecha del pago', fdate(pay.date)], pay.concept && ['Concepto', pay.concept], pay.bank && ['Banco', pay.bank], pay.reference && ['Referencia', pay.reference]].filter(Boolean);
+  const resume = debtor.owed > 0 ? (done ? '¡Tu cuenta quedó liquidada! Gracias.' : `Llevas pagado ${mxn(paid)} de ${mxn(debtor.owed)}. Te faltan ${mxn(left)}.`) : `Llevas pagado ${mxn(paid)} en total.`;
+  const subject = `Recibimos tu pago de ${mxn(pay.amount)}`;
+  const text = `Hola ${debtor.name},\n\nRegistramos tu pago.\n\n${rows.map(r => `${r[0]}: ${r[1]}`).join('\n')}\n\n${resume}\n\nSi algún dato no es correcto, responde este correo.`;
+  const html = `<!doctype html><html lang="es"><body style="margin:0;background:#eef3f4;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border-radius:16px;overflow:hidden"><tr><td style="background:#0f2a3f;color:#fff;padding:20px 24px;font-size:13px;letter-spacing:.5px">RECIBO DE PAGO</td></tr>
+<tr><td style="padding:24px;color:#22303a;font-size:15px;line-height:1.55"><p style="margin:0 0 6px">Hola ${esc(debtor.name)},</p><p style="margin:0 0 16px">Registramos tu pago. ¡Gracias!</p>
+<div style="font-size:32px;font-weight:bold;color:#0e8a82;margin:0 0 14px">${mxn(pay.amount)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e3eaec">${rows.slice(1).map(r => `<tr><td style="padding:9px 0;border-bottom:1px solid #e3eaec;color:#64748b;font-size:13px">${esc(r[0])}</td><td align="right" style="padding:9px 0;border-bottom:1px solid #e3eaec;font-size:14px">${esc(r[1])}</td></tr>`).join('')}</table>
+<p style="margin:18px 0 0;padding:12px 14px;border-radius:12px;background:${done ? '#e3f5e9' : '#eef6f6'};color:${done ? '#166534' : '#0a5f59'};font-weight:bold">${esc(resume)}</p>
+<p style="margin:18px 0 0;font-size:12.5px;color:#64748b">Si algún dato no es correcto, responde este correo.</p></td></tr></table></td></tr></table></body></html>`;
+  const transport = require('nodemailer').createTransport({ service: 'gmail', auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD } });
+  await transport.sendMail({ from: { name: process.env.PAGOS_REMITENTE || 'Recibos de pago', address: GMAIL_USER }, replyTo: GMAIL_USER, to: debtor.email, subject, text, html });
+}
+// Avisa al usuario de un pago verificado (una sola vez, salvo "Reenviar")
+async function notify(payId, { force } = {}) {
+  const d = db(), pref = d.collection('pagosRegistros').doc(payId), ps = await pref.get();
+  if (!ps.exists) return 'none';
+  const pay = ps.data();
+  if (pay.status !== 'verificado' || (pay.notified && !force)) return 'none';
+  const us = await d.collection('pagosUsuarios').doc(pay.debtorId).get();
+  const debtor = us.exists ? us.data() : null;
+  if (!debtor || !EMAIL.test(debtor.email || '')) return 'noemail';
+  const all = await d.collection('pagosRegistros').where('debtorId', '==', pay.debtorId).get();
+  const paid = all.docs.filter(x => x.data().status === 'verificado').reduce((n, x) => n + x.data().amount, 0);
+  try { await sendReceipt(debtor, pay, paid); } catch (err) { console.warn('Recibo:', err.message); return 'error'; }
+  await pref.update({ notified: true, notifiedAt: FieldValue.serverTimestamp() });
+  return 'sent';
+}
+
 const debtorOut = d => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt), updatedAt: ms(d.data().updatedAt) });
-const payOut = d => { const x = d.data(); return { id: d.id, debtorId: x.debtorId, amount: x.amount, date: x.date, bank: x.bank || '', reference: x.reference || '', concept: x.concept || '', status: x.status, hasPhoto: !!x.hasPhoto, ai: !!x.ai, createdAt: ms(x.createdAt) }; };
+const payOut = d => { const x = d.data(); return { id: d.id, debtorId: x.debtorId, amount: x.amount, date: x.date, bank: x.bank || '', reference: x.reference || '', concept: x.concept || '', status: x.status, hasPhoto: !!x.hasPhoto, ai: !!x.ai, notified: !!x.notified, createdAt: ms(x.createdAt) }; };
 
 async function list() {
   const d = db();
@@ -39,7 +79,9 @@ async function debtorSave(b) {
   if (name.length < 2) throw fail(400, 'Escribe el nombre del usuario.');
   const owed = money(b.owed);
   if (owed < 0 || owed > 1e9) throw fail(400, 'El monto que debe no es válido.');
-  const data = { name, phone: txt(b.phone, 20), concept: txt(b.concept, 120), note: txt(b.note, 300), owed, closed: !!b.closed, updatedAt: FieldValue.serverTimestamp() };
+  const email = txt(b.email, 100).toLowerCase();
+  if (email && !EMAIL.test(email)) throw fail(400, 'El correo no parece válido.');
+  const data = { name, phone: txt(b.phone, 20), email, concept: txt(b.concept, 120), note: txt(b.note, 300), owed, closed: !!b.closed, updatedAt: FieldValue.serverTimestamp() };
   const col = db().collection('pagosUsuarios');
   if (b.id) {
     const ref = col.doc(String(b.id)); if (!(await ref.get()).exists) throw fail(404, 'Usuario no encontrado.');
@@ -112,7 +154,8 @@ async function paySave(b) {
     data.hasPhoto = true;
   }
   b.id ? await ref.update(data) : await ref.set(data);
-  return { id: ref.id };
+  const mail = b.notify === false ? 'none' : await notify(ref.id);
+  return { id: ref.id, mail };
 }
 
 async function payStatus(b) {
@@ -120,7 +163,15 @@ async function payStatus(b) {
   const ref = db().collection('pagosRegistros').doc(String(b.id || '-'));
   if (!(await ref.get()).exists) throw fail(404, 'Pago no encontrado.');
   await ref.update({ status: b.status, updatedAt: FieldValue.serverTimestamp() });
-  return { ok: true };
+  return { ok: true, mail: b.notify === false ? 'none' : await notify(ref.id) };
+}
+
+async function resend(b) {
+  const r = await notify(String(b.id || '-'), { force: true });
+  if (r === 'noemail') throw fail(400, 'Este usuario no tiene correo. Agrégalo en “Editar”.');
+  if (r === 'none') throw fail(400, 'Solo se puede enviar el recibo de un pago verificado.');
+  if (r === 'error') throw fail(502, 'No se pudo enviar el correo. Revisa GMAIL_USER y GMAIL_APP_PASSWORD en Vercel.');
+  return { ok: true, mail: r };
 }
 
 async function payDelete(b) {
@@ -136,7 +187,7 @@ async function photo(b) {
   return { image: unseal(s.data()) };
 }
 
-const ACTIONS = { list, debtorSave, debtorDelete, read, paySave, payStatus, payDelete, photo };
+const ACTIONS = { list, debtorSave, debtorDelete, read, paySave, payStatus, resend, payDelete, photo };
 
 async function handle(req, res, b) {
   try {
