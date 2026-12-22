@@ -38,16 +38,16 @@ async function sendReceipt(debtor, pay, paid) {
   const rows = [['Monto recibido', mxn(pay.amount)], ['Fecha del pago', fdate(pay.date)], pay.concept && ['Concepto', pay.concept], pay.bank && ['Banco', pay.bank], pay.reference && ['Referencia', pay.reference]].filter(Boolean);
   const resume = debtor.owed > 0 ? (done ? '¡Tu cuenta quedó liquidada! Gracias.' : `Llevas pagado ${mxn(paid)} de ${mxn(debtor.owed)}. Te faltan ${mxn(left)}.`) : `Llevas pagado ${mxn(paid)} en total.`;
   const subject = `Recibimos tu pago de ${mxn(pay.amount)}`;
-  const text = `Hola ${debtor.name},\n\nRegistramos tu pago.\n\n${rows.map(r => `${r[0]}: ${r[1]}`).join('\n')}\n\n${resume}\n\nSi algún dato no es correcto, responde este correo.`;
+  const text = `Hola ${debtor.name},\n\nRegistramos tu pago.\n\n${rows.map(r => `${r[0]}: ${r[1]}`).join('\n')}\n\n${resume}\n\nSi algún dato no es correcto, responde este correo.\n\nPAY CONTROL S.A. DE C.V.`;
   const html = `<!doctype html><html lang="es"><body style="margin:0;background:#eef3f4;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:20px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border-radius:16px;overflow:hidden"><tr><td style="background:#0f2a3f;color:#fff;padding:20px 24px;font-size:13px;letter-spacing:.5px">RECIBO DE PAGO</td></tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#fff;border-radius:16px;overflow:hidden"><tr><td style="background:#0f2a3f;color:#fff;padding:20px 24px;font-size:13px;letter-spacing:.5px">PAY CONTROL S.A. DE C.V.<br><span style="font-size:18px;letter-spacing:0;font-weight:bold">Recibo de pago</span></td></tr>
 <tr><td style="padding:24px;color:#22303a;font-size:15px;line-height:1.55"><p style="margin:0 0 6px">Hola ${esc(debtor.name)},</p><p style="margin:0 0 16px">Registramos tu pago. ¡Gracias!</p>
 <div style="font-size:32px;font-weight:bold;color:#0e8a82;margin:0 0 14px">${mxn(pay.amount)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #e3eaec">${rows.slice(1).map(r => `<tr><td style="padding:9px 0;border-bottom:1px solid #e3eaec;color:#64748b;font-size:13px">${esc(r[0])}</td><td align="right" style="padding:9px 0;border-bottom:1px solid #e3eaec;font-size:14px">${esc(r[1])}</td></tr>`).join('')}</table>
 <p style="margin:18px 0 0;padding:12px 14px;border-radius:12px;background:${done ? '#e3f5e9' : '#eef6f6'};color:${done ? '#166534' : '#0a5f59'};font-weight:bold">${esc(resume)}</p>
-<p style="margin:18px 0 0;font-size:12.5px;color:#64748b">Si algún dato no es correcto, responde este correo.</p></td></tr></table></td></tr></table></body></html>`;
+<p style="margin:18px 0 0;font-size:12.5px;color:#64748b">Si algún dato no es correcto, responde este correo.</p></td></tr><tr><td align="center" style="padding:14px;background:#f4f8f8;color:#8a97a3;font-size:12px">PAY CONTROL S.A. DE C.V.</td></tr></table></td></tr></table></body></html>`;
   const transport = require('nodemailer').createTransport({ service: 'gmail', auth: { user: GMAIL_USER, pass: GMAIL_APP_PASSWORD } });
-  await transport.sendMail({ from: { name: process.env.PAGOS_REMITENTE || 'Recibos de pago', address: GMAIL_USER }, replyTo: GMAIL_USER, to: debtor.email, subject, text, html });
+  await transport.sendMail({ from: { name: process.env.PAGOS_REMITENTE || 'PAY CONTROL S.A. DE C.V.', address: GMAIL_USER }, replyTo: GMAIL_USER, to: debtor.email, subject, text, html });
 }
 // Avisa al usuario de un pago verificado (una sola vez, salvo "Reenviar")
 async function notify(payId, { force } = {}) {

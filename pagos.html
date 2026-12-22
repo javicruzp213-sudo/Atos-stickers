@@ -6,8 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0f2a3f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e8a82'/%3E%3Cpath d='M16 34l12 12 21-26' fill='none' stroke='white' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./auth.css">
-<title>Control de pagos</title>
+<title>PAY CONTROL S.A. DE C.V.</title>
 <style>
 :root{--bg:#f2f6f7;--card:#fff;--ink:#12202b;--mut:#64748b;--line:#dfe7ea;--pri:#0e8a82;--pri2:#0a6f69;--dark:#0f2a3f;--ok:#166534;--okbg:#e3f5e9;--warn:#a15c07;--warnbg:#fdf0d9;--bad:#a3151f;--badbg:#fde8ea}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
@@ -20,7 +19,7 @@ input,select,textarea{width:100%;padding:10px 12px;border:1px solid #cfdadd;bord
 label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
 .muted,small{color:var(--mut)}a{color:var(--pri2)}
 header.bar{position:sticky;top:0;z-index:30;background:var(--dark);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top))}
-header.bar h1{margin:0;font-size:18px;letter-spacing:.2px}header.bar button{background:rgba(255,255,255,.12);border-color:transparent;color:#fff;padding:7px 11px;font-size:13px}
+header.bar h1{margin:0;font-size:18px;letter-spacing:.4px}header.bar h1 small{font-size:11px;font-weight:600;color:#9fb8c8;letter-spacing:.6px;margin-left:4px}header.bar button{background:rgba(255,255,255,.12);border-color:transparent;color:#fff;padding:7px 11px;font-size:13px}
 nav.tabs{position:fixed;z-index:30;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 nav.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mut);padding:7px 4px;border-radius:0}
 nav.tabs button.on{color:var(--pri)}nav.tabs svg{width:22px;height:22px}
@@ -55,29 +54,38 @@ dialog{border:0;border-radius:18px;padding:0;width:min(520px,94vw);max-height:92
 .thumb{width:100%;max-height:200px;object-fit:contain;background:#eef3f4;border-radius:12px;margin:8px 0 2px}
 .ai{background:#e3f5f3;color:#0a5f59;border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0;font-weight:600}
 .spin{display:inline-block;width:16px;height:16px;border:3px solid #cfe4e2;border-top-color:var(--pri);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px;margin-right:6px}@keyframes sp{to{transform:rotate(360deg)}}
+.lg{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:linear-gradient(160deg,#0a1b2b,#0f2a3f 55%,#0b4a49)}
+.lg-card{width:min(400px,100%);background:#fff;border-radius:22px;padding:28px 24px 22px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+.lg-logo{width:64px;height:64px;border-radius:18px;background:var(--pri);display:grid;place-items:center;margin:0 auto 12px}
+.lg-card h1{margin:0;font-size:24px;letter-spacing:1px;color:var(--dark)}.lg-sub{margin:2px 0 0;font-size:12px;font-weight:700;letter-spacing:1.5px;color:var(--mut)}.lg-s{margin:14px 0 14px;color:var(--mut)}
+.lg-card .err{text-align:left}.lg-card form{text-align:left}
+.lg-g{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border-radius:12px;font-size:15px}
+.lg-or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12.5px;margin:14px 0 2px}.lg-or:before,.lg-or:after{content:"";flex:1;height:1px;background:var(--line)}
+.lg-pw{position:relative}.lg-pw input{padding-right:64px}.lg-pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--pri2);padding:6px 8px}
+.lg-b{width:100%;margin-top:16px;padding:13px;border-radius:12px;font-size:16px}.lg-lock{margin:16px 0 0;font-size:12.5px;color:var(--mut)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:60;max-width:min(92vw,440px);background:#0f2a3f;color:#fff;border-radius:12px;padding:11px 16px;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center}#toast.bad{background:#a3151f}
 @media(min-width:760px){nav.tabs{position:static;border:0;background:none;max-width:980px;margin:12px auto 0;padding:0 14px;gap:8px}nav.tabs button{flex:none;flex-direction:row;gap:7px;font-size:14px;padding:8px 14px;border:1px solid var(--line);border-radius:99px;background:#fff}nav.tabs button.on{background:var(--dark);border-color:var(--dark);color:#fff}nav.tabs svg{width:18px;height:18px}main{padding-bottom:40px}.fab{bottom:24px}.kpi b{font-size:21px}}
 </style>
 </head>
 <body>
-<div id="login" class="ax" data-th="empresa" hidden>
-  <div class="ax-wrap">
-    <div class="ax-ava"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 21c.4-4.6 3.8-7.2 8.2-7.2s7.8 2.6 8.2 7.2z"/></svg></div>
-    <h1 class="ax-h">Control de pagos</h1>
-    <p class="ax-s">Acceso privado</p>
-    <div class="ax-msg" id="lmsg" hidden role="alert"></div>
-    <button type="button" class="ax-g" id="gBtn"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 7.2-10.4 7.2-17.6z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg> Entrar con Google</button>
-    <div class="ax-or">o con correo y contraseña</div>
+<div id="login" class="lg" hidden>
+  <div class="lg-card">
+    <div class="lg-logo" aria-hidden="true"><svg viewBox="0 0 64 64" width="34" height="34"><path d="M16 34l12 12 21-26" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <h1>PAY CONTROL</h1><p class="lg-sub">S.A. DE C.V.</p>
+    <p class="lg-s">Acceso privado</p>
+    <div class="err" id="lmsg" hidden role="alert"></div>
+    <button type="button" class="lg-g" id="gBtn"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 7.2-10.4 7.2-17.6z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg> Entrar con Google</button>
+    <div class="lg-or">o con correo y contraseña</div>
     <form id="lform" novalidate>
-      <div class="ax-f"><label for="lemail">Correo</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input id="lemail" name="email" type="email" autocomplete="email" placeholder="Correo" inputmode="email"></div>
-      <div class="ax-f pw"><label for="lpass">Contraseña</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="lpass" name="password" type="password" autocomplete="current-password" placeholder="Contraseña"><button type="button" id="lshow" class="ax-t">Ver</button></div>
-      <button type="submit" class="ax-btn">Entrar</button>
+      <label for="lemail">Correo</label><input id="lemail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="Correo">
+      <label for="lpass">Contraseña</label><div class="lg-pw"><input id="lpass" name="password" type="password" autocomplete="current-password" placeholder="Contraseña"><button type="button" id="lshow">Ver</button></div>
+      <button type="submit" class="pri lg-b">Entrar</button>
     </form>
-    <p class="ax-lock">🔒 Acceso restringido y registrado</p>
-      </div>
+    <p class="lg-lock">🔒 Acceso restringido</p>
+  </div>
 </div>
 <div id="app" hidden>
-  <header class="bar"><h1>Control de pagos</h1><button id="out">Salir</button></header>
+  <header class="bar"><h1>PAY CONTROL <small>S.A. DE C.V.</small></h1><button id="out">Salir</button></header>
   <nav class="tabs" id="nav"></nav>
   <main>
     <div class="err" id="msg" hidden role="alert"></div>
