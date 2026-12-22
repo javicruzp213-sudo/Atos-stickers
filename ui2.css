@@ -208,3 +208,18 @@ body { background: var(--bgp); }
 @media (min-width: 900px) {
   .ck:has(.ck-items) > .ck-back, .ck:has(.ck-items) > .ck-more { justify-self: start; width: auto; }
 }
+
+/* pie de página: nunca debe ensanchar la pantalla (tabletas y "sitio de escritorio" en celular) */
+.footer-top { flex-wrap: wrap; row-gap: 16px; }
+.footer-links { flex-wrap: wrap; row-gap: 8px; }
+@media (max-width: 1100px) { .footer-top { justify-content: center; } .footer-links { justify-content: center; } }
+@media (max-width: 560px) {
+  .orders-tabs { display: grid !important; grid-template-columns: 1fr 1fr; overflow: visible !important; }
+  .orders-tabs button { white-space: normal !important; padding: 10px 8px !important; }
+}
+
+/* en pantallas anchas el menú de arriba ya trae estos accesos */
+@media (min-width: 900px) { .quick { display: none !important; } }
+/* nombre de vendedor largo: una sola línea con puntos suspensivos */
+.gcard .gseller { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gcard .gseller .gsell { display: inline-block; max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
