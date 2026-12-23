@@ -1943,6 +1943,7 @@
   .sell-strip{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;padding:12px 14px;border-radius:14px;background:#efeafd;color:#4c1d95;text-decoration:none;font-size:14px}.sell-strip span{font-weight:700;white-space:nowrap}
 </style>
   <link rel="stylesheet" href="ui2.css">
+  <link rel="stylesheet" href="ui4.css">
 </head>
 <body>
 <noscript><h1>ASTOZ · Stickers de vinilo</h1><p>Stickers de vinilo sueltos, por mayoreo y personalizados con envíos a todo México. Activa JavaScript para ver el catálogo y comprar.</p></noscript>
@@ -2065,6 +2066,13 @@
         <div class="section-head"><h2>Nuestros Productos</h2><a class="see-link" id="featuredAll" href="#catalogo">Ver catálogo →</a></div>
         <div class="products" id="featured"></div>
         <a class="action see-all" id="featuredMore" href="#catalogo" hidden>Ver todo el catálogo →</a>
+      </div>
+    </section>
+
+    <section class="section-tight" id="recientes" data-view="inicio" hidden>
+      <div class="wrap">
+        <div class="section-head"><h2>Vistos recientemente</h2><button type="button" class="see-link" id="rvClear">Borrar</button></div>
+        <div class="products ggrid" id="recGrid"></div>
       </div>
     </section>
 
@@ -2459,6 +2467,7 @@
     });
   </script>
   <script src="./views.js"></script>
+  <script src="./ui4.js"></script>
   <script type="module" src="./app.js"></script>
   <script type="module" src="./vendedor.js"></script>
 </body>

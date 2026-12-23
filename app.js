@@ -195,8 +195,21 @@ $('catTabs')?.addEventListener('click', e => { const c = e.target.closest('[data
 $('catSeller')?.addEventListener('change', e => { location.hash = e.target.value ? 'tienda/' + encodeURIComponent(e.target.value) : 'catalogo'; });
 $('catSort')?.addEventListener('change', e => { catSort = e.target.value; renderCatalog(); window.filterProducts?.(); });
 
+window.astozData = () => ({ products, settings });
+// Vistos recientemente (se guardan en este dispositivo)
+const RV_KEY = 'astoz_rv';
+const rvIds = () => { try { return JSON.parse(localStorage.getItem(RV_KEY) || '[]').filter(x => typeof x === 'string'); } catch { return []; } };
+function rvAdd(id) { try { localStorage.setItem(RV_KEY, JSON.stringify([id, ...rvIds().filter(x => x !== id)].slice(0, 12))); } catch {} }
+function renderRecent() {
+  const sec = $('recientes'); if (!sec) return;
+  const list = rvIds().map(id => products.find(p => p.id === id)).filter(Boolean).slice(0, 5);
+  sec.hidden = !list.length;
+  if (list.length) $('recGrid').innerHTML = list.map(miniCard).join('');
+}
+$('rvClear')?.addEventListener('click', () => { try { localStorage.removeItem(RV_KEY); } catch {} renderRecent(); });
 function renderProducts() {
   if (!products.length) return;
+  renderRecent();
   if (chip !== 'Todos' && chip !== 'Mayoreo' && !products.some(p => (p.category || '').trim() === chip)) chip = 'Todos';
   renderChips();
   const wmin = Math.min(...products.filter(p => p.wholesalePrice > 0).map(p => p.wholesalePrice));
@@ -301,6 +314,7 @@ const sellerOf = p => (p.seller || '').trim() || 'ASTOZ';
 window.openProduct = id => {
   const p = products.find(x => x.id === id);
   if (!p) return;
+  rvAdd(id);
   const list = colorsOf(p), room = Math.max(0, maxQty(p) - qtyOf(p.id)), n = stockOf(p), lv = stockLevel(p);
   const img = String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : '<span class="pd-ph">Sin imagen</span>';
   const dot = (c, hidden) => { const have = cart.find(i => sameLine(i, p.id, c))?.qty || 0, left = Math.max(0, colorLeft(p, c) - have), max = Math.min(left, room);
@@ -313,7 +327,7 @@ window.openProduct = id => {
     <div class="pd-gal"><div class="pd-img"><span class="tag ${lv.cls}">${lv.text}</span>${img}</div></div>
     <div class="pd-info">
     <p class="pd-by">Por <button type="button" class="pd-store" data-store="${esc(sn)}">${esc(sn)}</button> <span class="gok" title="${official ? 'Tienda oficial' : 'Vendedor verificado'}">✔</span></p>
-    <h2 class="pd-name">${esc(p.name)}</h2>
+    <div class="pd-namerow"><h2 class="pd-name">${esc(p.name)}</h2><button type="button" class="pd-share" data-share="${esc(p.id)}" aria-label="Compartir ${esc(p.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Compartir</button></div>
     <div class="pd-price"><strong>${money(p.price)}</strong> <small>MXN</small></div>
     ${p.wholesalePrice ? `<span class="pd-chip">Mayoreo: ${money(p.wholesalePrice)} c/u (desde ${settings.wholesaleMin} pzas)</span>` : ''}
     ${p.details ? `<p class="pd-det">${esc(p.details)}</p>` : ''}
@@ -342,6 +356,22 @@ document.addEventListener('click', e => {
   const o = e.target.closest('[data-open]');
   if (o && !e.target.closest('button')) return window.openProduct(o.dataset.open);
 });
+// Compartir un sticker (hoja nativa del celular o WhatsApp) y abrir enlaces directos #p/<id>
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-share]'); if (!b) return;
+  const p = products.find(x => x.id === b.dataset.share); if (!p) return;
+  const url = `${location.origin}/#p/${encodeURIComponent(p.id)}`, text = `Mira este sticker en ASTOZ: ${p.name} · ${money(p.price)} MXN`;
+  if (navigator.share) { try { await navigator.share({ title: p.name, text, url }); } catch {} return; }
+  window.open(`https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`, '_blank', 'noopener');
+});
+function openDeepLink() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!h.startsWith('p/') || !products.length) return;
+  const id = h.slice(2);
+  history.replaceState(null, '', location.pathname + location.search + '#inicio');
+  if (products.some(p => p.id === id)) setTimeout(() => window.openProduct(id), 250);
+}
+addEventListener('hashchange', openDeepLink);
 // Lista de favoritos (modal)
 window.openFavs = () => {
   const list = favs.map(id => products.find(p => p.id === id)).filter(Boolean);
@@ -477,6 +507,12 @@ const IC = {
 };
 window.openCart = step => { cartStep = typeof step === 'string' ? step : 'cart'; renderCart(); };
 
+const freeBar = t => {
+  const min = Number(settings.freeShippingMin) || 0;
+  if (!min || t.pickup) return '';
+  const left = Math.max(0, min - t.subtotal), pct = Math.min(100, Math.round(t.subtotal / min * 100));
+  return `<div class="fsb${left ? '' : ' done'}"><p>${left ? `Te faltan <b>${money(left)}</b> para tener <b>envío gratis</b>` : '🎉 ¡Ya tienes <b>envío gratis</b>!'}</p><div class="fsb-t" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div></div>`;
+};
 function renderCart() {
   const t = totals();
   if (!t.lines.length) return cartModal('<div class="ck"><div class="ck-head"><div><h2>Tu carrito</h2></div></div><p class="muted">Todavía no agregas stickers.</p><button type="button" class="ck-go" onclick="closeModal()">Ver stickers</button></div>');
@@ -491,6 +527,7 @@ function renderCart() {
     <button type="button" class="ck-back" onclick="closeModal()">← Volver</button>
     <div class="ck-head"><div><h2>Tu carrito</h2><span>${t.pieces} ${t.pieces === 1 ? 'producto' : 'productos'}</span></div>
       <button type="button" class="ck-clear" data-clear>${IC.trash}Vaciar carrito</button></div>
+    ${freeBar(t)}
     <div class="ck-items">${t.lines.map(l => `<div class="ck-item">
       <div class="ck-img">${thumb(l.id)}</div>
       <div class="ck-info">
@@ -802,6 +839,7 @@ try {
   badge();
   renderProducts();
   refreshFreeShip();
+  openDeepLink();
   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), settings, colors, products })); } catch { try { localStorage.removeItem(CACHE_KEY); } catch {} }
 } catch (err) {
   console.error('Catálogo:', err);
