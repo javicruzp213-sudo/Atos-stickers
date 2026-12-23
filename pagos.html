@@ -62,7 +62,7 @@ dialog{border:0;border-radius:18px;padding:0;width:min(520px,94vw);max-height:92
 .lg-g{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;border-radius:12px;font-size:15px}
 .lg-or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:12.5px;margin:14px 0 2px}.lg-or:before,.lg-or:after{content:"";flex:1;height:1px;background:var(--line)}
 .lg-pw{position:relative}.lg-pw input{padding-right:64px}.lg-pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--pri2);padding:6px 8px}
-.lg-b{width:100%;margin-top:16px;padding:13px;border-radius:12px;font-size:16px}.lg-lock{margin:16px 0 0;font-size:12.5px;color:var(--mut)}
+.lg-b{width:100%;margin-top:16px;padding:13px;border-radius:12px;font-size:16px}.lg-forgot{display:block;width:100%;margin-top:6px;border:0;background:none;color:var(--pri2);padding:10px;font-weight:600}.lg-forgot:disabled{opacity:.5}.err.okmsg{background:var(--okbg);color:var(--ok)}.lg-lock{margin:16px 0 0;font-size:12.5px;color:var(--mut)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:60;max-width:min(92vw,440px);background:#0f2a3f;color:#fff;border-radius:12px;padding:11px 16px;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:center}#toast.bad{background:#a3151f}
 @media(min-width:760px){nav.tabs{position:static;border:0;background:none;max-width:980px;margin:12px auto 0;padding:0 14px;gap:8px}nav.tabs button{flex:none;flex-direction:row;gap:7px;font-size:14px;padding:8px 14px;border:1px solid var(--line);border-radius:99px;background:#fff}nav.tabs button.on{background:var(--dark);border-color:var(--dark);color:#fff}nav.tabs svg{width:18px;height:18px}main{padding-bottom:40px}.fab{bottom:24px}.kpi b{font-size:21px}}
 </style>
@@ -80,6 +80,7 @@ dialog{border:0;border-radius:18px;padding:0;width:min(520px,94vw);max-height:92
       <label for="lemail">Correo</label><input id="lemail" name="email" type="email" autocomplete="email" inputmode="email" placeholder="Correo">
       <label for="lpass">Contraseña</label><div class="lg-pw"><input id="lpass" name="password" type="password" autocomplete="current-password" placeholder="Contraseña"><button type="button" id="lshow">Ver</button></div>
       <button type="submit" class="pri lg-b">Entrar</button>
+      <button type="button" class="lg-forgot" id="lreset">Olvidé mi contraseña</button>
     </form>
     <p class="lg-lock">🔒 Acceso restringido</p>
   </div>

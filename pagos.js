@@ -1,11 +1,11 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { firebaseConfig, esc } from './config.js';
 
 const auth = getAuth(initializeApp(firebaseConfig));
 const OK = ['cruzpablojavier552@gmail.com', 'mxdinocruz@gmail.com'];
 const $ = id => document.getElementById(id);
-const msg = (t, el = 'msg') => { $(el).textContent = t || ''; $(el).hidden = !t; };
+const msg = (t, el = 'msg') => { $(el).textContent = t || ''; $(el).hidden = !t; if (el === 'lmsg') $(el).classList.remove('okmsg'); };
 const mxn = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const fdate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? `${+m[3]} ${MES[+m[2] - 1].slice(0, 3)} ${m[1]}` : ''; };
@@ -25,6 +25,18 @@ getRedirectResult(auth).catch(e => msg(e.message, 'lmsg'));
 $('gBtn').onclick = async () => { try { await signInWithPopup(auth, gp); } catch (e) { if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') signInWithRedirect(auth, gp); else msg('No se pudo entrar con Google.', 'lmsg'); } };
 if ($('lshow')) $('lshow').onclick = () => { const p = $('lpass'); const s = p.type === 'password'; p.type = s ? 'text' : 'password'; $('lshow').textContent = s ? 'Ocultar' : 'Ver'; };
 $('lform').onsubmit = async e => { e.preventDefault(); try { await signInWithEmailAndPassword(auth, $('lemail').value.trim(), $('lpass').value); } catch { msg('Correo o contraseña incorrectos.', 'lmsg'); } };
+// Recuperar contraseña: siempre responde lo mismo, exista o no la cuenta
+let resetWait = false;
+$('lreset').onclick = async () => {
+  const em = $('lemail').value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { msg('Escribe tu correo arriba y vuelve a tocar “Olvidé mi contraseña”.', 'lmsg'); $('lemail').focus(); return; }
+  if (resetWait) return;
+  resetWait = true; $('lreset').disabled = true;
+  try { if (OK.includes(em)) await sendPasswordResetEmail(auth, em); } catch (e) { if (e.code === 'auth/too-many-requests') { msg('Demasiados intentos. Espera unos minutos e inténtalo de nuevo.', 'lmsg'); } }
+  if (!$('lmsg').textContent.startsWith('Demasiados')) { msg('Si ese correo está autorizado, te enviamos un enlace para crear una nueva contraseña. Revisa también la carpeta de spam.', 'lmsg'); $('lmsg').classList.add('okmsg'); }
+  setTimeout(() => { resetWait = false; $('lreset').disabled = false; }, 30000);
+};
+$('lemail').addEventListener('input', () => { $('lmsg').classList.remove('okmsg'); });
 $('out').onclick = () => signOut(auth);
 let started = false;
 onAuthStateChanged(auth, async u => {
