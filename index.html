@@ -2081,19 +2081,31 @@
 
     <section class="section-tight" id="resenas" data-view="resenas">
       <div class="wrap">
-        <div class="section-head"><h2>Reseñas de clientes</h2></div>
+        <div class="pg-head"><h1>Reseñas de clientes</h1><p>Lo que opinan quienes ya compraron en ASTOZ.</p></div>
         <div class="reviews-score"><strong id="revAvg2"></strong><span class="rev-stars" id="revStars2" aria-hidden="true"></span><small id="revCount2"></small></div>
-        <div class="reviews-list" id="revList"><p class="muted">Aún no hay reseñas. ¡Sé el primero en calificar tu compra!</p></div>
+        <div class="reviews-list" id="revList"><div class="rev-empty"><span aria-hidden="true">⭐</span><b>Aún no hay reseñas</b><p>Cuando recibas tu pedido, califícalo desde Mis compras y aparecerá aquí.</p><a class="rev-go" href="#compras">Ir a Mis compras</a></div></div>
       </div>
     </section>
 
     <section id="personaliza" class="section-tight" data-view="inicio personaliza">
       <div class="wrap">
+        <div class="pg-head cz-head"><h1>Personaliza tus stickers</h1><p>Hazlos con tu diseño: logos, mascotas, frases, lo que imagines.</p></div>
         <div class="custom-card">
           <span class="cc-ico"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z"/><path d="M19 15l.8 2.2 2.2.8-2.2.8L19 21l-.8-2.2-2.2-.8 2.2-.8L19 15z"/></svg></span>
           <div class="cc-text"><strong>Crea tu sticker personalizado</strong><small>Envíanos tu foto o imagen y medidas.</small></div>
           <button type="button" class="cc-btn" onclick="openWholesale()">Enviar foto y cotizar →</button>
         </div>
+      </div>
+    </section>
+
+    <section class="section-tight cz-page" data-view="personaliza">
+      <div class="wrap">
+        <div class="cz-steps">
+          <div class="cz-s"><b>1</b><h3>Envíanos tu diseño</h3><p>Sube tu foto, logo o dibujo y dinos el tamaño y cuántas piezas quieres.</p></div>
+          <div class="cz-s"><b>2</b><h3>Te cotizamos</h3><p>Revisamos tu imagen y te mandamos el precio por WhatsApp, sin compromiso.</p></div>
+          <div class="cz-s"><b>3</b><h3>Lo imprimimos y enviamos</h3><p>Vinilo resistente al agua, corte a contorno y envío a todo México.</p></div>
+        </div>
+        <div class="cz-cta"><button type="button" class="cc-btn" onclick="openWholesale()">Enviar foto y cotizar →</button><small>Pedidos grandes tienen precio de mayoreo.</small></div>
       </div>
     </section>
 
@@ -2141,13 +2153,14 @@
 
     <section class="section-tight" id="rastreo" data-view="rastreo">
       <div class="wrap track-box">
-        <div class="section-head"><h2>Rastrear envío</h2></div>
-        <form onsubmit="fetchRealTracking(event)">
+        <div class="pg-head"><h1>Rastrear envío</h1><p>Escribe tu número de guía y elige la paquetería.</p></div>
+        <form class="trk-card" onsubmit="fetchRealTracking(event)">
           <div class="field"><label for="trackNumber">Número de guía</label><input type="text" id="trackNumber" required></div>
           <div class="field"><label for="trackCarrier">Paquetería</label><select id="trackCarrier"><option>DHL</option><option>FedEx</option><option>Estafeta</option></select></div>
           <button type="submit" class="action" style="width:100%">Consultar</button>
         </form>
         <div id="trackingResult"></div>
+        <p class="trk-tip">¿Compraste en ASTOZ? Tu guía aparece sola en <a href="#compras">Mis compras</a>, sin teclear nada.</p>
       </div>
     </section>
 
@@ -2170,7 +2183,7 @@
 
     <section class="section-tight" id="compras" data-view="compras">
       <div class="wrap">
-        <div class="section-head"><h2>Mis compras</h2></div>
+        <div class="pg-head"><h1>Mis compras</h1><p>Sigue el estado de tus pedidos, sube tu comprobante y consulta tu folio.</p></div>
         <div class="orders-tabs" id="comprasTabs"></div>
         <div class="orders" id="listaCompras"></div>
       </div>
