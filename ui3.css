@@ -7,7 +7,7 @@
 .hx > * { position: relative; }
 .hx-s { --r: 0deg; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; will-change: transform; transition: box-shadow .2s; z-index: 1; }
 .hx-s.a { --r: -6deg; } .hx-s.b { --r: 8deg; } .hx-s.c { --r: -7deg; }
-.hx-s.a, .hx-s.b, .hx-s.c, .hx-s.d { transform: rotate(var(--r)); }
+.hx-s.a, .hx-s.b, .hx-s.c, .hx-s.d, .hx-s.e { transform: rotate(var(--r)); }
 .hx-s.d { --r: 14deg; left: 2%; bottom: 3%; width: 70px; height: 70px; display: grid; place-items: center; border-radius: 50%; background: #c026d3; border: 4px solid #fff; box-shadow: 0 10px 22px rgba(0, 0, 0, .35); }
 .hx-s.d svg { width: 40px; height: 40px; }
 .hx-s.drag { cursor: grabbing; box-shadow: 0 26px 44px rgba(0, 0, 0, .5) !important; transition: none; }
@@ -16,7 +16,7 @@
 /* los stickers "se pegan" al cargar la página */
 @keyframes slap { 0% { opacity: 0; transform: rotate(calc(var(--r) - 18deg)) scale(1.7); } 55% { opacity: 1; transform: rotate(calc(var(--r) + 3deg)) scale(.94); } 100% { opacity: 1; transform: rotate(var(--r)) scale(1); } }
 .hx-s { animation: slap .55s cubic-bezier(.2, .9, .3, 1.2) both; }
-.hx-s.b { animation-delay: .12s; } .hx-s.c { animation-delay: .24s; } .hx-s.d { animation-delay: .36s; }
+.hx-s.b, .hx-s.e { animation-delay: .12s; } .hx-s.c { animation-delay: .24s; } .hx-s.d { animation-delay: .36s; }
 
 /* --- Cinta de rotulador: avisa lo que hace especial al sticker --- */
 .tape { margin: 18px 0 4px; border-radius: 12px; overflow: hidden; background: #f5cd00; color: #0b0716; border-top: 3px dashed #0b0716; border-bottom: 3px dashed #0b0716; transform: translateZ(0); }
@@ -50,3 +50,10 @@
 }
 @media (max-width: 699px) { .hx-s.d { display: none; } }
 #tiendasRow { margin-top: 26px; }
+
+/* sticker de lata de aerosol (recorte con borde blanco, forma propia) */
+.hx-s.e { --r: 10deg; right: 7%; top: -2%; left: auto; width: 112px; height: 140px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .45)); }
+.hx-s.e svg { display: block; pointer-events: none; }
+.hx-s.e.drag { box-shadow: none !important; filter: drop-shadow(0 24px 20px rgba(0, 0, 0, .55)); }
+@media (min-width: 900px) { .hx-s.e { width: 138px; height: 172px; right: 8%; top: -3%; } }
+@media (max-width: 420px) { .hx-s.e { width: 96px; height: 120px; right: 4%; top: -6%; } }
