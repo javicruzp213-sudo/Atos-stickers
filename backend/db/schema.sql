@@ -4,7 +4,7 @@
 CREATE TABLE sellers (
   id            TEXT PRIMARY KEY,
   name          TEXT NOT NULL,
-  status        TEXT NOT NULL DEFAULT 'pendiente' CHECK (status IN ('pendiente','aprobado','suspendido')),
+  status        TEXT NOT NULL DEFAULT 'pendiente' CHECK (status IN ('pendiente','aprobado','suspendido','rechazado')),
   paid_until    TIMESTAMPTZ,                       -- cuota mensual de $300
   accepts_cash  BOOLEAN NOT NULL DEFAULT FALSE,
   pickup_name   TEXT, pickup_address TEXT, pickup_hours TEXT, pickup_whatsapp TEXT,
@@ -76,7 +76,7 @@ CREATE INDEX orders_user_idx ON orders (user_uid);
 CREATE TABLE order_items (
   id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   order_id    TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
-  product_id  TEXT NOT NULL REFERENCES products(id),
+  product_id  TEXT REFERENCES products(id),     -- NULL = producto ya borrado (historial)
   seller_id   TEXT REFERENCES sellers(id),
   name        TEXT NOT NULL,
   color       TEXT NOT NULL DEFAULT '',
@@ -94,6 +94,14 @@ CREATE TABLE store_settings (
   packages               JSONB                   -- NULL = paquetes iniciales
 );
 INSERT INTO store_settings DEFAULT VALUES;
+
+-- Copia fiel de cada documento de Firestore: así no se pierde ningún dato al migrar
+CREATE TABLE firestore_docs (
+  collection TEXT NOT NULL,
+  id         TEXT NOT NULL,
+  data       JSONB NOT NULL,
+  PRIMARY KEY (collection, id)
+);
 
 -- PAY CONTROL S.A. DE C.V. (separado de la tienda)
 CREATE TABLE pc_debtors (

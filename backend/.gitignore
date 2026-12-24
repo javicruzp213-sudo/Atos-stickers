@@ -1,3 +1,7 @@
 __pycache__/
 .pytest_cache/
 .env
+.venv/
+*firebase*.json
+clave*.json
+*adminsdk*.json
