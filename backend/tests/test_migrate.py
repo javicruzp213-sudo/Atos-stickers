@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from astoz import migrate, orders
+from astoz import firestore_rest, migrate, orders
 
 NOW = datetime(2026, 12, 1, tzinfo=timezone.utc)
 FUTURE = 4102444800000
@@ -61,16 +61,43 @@ def test_no_copia_encima_de_datos(conn):
         migrate.write(conn, sample())
 
 
-def test_lee_todas_las_colecciones():
-    class Doc:
-        id = "a"
-        def to_dict(self): return {"x": 1}
+def test_firma_igual_que_una_libreria_de_criptografia():
+    rsa = pytest.importorskip("cryptography.hazmat.primitives.asymmetric.rsa")
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
 
-    class Col:
-        id = "boxes"
-        def stream(self): return [Doc()]
+    for bits in (2048, 3072):
+        key = rsa.generate_private_key(public_exponent=65537, key_size=bits)
+        pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                serialization.NoEncryption()).decode()
+        assert firestore_rest.rs256(b"hola", pem) == key.sign(b"hola", padding.PKCS1v15(), hashes.SHA256())
 
-    class Client:
-        def collections(self): return [Col()]
 
-    assert migrate.read_firestore(Client()) == {"boxes": {"a": {"x": 1}}}
+def test_lee_todas_las_colecciones_y_paginas(monkeypatch):
+    def fake(url, token="", body=None):
+        if url.endswith(":listCollectionIds"):
+            return {"collectionIds": ["orders", "boxes"]}
+        if "/orders?" in url:
+            n = "2" if "pageToken" in url else "1"
+            doc = {"name": f"x/documents/orders/o{n}", "fields": {
+                "total": {"doubleValue": 45.5}, "qty": {"integerValue": "3"}, "no": {"nullValue": None},
+                "at": {"timestampValue": "2026-12-01T10:00:00.123456789Z"},
+                "items": {"arrayValue": {"values": [{"mapValue": {"fields": {"id": {"stringValue": "p1"}}}}]}},
+                "vacio": {"arrayValue": {}}}}
+            return {"documents": [doc], **({} if n == "2" else {"nextPageToken": "t"})}
+        return {}
+
+    monkeypatch.setattr(firestore_rest, "access_token", lambda k: "t")
+    monkeypatch.setattr(firestore_rest, "_request", fake)
+    data = firestore_rest.read_all({"project_id": "atos-sticker"})
+    assert list(data["orders"]) == ["o1", "o2"] and data["boxes"] == {}
+    o = data["orders"]["o1"]
+    assert (o["total"], o["qty"], o["no"], o["items"], o["vacio"]) == (45.5, 3, None, [{"id": "p1"}], [])
+    assert o["at"].year == 2026 and o["at"].tzinfo
+
+
+def test_archivo_que_no_es_clave(tmp_path, capsys):
+    bad = tmp_path / "x.json"
+    bad.write_text("{}")
+    assert migrate.main([str(bad)]) == 1
+    assert "no es una clave" in capsys.readouterr().out

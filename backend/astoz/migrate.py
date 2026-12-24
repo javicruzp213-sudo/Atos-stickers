@@ -6,18 +6,17 @@
 from __future__ import annotations
 
 import base64
+import json
 import os
 import sys
+import urllib.error
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 
+from . import firestore_rest
 from .pricing import cents
 
 Data = dict[str, dict[str, dict]]          # colección -> id -> documento
-
-
-def read_firestore(client) -> Data:
-    return {c.id: {d.id: d.to_dict() or {} for d in c.stream()} for c in client.collections()}
 
 
 def clean(v):
@@ -218,9 +217,22 @@ def main(argv: list[str]) -> int:
     if len(args) != 1 or not os.path.isfile(args[0]):
         print("No encontré la clave. Uso: python -m astoz.migrate RUTA\\clave.json [--escribir]")
         return 1
-    from google.cloud import firestore
-
-    data = read_firestore(firestore.Client.from_service_account_json(args[0]))
+    try:
+        with open(args[0], encoding="utf-8-sig") as f:
+            key = json.load(f)
+        key["private_key"], key["client_email"], key["project_id"]
+    except (ValueError, KeyError, TypeError):
+        print("Ese archivo no es una clave de servicio de Firebase. Debe ser el .json que descargaste.")
+        return 1
+    print("Leyendo Firebase...\n")
+    try:
+        data = firestore_rest.read_all(key)
+    except urllib.error.HTTPError as e:
+        print(f"Google rechazó la consulta (error {e.code}). Revisa que la clave siga activa y sea del proyecto atos-sticker.")
+        return 1
+    except urllib.error.URLError as e:
+        print(f"No hay conexión con Google: {e.reason}")
+        return 1
     if not data:
         print("Firebase no devolvió datos. Revisa que la clave sea del proyecto atos-sticker.")
         return 1
