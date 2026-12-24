@@ -512,7 +512,7 @@ const freeBar = t => {
   const min = Number(settings.freeShippingMin) || 0;
   if (!min || t.pickup) return '';
   const left = Math.max(0, min - t.subtotal), pct = Math.min(100, Math.round(t.subtotal / min * 100));
-  return `<div class="fsb${left ? '' : ' done'}"><p>${left ? `Te faltan <b>${money(left)}</b> para tener <b>envío gratis</b>` : '🎉 ¡Ya tienes <b>envío gratis</b>!'}</p><div class="fsb-t" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div></div>`;
+  return `<div class="fsb${left ? '' : ' done'}"><p>${left ? `Te faltan <b>${money(left)}</b> para <b>envío gratis</b>` : '🎉 ¡Ya tienes <b>envío gratis</b>!'}</p><div class="fsb-t" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div></div>`;
 };
 function renderCart() {
   const t = totals();
@@ -549,8 +549,8 @@ function renderCart() {
       <div class="grand"><span>Total</span><strong>${money(t.total)}</strong></div>
     </div>
     ${cashOK() ? `<div class="ck-mode" role="group" aria-label="Cómo quieres tu pedido">
-      <button type="button" class="${t.pickup ? '' : 'on'}" data-mode="ship"><b>🚚 Envío a domicilio</b><small>Pagas por transferencia</small></button>
-      <button type="button" class="${t.pickup ? 'on' : ''}" data-mode="pickup"><b>💵 Recoger y pagar en efectivo</b><small>Sin costo de envío</small></button></div>` : ''}
+      <button type="button" class="${t.pickup ? '' : 'on'}" data-mode="ship"><b>🚚 Envío a domicilio</b><small>Transferencia</small></button>
+      <button type="button" class="${t.pickup ? 'on' : ''}" data-mode="pickup"><b>💵 Recoger y pagar</b><small>Efectivo · Sin costo</small></button></div>` : ''}
     ${t.pickup ? pickupCard(cartLoc()) : `<div class="ck-rows">
       <button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.truck}</span><span class="ck-rt"><strong>Envío</strong><small>${shipText}</small></span>${IC.chev}</button>
       ${true ? `<button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.pin}</span><span class="ck-rt"><strong>Enviar a</strong><small>${addr ? esc(addr) : 'Agrega tu dirección de entrega'}</small></span>${IC.chev}</button>` : ''}

@@ -44,3 +44,27 @@
     nav.appendChild(a);
   });
 })();
+
+// Catálogo, carrito y mis compras
+(function () {
+  const banner = document.querySelector('#catCount');
+  banner?.insertAdjacentHTML('afterend', '<div class="m-banner m-only m-nv"><b>Colección Navideña</b><span>Envío a todo México</span></div>');
+  document.querySelector('#listaCompras')?.insertAdjacentHTML('afterend', '<div class="m-help m-only"><span>¿Necesitas ayuda con tu pedido?</span><a target="_blank" rel="noopener" href="https://wa.me/529841343905?text=Hola%20ASTOZ%2C%20necesito%20ayuda%20con%20mi%20pedido">Consultar</a></div>');
+
+  // Barra fija del carrito: repite las cantidades que ya calculó la tienda
+  const box = document.getElementById('modalContent');
+  const dock = () => {
+    const ck = box.querySelector('.ck');
+    if (!ck || !ck.querySelector('.ck-items') || ck.querySelector('.ck-dock')) return;
+    const rows = [...ck.querySelectorAll('.ck-sum > div')];
+    const total = rows.pop()?.querySelector('strong')?.textContent || '';
+    const d = document.createElement('div');
+    d.className = 'ck-dock m-only';
+    d.innerHTML = '<div class="l"><span></span><button type="button" onclick="closeModal()">← Seguir viendo stickers</button></div><div class="t"><div><small>Total</small><strong></strong></div><button type="button" data-go>Finalizar compra</button></div>';
+    const left = d.querySelector('.l span');
+    rows.forEach((r, i) => { if (i) left.append(document.createElement('br')); left.append([...r.children].map(c => c.textContent.trim()).join(' ')); });
+    d.querySelector('strong').textContent = total;
+    ck.appendChild(d);
+  };
+  if (box) new MutationObserver(dock).observe(box, { childList: true });
+})();
