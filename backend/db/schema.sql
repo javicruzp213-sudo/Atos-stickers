@@ -1,15 +1,15 @@
--- ASTOZ · base de datos (PostgreSQL). SQL estándar: también carga en SQLite para pruebas.
+-- ASTOZ · base de datos (PostgreSQL 14 o superior).
 -- Dinero en centavos enteros (nunca decimales flotantes). Fechas en UTC.
 
 CREATE TABLE sellers (
   id            TEXT PRIMARY KEY,
   name          TEXT NOT NULL,
   status        TEXT NOT NULL DEFAULT 'pendiente' CHECK (status IN ('pendiente','aprobado','suspendido')),
-  paid_until    TIMESTAMP,                       -- cuota mensual de $300
+  paid_until    TIMESTAMPTZ,                       -- cuota mensual de $300
   accepts_cash  BOOLEAN NOT NULL DEFAULT FALSE,
   pickup_name   TEXT, pickup_address TEXT, pickup_hours TEXT, pickup_whatsapp TEXT,
   pickup_lat    NUMERIC, pickup_lng NUMERIC,
-  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE products (
@@ -24,7 +24,7 @@ CREATE TABLE products (
   pending          BOOLEAN NOT NULL DEFAULT FALSE,
   stock            INTEGER CHECK (stock IS NULL OR stock >= 0),   -- NULL = sin límite
   image_url        TEXT,
-  created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE product_colors (
@@ -62,13 +62,19 @@ CREATE TABLE orders (
   due_cents      INTEGER NOT NULL CHECK (due_cents >= 0),
   paid_cents     INTEGER NOT NULL DEFAULT 0 CHECK (paid_cents >= 0),
   user_uid       TEXT,
-  created_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  stock_deducted      BOOLEAN NOT NULL DEFAULT TRUE,
+  receipt_sent_at     TIMESTAMPTZ,               -- el cliente mandó comprobante
+  shipment_id         TEXT,                      -- guía de Skydropx
+  cancel_requested_at TIMESTAMPTZ,
+  cancelled_by        TEXT,
+  pickup_info         JSONB,                     -- local donde recoge (copia al momento del pedido)
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX orders_status_idx ON orders (status, created_at);
 CREATE INDEX orders_user_idx ON orders (user_uid);
 
 CREATE TABLE order_items (
-  id          INTEGER PRIMARY KEY,
+  id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   order_id    TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
   product_id  TEXT NOT NULL REFERENCES products(id),
   seller_id   TEXT REFERENCES sellers(id),
@@ -79,6 +85,16 @@ CREATE TABLE order_items (
 );
 CREATE INDEX order_items_order_idx ON order_items (order_id);
 
+-- Ajustes de la tienda (una sola fila)
+CREATE TABLE store_settings (
+  id                     BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (id),
+  deposit_percent        INTEGER NOT NULL DEFAULT 50 CHECK (deposit_percent BETWEEN 1 AND 100),
+  wholesale_min          INTEGER NOT NULL DEFAULT 10 CHECK (wholesale_min >= 1),
+  free_shipping_cents    INTEGER NOT NULL DEFAULT 79900 CHECK (free_shipping_cents >= 0),
+  packages               JSONB                   -- NULL = paquetes iniciales
+);
+INSERT INTO store_settings DEFAULT VALUES;
+
 -- PAY CONTROL S.A. DE C.V. (separado de la tienda)
 CREATE TABLE pc_debtors (
   id         TEXT PRIMARY KEY,
@@ -87,7 +103,7 @@ CREATE TABLE pc_debtors (
   owed_cents INTEGER NOT NULL DEFAULT 0 CHECK (owed_cents >= 0),
   phone      TEXT, email TEXT, note TEXT,
   closed     BOOLEAN NOT NULL DEFAULT FALSE,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE pc_payments (
   id            TEXT PRIMARY KEY,
@@ -97,18 +113,18 @@ CREATE TABLE pc_payments (
   paid_on       DATE,
   status        TEXT NOT NULL DEFAULT 'verificado' CHECK (status IN ('pendiente','verificado','rechazado')),
   notified      BOOLEAN NOT NULL DEFAULT FALSE,
-  receipt_blob  BLOB,                            -- foto cifrada (en PostgreSQL: BYTEA)
-  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  receipt_blob  BYTEA,                           -- foto cifrada
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX pc_payments_debtor_idx ON pc_payments (debtor_id, status);
 
 -- Bitácora: quién cambió qué y cuándo (panel de administración)
 CREATE TABLE audit_log (
-  id         INTEGER PRIMARY KEY,
+  id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   actor      TEXT NOT NULL,
   action     TEXT NOT NULL,
   entity     TEXT NOT NULL,
   entity_id  TEXT,
   detail     TEXT,
-  at         TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  at         TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

@@ -3,16 +3,22 @@
 Rama `migracion-python`. **No toca la tienda publicada**: la tienda actual sigue funcionando
 con `/api` (Node + Firebase) hasta que se decida el cambio.
 
-## Qué hay (Módulo 1, parte 1)
-- `astoz/pricing.py`: reglas del pedido (mayoreo que suma colores, stock total y por color, cuota de vendedor,
-  cupones, envío gratis, efectivo en el local, anticipo) pasadas desde `api/order/create.js`. Dinero con `Decimal`.
-- `db/schema.sql`: base de datos PostgreSQL (vendedores, productos, pedidos, cupones, PAY CONTROL, bitácora).
-  Dinero en centavos enteros y reglas en la base (sin stock ni precios negativos, folio único).
-- `tests/`: 16 pruebas. Correr: `cd backend && python -m pytest -q tests`
+## Qué hay (Módulo 1)
+- `astoz/pricing.py`: reglas del pedido (mayoreo, stock, cuota de vendedor, cupones, envío, efectivo, anticipo). Dinero con `Decimal`.
+- `astoz/orders.py`: crear y cancelar pedidos; el stock se aparta con `SELECT ... FOR UPDATE`.
+- `astoz/app.py`: API FastAPI (`/api/health`, `/api/products`, `/api/order/create`, `/api/order/cancel`).
+- `astoz/services.py`: cuenta de Firebase y cotización Skydropx (en las pruebas van simulados).
+- `db/schema.sql`: PostgreSQL. Dinero en centavos enteros.
 
-## Falta (siguientes partes)
-1. Capa web con FastAPI + SQLAlchemy sobre estas reglas (requiere instalar `requirements.txt`).
-2. Script que copia los datos de Firestore a PostgreSQL (productos, vendedores, pedidos, PAY CONTROL), sin borrar nada.
-3. Transacción de apartado de stock (`SELECT ... FOR UPDATE`) y pruebas contra PostgreSQL real.
-4. Inicio de sesión (Firebase Auth se queda al inicio; luego se decide).
-5. Tienda en React y panel de administración nuevo.
+Pruebas (usar una base desechable, **se borra**):
+`cd backend && TEST_DATABASE_URL=postgresql://usuario@localhost/pruebas python -m pytest -q tests`
+
+Correr: `DATABASE_URL=postgresql://... uvicorn astoz.app:app`
+
+## Falta
+1. Copiar los datos de Firestore a PostgreSQL (productos, vendedores, pedidos, PAY CONTROL), sin borrar nada.
+2. Lo que aún no pasa del sistema actual: personalizados, "mis cupones", avisos push y correo, estado público del pedido,
+   vendedores, PAY CONTROL, reembolsos y guías Skydropx.
+3. Inicio de sesión de administrador en el servidor nuevo.
+4. Tienda en React y panel de administración nuevo.
+5. Elegir dónde se hospedan el servidor Python y PostgreSQL.

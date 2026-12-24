@@ -1,0 +1,66 @@
+"""Servicios externos: cuenta del cliente (Firebase) y cotización de envío (Skydropx)."""
+from __future__ import annotations
+
+import os
+import time
+from typing import Optional
+
+import httpx
+
+from .pricing import OrderError, User
+
+DEFAULT_PACKAGES = [
+    {"name": "Sobre", "maxPieces": 20, "length": 23, "width": 16, "height": 2, "weight": 0.3},
+    {"name": "Caja chica", "maxPieces": 100, "length": 25, "width": 20, "height": 10, "weight": 1},
+]
+_token = {"value": None, "expires": 0.0}
+
+
+def user_from_token(id_token) -> Optional[User]:
+    if not isinstance(id_token, str) or not id_token or len(id_token) > 4000:
+        return None
+    try:
+        r = httpx.post("https://identitytoolkit.googleapis.com/v1/accounts:lookup",
+                       params={"key": os.environ["FIREBASE_WEB_API_KEY"]}, json={"idToken": id_token}, timeout=10)
+        u = (r.json().get("users") or [None])[0]
+        return User(u["email"].lower(), bool(u.get("emailVerified"))) if u and u.get("email") else None
+    except (httpx.HTTPError, KeyError, ValueError):
+        return None
+
+
+def _skydropx(method: str, path: str, **kw) -> dict:
+    base = os.environ.get("SKYDROPX_BASE_URL", "https://pro.skydropx.com")
+    if not _token["value"] or time.time() > _token["expires"]:
+        r = httpx.post(base + "/api/v1/oauth/token", timeout=15, json={
+            "grant_type": "client_credentials", "client_id": os.environ["SKYDROPX_CLIENT_ID"],
+            "client_secret": os.environ["SKYDROPX_CLIENT_SECRET"]})
+        r.raise_for_status()
+        data = r.json()
+        _token.update(value=data["access_token"], expires=time.time() + data["expires_in"] - 60)
+    r = httpx.request(method, base + path, timeout=15, headers={"Authorization": f'Bearer {_token["value"]}'}, **kw)
+    r.raise_for_status()
+    return r.json()
+
+
+def cheapest_rate(ship_to: dict, pieces: int, packages: Optional[list] = None) -> Optional[dict]:
+    box = next((b for b in sorted(packages or DEFAULT_PACKAGES, key=lambda b: b["maxPieces"]) if pieces <= b["maxPieces"]), None)
+    if not box:
+        raise OrderError(422, "Pedido demasiado grande")
+    env = os.environ
+    quote = _skydropx("POST", "/api/v1/quotations", json={"quotation": {
+        "address_from": {"country_code": "MX", "postal_code": env.get("ORIGIN_CP"), "area_level1": env.get("ORIGIN_STATE"),
+                         "area_level2": env.get("ORIGIN_CITY"), "area_level3": env.get("ORIGIN_NEIGHBORHOOD")},
+        "address_to": {"country_code": "MX", "postal_code": ship_to["zip_to"], "area_level1": ship_to["state"],
+                       "area_level2": ship_to["city"], "area_level3": ship_to["neighborhood"]},
+        "parcels": [{k: box[k] for k in ("length", "width", "height", "weight")}]}})
+    for _ in range(7):                       # las tarifas se calculan en segundo plano
+        if quote.get("is_completed"):
+            break
+        time.sleep(1)
+        quote = _skydropx("GET", f'/api/v1/quotations/{quote["id"]}')
+    rates = [r for r in quote.get("rates") or [] if r.get("success") and float(r.get("total") or 0) > 0]
+    if not rates:
+        return None
+    r = min(rates, key=lambda r: float(r["total"]))
+    return {"carrier": r.get("provider_display_name") or r.get("provider_name"), "service": r.get("provider_service_name"),
+            "price": r["total"], "package": box["name"]}
