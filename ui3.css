@@ -1,0 +1,59 @@
+/* ASTOZ · capa visual 3: el lenguaje del sticker (recorte con borde blanco, pegar, despegar, arrastrar).
+   Es aditiva: si se quita este archivo, la tienda queda como antes. */
+
+/* --- Portada: stickers que se pueden mover --- */
+.hx { --dot: rgba(255, 255, 255, .09); }
+.hx::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(var(--dot) 1.2px, transparent 1.6px); background-size: 16px 16px; -webkit-mask-image: linear-gradient(115deg, transparent 30%, #000 85%); mask-image: linear-gradient(115deg, transparent 30%, #000 85%); pointer-events: none; }
+.hx > * { position: relative; }
+.hx-s { --r: 0deg; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; will-change: transform; transition: box-shadow .2s; z-index: 1; }
+.hx-s.a { --r: -6deg; } .hx-s.b { --r: 8deg; } .hx-s.c { --r: -7deg; }
+.hx-s.a, .hx-s.b, .hx-s.c, .hx-s.d, .hx-s.e { transform: rotate(var(--r)); }
+.hx-s.d { --r: 14deg; left: 2%; bottom: 3%; width: 70px; height: 70px; display: grid; place-items: center; border-radius: 50%; background: #c026d3; border: 4px solid #fff; box-shadow: 0 10px 22px rgba(0, 0, 0, .35); }
+.hx-s.d svg { width: 40px; height: 40px; }
+.hx-s.drag { cursor: grabbing; box-shadow: 0 26px 44px rgba(0, 0, 0, .5) !important; transition: none; }
+.hx-hint { position: absolute !important; right: 5%; bottom: -8px; font-size: 12px; color: #a99fd6; pointer-events: none; }
+@media (hover: none) { .hx-hint { display: none; } }
+/* los stickers "se pegan" al cargar la página */
+@keyframes slap { 0% { opacity: 0; transform: rotate(calc(var(--r) - 18deg)) scale(1.7); } 55% { opacity: 1; transform: rotate(calc(var(--r) + 3deg)) scale(.94); } 100% { opacity: 1; transform: rotate(var(--r)) scale(1); } }
+.hx-s { animation: slap .55s cubic-bezier(.2, .9, .3, 1.2) both; }
+.hx-s.b, .hx-s.e { animation-delay: .12s; } .hx-s.c { animation-delay: .24s; } .hx-s.d { animation-delay: .36s; }
+
+/* --- Cinta de rotulador: avisa lo que hace especial al sticker --- */
+.tape { margin: 18px 0 4px; border-radius: 12px; overflow: hidden; background: #f5cd00; color: #0b0716; border-top: 3px dashed #0b0716; border-bottom: 3px dashed #0b0716; transform: translateZ(0); }
+.tape-in { display: flex; width: max-content; gap: 22px; padding: 10px 0; font: 800 14px/1 "Space Grotesk", Inter, sans-serif; letter-spacing: .02em; white-space: nowrap; animation: tape 38s linear infinite; }
+.tape-in i { font-style: normal; color: #6d28d9; }
+@keyframes tape { to { transform: translateX(-25%); } }
+@media (hover: hover) { .tape:hover .tape-in { animation-play-state: paused; } }
+
+/* --- Producto: la esquina se despega al pasar el cursor --- */
+@media (hover: hover) {
+  .gcard .gimg { position: relative; overflow: hidden; }
+  .gcard .gimg::after { content: ""; position: absolute; right: 0; bottom: 0; width: 0; height: 0; z-index: 3; pointer-events: none;
+    background: linear-gradient(315deg, #fff 0 50%, #cfc6ee 50% 100%); border-top-left-radius: 10px; box-shadow: -4px -4px 8px rgba(40, 20, 90, .22);
+    transition: width .22s ease, height .22s ease; }
+  .gcard:hover .gimg::after { width: 34px; height: 34px; }
+}
+
+/* --- Carrito: el sticker "se pega" al sumar --- */
+@keyframes cartslap { 0% { transform: scale(2.1) rotate(-18deg); } 55% { transform: scale(.9) rotate(4deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes cartwig { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 60% { transform: rotate(9deg); } }
+.count.slap, #cartCount2.slap { animation: cartslap .5s cubic-bezier(.2, .9, .3, 1.2); }
+.cart-wig { animation: cartwig .5s ease; transform-origin: 50% 70%; }
+
+/* --- Toques finos --- */
+.gcard:active, .scard:active, .hx-b1:active, .hx-b2:active, .action:active { transform: scale(.98); }
+:where(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 3px solid #a78bfa; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hx-s, .tape-in, .count.slap, #cartCount2.slap, .cart-wig { animation: none !important; }
+  .tape-in { flex-wrap: wrap; width: auto; justify-content: center; padding: 10px 14px; }
+}
+@media (max-width: 699px) { .hx-s.d { display: none; } }
+#tiendasRow { margin-top: 26px; }
+
+/* sticker de lata de aerosol (recorte con borde blanco, forma propia) */
+.hx-s.e { --r: 10deg; right: 7%; top: -2%; left: auto; width: 112px; height: 140px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .45)); }
+.hx-s.e svg { display: block; pointer-events: none; }
+.hx-s.e.drag { box-shadow: none !important; filter: drop-shadow(0 24px 20px rgba(0, 0, 0, .55)); }
+@media (min-width: 900px) { .hx-s.e { width: 138px; height: 172px; right: 8%; top: -3%; } }
+@media (max-width: 420px) { .hx-s.e { width: 96px; height: 120px; right: 4%; top: -6%; } }
