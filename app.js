@@ -215,6 +215,7 @@ function renderProducts() {
   const wmin = Math.min(...products.filter(p => p.wholesalePrice > 0).map(p => p.wholesalePrice));
   if ($('heroMay')) $('heroMay').textContent = Number.isFinite(wmin) ? money(wmin).replace(/\.00$/, '') : '';
   $('heroMay')?.closest('.hc-may')?.toggleAttribute('hidden', !Number.isFinite(wmin));
+  if ($('mHeroMay')) { $('mHeroMay').textContent = $('heroMay')?.textContent || ''; $('mHeroMay').closest('.hc-may').toggleAttribute('hidden', !Number.isFinite(wmin)); }
   renderCatalog(); renderStores();
   // Inicio: 4 de muestra; con una categoría elegida se ven todos los de esa categoría
   const sorted = [...products].sort((a, b) => inStock(b) - inStock(a));
@@ -759,7 +760,7 @@ window.openWholesale = () => {
       <div class="chp">${['5×5 cm', '8×8 cm', '10×10 cm', 'Otra medida'].map((t, i) => `<label><input type="radio" name="sz" value="${t}" ${i === 1 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
       <input name="sizeOther" id="szOther" maxlength="30" placeholder="Ej. 7x12 cm" hidden>
       <p class="pick-label">Acabado</p>
-      <div class="chp">${['Vinilo brillante', 'Vinilo mate'].map((t, i) => `<label><input type="radio" name="fin" value="${t}" ${i === 0 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
+      <div class="chp">${['Vinilo brillante', 'Vinilo mate', 'Vinilo holográfico'].map((t, i) => `<label><input type="radio" name="fin" value="${t}" ${i === 0 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
       <p class="pick-label">Cantidad</p>
       <div class="qty-row"><span class="stepper big"><button type="button" data-wq="-1" aria-label="Quitar uno">−</button><input name="qty" id="wsQty" type="number" inputmode="numeric" min="1" max="10000" value="10"><button type="button" data-wq="1" aria-label="Agregar uno">+</button></span><span class="pd-chip" id="wsMay">Aplica precio mayoreo</span></div></div>
     <div class="field"><label>Detalles (opcional)</label><textarea name="notes" maxlength="400" placeholder="Colores, acabado, para qué lo quieres..."></textarea></div>

@@ -1946,6 +1946,7 @@
   <link rel="stylesheet" href="ui3.css">
   <link rel="stylesheet" href="ui4.css">
   <link rel="stylesheet" href="ui5.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500..800&display=swap" rel="stylesheet">
 </head>
 <body>
 <noscript><h1>ASTOZ · Stickers de vinilo</h1><p>Stickers de vinilo sueltos, por mayoreo y personalizados con envíos a todo México. Activa JavaScript para ver el catálogo y comprar.</p></noscript>
@@ -1970,6 +1971,7 @@
       </symbol>
     </defs>
   </svg>
+  <p class="m-ship m-only">Envío gratis desde $799</p>
   <header>
     <div class="wrap nav">
       <a class="brand logo" href="#inicio" aria-label="ASTOZ — inicio"></a>
@@ -2025,6 +2027,12 @@
 
   <main>
     <div class="home-top" id="inicio" data-view="inicio">
+      <div class="m-hero m-only">
+        <span class="m-tag">STICKERS DE VINILO</span>
+        <h2>Decora. Personaliza.<br>Destaca.</h2>
+        <p class="hc-may">Mayoreo desde <b id="mHeroMay">$23</b> c/u</p>
+        <div class="m-photo"><img src="movil/hero.jpg" alt="Stickers de vinilo sobre una laptop"><a class="m-btn" href="#catalogo">Ver catálogo →</a></div>
+      </div>
       <div class="loc-strip"><div class="wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.2A7 7 0 0119 9.8C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.6"/></svg><span>Enviar a todo México · Envío gratis desde <span data-free-min>$799</span></span></div></div>
       <div class="wrap">
         <div class="hx">
@@ -2101,6 +2109,22 @@
     </section>
 
     <section id="personaliza" class="section-tight" data-view="inicio personaliza">
+      <div class="m-only">
+        <div class="m-dark">
+          <span class="m-tag">PERSONALIZADOS</span>
+          <h2>Crea tu sticker personalizado</h2>
+          <p>Envíanos tu foto o imagen y medidas.</p>
+          <img src="movil/personaliza.jpg" alt="Sticker personalizado de un auto" loading="lazy">
+          <div class="m-fin" role="group" aria-label="Acabado">
+            <button type="button" data-fin="Vinilo brillante">Brillante</button>
+            <button type="button" data-fin="Vinilo mate">Mate</button>
+            <button type="button" data-fin="Vinilo holográfico">Holográfico</button>
+          </div>
+          <button type="button" class="m-upload"><i class="m-ico" aria-hidden="true"></i>Sube tu foto</button>
+          <button type="button" class="m-btn m-wide m-quote">Enviar foto y cotizar →</button>
+        </div>
+        <button type="button" class="m-pulpo"><img src="don-pulpo.jpg" alt=""><span><b>Don Pulpo</b><span>Cotiza aquí</span></span></button>
+      </div>
       <div class="wrap">
         <div class="pg-head cz-head"><h1>Personaliza tus stickers</h1><p>Hazlos con tu diseño: logos, mascotas, frases, lo que imagines.</p></div>
         <div class="custom-card">
@@ -2204,7 +2228,16 @@
 
   </main>
 
-  <section class="section-tight sell-wrap" data-view="inicio"><div class="wrap"><div class="sellband"><div><h2>Vende tus stickers en ASTOZ</h2><p>Abre tu tienda, recibe pedidos y genera tus guías de envío. Solo $300 al mes, sin comisión por venta.</p></div><a class="sb-btn" href="/vender.html">Abrir mi tienda →</a></div></div></section>
+  <section class="section-tight sell-wrap" data-view="inicio">
+    <div class="m-dark m-only">
+      <span class="m-tag">COMUNIDAD</span>
+      <h2>¿Quieres vender tus stickers?</h2>
+      <p>Abre tu tienda en ASTOZ</p>
+      <img src="movil/vende.jpg" alt="Stickers preparados para enviar" loading="lazy">
+      <ul class="m-steps"><li><b>01</b>Sube tus diseños</li><li><b>02</b>Imprimimos en vinilo</li><li><b>03</b>Envíos a todo México</li></ul>
+      <a class="m-btn m-wide" href="/vender.html">Abre tu tienda →</a>
+      <small>DHL · FedEx · Estafeta · Cuota de $300 al mes</small>
+    </div><div class="wrap"><div class="sellband"><div><h2>Vende tus stickers en ASTOZ</h2><p>Abre tu tienda, recibe pedidos y genera tus guías de envío. Solo $300 al mes, sin comisión por venta.</p></div><a class="sb-btn" href="/vender.html">Abrir mi tienda →</a></div></div></section>
 
   <footer id="contacto">
     <div class="wrap">
@@ -2477,5 +2510,7 @@
   <script src="./ui3.js" defer></script>
   <script type="module" src="./app.js"></script>
   <script type="module" src="./vendedor.js"></script>
+  <link rel="stylesheet" href="movil/movil.css">
+  <script src="movil/movil.js"></script>
 </body>
 </html>
