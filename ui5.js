@@ -24,7 +24,7 @@
     const h1 = $('.hx h1'); if (h1) h1.innerHTML = 'Regala stickers que <em>hacen destacar</em>';
     const p = $('.hx p'); if (p) p.textContent = 'Un detalle para todos en esta Navidad. Sueltos, por mayoreo o personalizados con tu diseño.';
     const a = $('.hx-s.a'); if (a) a.insertAdjacentHTML('beforeend', '<svg class="nv-hat" viewBox="0 0 60 52" aria-hidden="true"><path d="M6 42C10 14 26 4 44 8c-6 8-6 18-2 34z" fill="#d62839" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><rect x="2" y="38" width="50" height="12" rx="6" fill="#fff"/><circle cx="46" cy="9" r="6.5" fill="#fff"/></svg>');
-    const b = $('.hx-s.b'); if (b) {
+    const b = $('.hx-s.e') || $('.hx-s.b'); if (b) {
       b.className = 'hx-s nv-tree'; b.removeAttribute('style');
       b.innerHTML = '<svg viewBox="0 0 120 140" aria-hidden="true"><g stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" fill="#fff"><path d="M60 8l16 26H44z"/><path d="M60 22l26 36H34z"/><path d="M60 44l34 44H26z"/><path d="M60 70l42 48H18z"/><rect x="50" y="112" width="20" height="20" rx="3"/></g><path d="M60 8l16 26H44z" fill="#1f8a4c"/><path d="M60 22l26 36H34z" fill="#27a85e"/><path d="M60 44l34 44H26z" fill="#1f8a4c"/><path d="M60 70l42 48H18z" fill="#27a85e"/><rect x="50" y="112" width="20" height="20" rx="3" fill="#8a4b22"/><circle cx="52" cy="46" r="4.5" fill="#d62839"/><circle cx="68" cy="66" r="4.5" fill="#ffc83d"/><circle cx="46" cy="86" r="4.5" fill="#ffc83d"/><circle cx="74" cy="100" r="4.5" fill="#d62839"/><circle cx="58" cy="108" r="4" fill="#b57bff"/><path d="M60 -2l3 7 7.5.6-5.7 5 1.8 7.4-6.6-4-6.6 4 1.8-7.4-5.7-5 7.5-.6z" transform="translate(0 1)" fill="#ffc83d" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>';
     }
