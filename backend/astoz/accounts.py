@@ -11,7 +11,7 @@ import secrets
 import string
 from datetime import datetime, timedelta, timezone
 
-from . import db, seller_orders, services
+from . import admin_orders, db, seller_orders, services
 from .pricing import OrderError, User, cents
 
 # Solo estas cuentas, y con el correo verificado, pueden administrar
@@ -390,4 +390,6 @@ def handle(kind: str, body: dict, authorization: str | None) -> dict:
             return status(conn, body)
         if kind == "vendorPanel":
             return panel(conn, body)
+        if kind == "storeAdmin":
+            return admin_orders.handle(conn, require_admin(authorization), body)
         return admin(conn, body, authorization)

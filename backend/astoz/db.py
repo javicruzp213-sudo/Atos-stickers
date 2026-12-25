@@ -22,7 +22,8 @@ def sql_statements(name: str) -> list[str]:
 
 # (tabla, columna que demuestra que ya se aplicó, archivo)
 UPGRADES = (("sellers", "origin", "upgrade_001.sql"), ("orders", "cash_at", "upgrade_002.sql"),
-            ("fee_payments", "decided_at", "upgrade_003.sql"))
+            ("fee_payments", "decided_at", "upgrade_003.sql"),
+            ("orders", "delivered_at", "upgrade_004.sql"))
 
 
 def upgrade(conn: psycopg.Connection) -> None:

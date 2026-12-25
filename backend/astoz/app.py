@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from . import accounts, db, orders, services
+from . import accounts, admin_orders, db, orders, services
 from .pricing import OrderError, validate_items
 
 app = FastAPI(title="ASTOZ", docs_url=None, redoc_url=None, openapi_url=None)
@@ -106,7 +106,7 @@ def create(body: dict, request: Request):
         with db.connect() as conn:
             c = orders.check_coupon(conn, code, services.user_from_token(body.get("idToken")))
         return {"code": c.code, "percent": float(c.percent)}
-    if body.get("kind") in ("vendorStatus", "vendorPanel", "vendorAdmin"):
+    if body.get("kind") in ("vendorStatus", "vendorPanel", "vendorAdmin", "storeAdmin"):
         if body["kind"] != "vendorPanel":
             limit(request, "cuenta", 120)
         return accounts.handle(body["kind"], body, request.headers.get("authorization"))
@@ -147,3 +147,14 @@ def cancel(body: dict, request: Request):
     limit(request, "cancelar", 20)
     with db.connect() as conn:
         return {"result": orders.cancel_order(conn, order_id)}
+
+
+@app.post("/api/order/refund")
+def refund_request(body: dict, request: Request):
+    order_id = body.get("orderId")
+    if not (isinstance(order_id, str) and re.fullmatch(r"[A-Za-z0-9]{15,40}", order_id)):
+        raise OrderError(400, "Pedido no válido")
+    limit(request, "reembolso", 20)
+    with db.connect() as conn:
+        db.upgrade(conn)
+        return {"result": admin_orders.request_refund(conn, order_id, str(body.get("reason") or "").strip()[:300])}

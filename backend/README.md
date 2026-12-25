@@ -11,6 +11,8 @@ con `/api` (Node + Firebase) hasta que se decida el cambio.
 - `astoz/accounts.py`: acceso de administrador y vendedores, con las mismas acciones que la tienda actual
   (`vendorStatus`, `vendorPanel`: cuota, ver/subir/editar/borrar productos, pedidos (verlos, cobrar en el local, poner la guía), local y dirección de envío; `vendorAdmin`: lista, aprobar, dar mes, efectivo, revisar comprobantes de cuota, aprobar productos).
   Cada vendedor solo ve lo suyo y administrar exige correo autorizado y verificado. Lo que hace el admin queda en `audit_log`.
+- `astoz/admin_orders.py` (`storeAdmin`): pedidos y dinero del administrador (pagos, estados, cobro en el local,
+  reembolsos, borrar pedido, movimientos). `POST /api/order/refund` es la solicitud del cliente.
 - `db/upgrade_*.sql`: columnas nuevas de vendedores y pedidos; el servidor las agrega solo la primera vez, sin recopiar.
 - `db/schema.sql`: PostgreSQL. Dinero en centavos enteros.
 
@@ -27,6 +29,6 @@ Root Directory: `backend` · variable `DATABASE_URL` (la dirección de Neon) · 
 1. Copiar los datos de Firestore a PostgreSQL (productos, vendedores, pedidos, PAY CONTROL), sin borrar nada.
 2. Lo que aún no pasa del sistema actual: personalizados, "mis cupones", avisos push y correo, estado público del pedido,
    registro de vendedor nuevo, guías automáticas y detección de entregado en los pedidos del vendedor, pagos,
-   PAY CONTROL, reembolsos y guías Skydropx.
+   PAY CONTROL y guías Skydropx.
 3. Tienda en React y panel de administración nuevo.
 4. Volver a copiar los datos el día del cambio.
