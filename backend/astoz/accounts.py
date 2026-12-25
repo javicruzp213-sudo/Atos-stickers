@@ -11,7 +11,7 @@ import secrets
 import string
 from datetime import datetime, timedelta, timezone
 
-from . import admin_catalog, admin_orders, db, seller_orders, services
+from . import admin_catalog, admin_orders, db, seller_orders, sellers, services
 from .pricing import OrderError, User, cents
 
 # Solo estas cuentas, y con el correo verificado, pueden administrar
@@ -314,9 +314,11 @@ def panel(conn, body: dict) -> dict:
 def admin(conn, body: dict, authorization: str | None) -> dict:
     actor = require_admin(authorization)
     action = body.get("action")
+    if handler := sellers.ACTIONS.get(str(action)):
+        return handler(conn, actor, body, authorization)
     if action == "list":
         vendors = []
-        for s in conn.execute("SELECT * FROM sellers ORDER BY created_at DESC"):
+        for s in conn.execute("SELECT * FROM sellers WHERE deleted_at IS NULL ORDER BY created_at DESC"):
             approved = s["status"] in ("aprobado", "suspendido")
             p = plan_of(s)
             vendors.append({
@@ -354,7 +356,7 @@ def admin(conn, body: dict, authorization: str | None) -> dict:
         raise OrderError(400, "Vendedor inválido")
     with conn.transaction():
         s = _seller(conn, uid, lock=True)
-        if not s:
+        if not s or s["deleted_at"]:
             raise OrderError(404, "No existe ese registro")
         if action == "decide":
             decision = body.get("decision")
@@ -384,6 +386,8 @@ def admin(conn, body: dict, authorization: str | None) -> dict:
 def handle(kind: str, body: dict, authorization: str | None) -> dict:
     with db.connect() as conn:
         db.upgrade(conn)
+        if kind == "vendorSubmit":
+            return sellers.submit(conn, services.user_from_token(body.get("idToken")), body)
         if kind == "vendorStatus":
             return status(conn, body)
         if kind == "vendorPanel":

@@ -44,7 +44,8 @@ def _skydropx(method: str, path: str, **kw) -> dict:
     return r.json()
 
 
-STORE_QUOTE_URL = "https://astoz.online/api/skydropx/quote"
+STORE_API = "https://astoz.online"
+STORE_QUOTE_URL = STORE_API + "/api/skydropx/quote"
 
 
 def direct_quote_ready() -> bool:

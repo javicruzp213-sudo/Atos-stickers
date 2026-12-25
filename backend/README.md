@@ -19,6 +19,8 @@ con `/api` (Node + Firebase) hasta que se decida el cambio.
 - También: "mis cupones", pedidos personalizados (y atenderlos), calificaciones y `GET /api/reviews`.
 - `astoz/admin_catalog.py`: productos, colores, paquetes, cupones y ajustes del dueño (`storeAdmin`).
   `GET /api/settings` es lo que la tienda muestra a los clientes.
+- `astoz/sellers.py` y `astoz/vault.py`: registro de vendedor (documentos cifrados con `VENDOR_KEY`), ver documentos,
+  pausar, eliminar, depósitos y reportes. Lo cifrado con la clave de la tienda actual se le pide a ella.
 - `db/upgrade_*.sql`: columnas nuevas de vendedores y pedidos; el servidor las agrega solo la primera vez, sin recopiar.
 - `db/schema.sql`: PostgreSQL. Dinero en centavos enteros.
 

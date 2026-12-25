@@ -27,11 +27,9 @@ def _mine(conn, uid: str, order_id) -> dict:
 
 
 def _payouts(conn, uid: str) -> list[dict]:
-    rows = conn.execute("""SELECT data FROM firestore_docs WHERE collection='vendorDocs'
-                           AND data->>'kind'='payout' AND data->>'status'='registrado' AND data->>'uid'=%s""", (uid,))
-    out = [{"amount": d.get("amount"), "reference": d.get("reference") or "", "at": d.get("createdAt") or 0}
-           for d in (r["data"] for r in rows)]
-    return sorted(out, key=lambda p: p["at"], reverse=True)
+    rows = conn.execute("SELECT * FROM payouts WHERE seller_id=%s ORDER BY created_at DESC", (uid,))
+    return [{"amount": p["amount_cents"] / 100, "reference": p["reference"] or "",
+             "at": int(p["created_at"].timestamp() * 1000)} for p in rows]
 
 
 def list_orders(conn, uid: str) -> dict:

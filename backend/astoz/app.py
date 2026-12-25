@@ -119,8 +119,10 @@ def create(body: dict, request: Request):
         with db.connect() as conn:
             db.upgrade(conn)
             return customer.custom_request(conn, body)
-    if body.get("kind") in ("vendorStatus", "vendorPanel", "vendorAdmin", "storeAdmin"):
-        if body["kind"] != "vendorPanel":
+    if body.get("kind") in ("vendorSubmit", "vendorStatus", "vendorPanel", "vendorAdmin", "storeAdmin"):
+        if body["kind"] == "vendorSubmit":
+            limit(request, "registro", 15)
+        elif body["kind"] != "vendorPanel":
             limit(request, "cuenta", 120)
         return accounts.handle(body["kind"], body, request.headers.get("authorization"))
     if body.get("kind"):
