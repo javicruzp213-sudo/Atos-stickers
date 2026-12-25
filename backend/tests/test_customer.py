@@ -41,7 +41,15 @@ def test_quote(api, monkeypatch):
     assert ask(zip_to="1").status_code == 400
     assert ask(pieces="3").status_code == 400
     monkeypatch.delenv("SKYDROPX_CLIENT_ID", raising=False)
-    assert ask().status_code == 503
+
+    class Store:                                   # sin claves: cotiza la tienda actual
+        status_code = 200
+        def raise_for_status(self): pass
+        def json(self): return {"rates": [{"carrier": "t", "service": "s", "price": 99, "days": 2, "package": "Sobre"}]}
+    sent = []
+    monkeypatch.setattr(services.httpx, "post", lambda url, **k: sent.append((url, k["json"])) or Store())
+    assert ask(extra="no se reenvía").json()["rates"][0]["price"] == 99.0
+    assert sent == [(services.STORE_QUOTE_URL, place)]
     for k in ("SKYDROPX_CLIENT_ID", "SKYDROPX_CLIENT_SECRET", "ORIGIN_CP"):
         monkeypatch.setenv(k, "x")
     reply = {"is_completed": True, "rates": [{"success": True, "total": "190.5", "provider_name": "b"},

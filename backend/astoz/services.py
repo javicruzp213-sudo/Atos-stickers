@@ -44,14 +44,30 @@ def _skydropx(method: str, path: str, **kw) -> dict:
     return r.json()
 
 
+STORE_QUOTE_URL = "https://astoz.online/api/skydropx/quote"
+
+
+def _store_rates(ship_to: dict, pieces: int) -> list[dict]:
+    """Sin claves de Skydropx aquí, cotiza la tienda actual, que ya las tiene (mismos datos, misma respuesta)."""
+    body = {k: ship_to[k] for k in ("zip_to", "state", "city", "neighborhood")} | {"pieces": pieces}
+    try:
+        r = httpx.post(os.environ.get("STORE_QUOTE_URL") or STORE_QUOTE_URL, json=body, timeout=30)
+        if r.status_code == 422:
+            raise OrderError(422, r.json().get("error") or "No hay envío disponible para esa dirección")
+        r.raise_for_status()
+        return [{**x, "price": float(x["price"])} for x in r.json()["rates"] if float(x["price"]) > 0]
+    except (httpx.HTTPError, KeyError, TypeError, ValueError):
+        raise OrderError(502, "No se pudo cotizar")
+
+
 def get_rates(ship_to: dict, pieces: int, packages: Optional[list] = None) -> list[dict]:
     """Tarifas de paquetería para un destino, de la más barata a la más cara."""
+    env = os.environ
+    if not all(env.get(k) for k in ("SKYDROPX_CLIENT_ID", "SKYDROPX_CLIENT_SECRET", "ORIGIN_CP")):
+        return _store_rates(ship_to, pieces)
     box = next((b for b in sorted(packages or DEFAULT_PACKAGES, key=lambda b: b["maxPieces"]) if pieces <= b["maxPieces"]), None)
     if not box:
         raise OrderError(422, "Pedido demasiado grande")
-    env = os.environ
-    if not all(env.get(k) for k in ("SKYDROPX_CLIENT_ID", "SKYDROPX_CLIENT_SECRET", "ORIGIN_CP")):
-        raise OrderError(503, "El envío todavía no está configurado en este servidor")
     try:
         quote = _skydropx("POST", "/api/v1/quotations", json={"quotation": {
             "address_from": {"country_code": "MX", "postal_code": env.get("ORIGIN_CP"), "area_level1": env.get("ORIGIN_STATE"),
