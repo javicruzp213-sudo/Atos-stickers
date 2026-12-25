@@ -20,13 +20,18 @@ def sql_statements(name: str) -> list[str]:
     return [s.strip() for s in text.split(";") if s.strip()]
 
 
+# (tabla, columna que demuestra que ya se aplicó, archivo)
+UPGRADES = (("sellers", "origin", "upgrade_001.sql"), ("orders", "cash_at", "upgrade_002.sql"))
+
+
 def upgrade(conn: psycopg.Connection) -> None:
-    """Agrega a una base ya creada lo que le falte. Solo trabaja la primera vez."""
-    check = "SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='sellers' AND column_name='origin'"
-    if conn.execute(check).fetchone():
-        return
-    with conn.transaction():
-        conn.execute("SELECT pg_advisory_xact_lock(742001)")      # dos peticiones a la vez no chocan
-        if not conn.execute(check).fetchone():
-            for statement in sql_statements("upgrade_001.sql"):
-                conn.execute(statement)
+    """Agrega a una base ya creada lo que le falte. Cada cambio se aplica una sola vez."""
+    check = "SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name=%s AND column_name=%s"
+    for table, column, name in UPGRADES:
+        if conn.execute(check, (table, column)).fetchone():
+            continue
+        with conn.transaction():
+            conn.execute("SELECT pg_advisory_xact_lock(742001)")      # dos peticiones a la vez no chocan
+            if not conn.execute(check, (table, column)).fetchone():
+                for statement in sql_statements(name):
+                    conn.execute(statement)

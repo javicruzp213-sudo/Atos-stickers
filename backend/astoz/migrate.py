@@ -194,7 +194,7 @@ def statements(data: Data) -> list[tuple[str, list]]:
     out.append(("UPDATE store_settings SET deposit_percent=$1, wholesale_min=$2, free_shipping_cents=$3, packages=$4",
                 [whole(s.get("depositPercent")) or 50, whole(s.get("wholesaleMin")) or 10,
                  money(s.get("freeShippingMin", 799)), s.get("packages") or None]))
-    out += [(q, []) for q in db.sql_statements("upgrade_001.sql")]          # correos, cuota, dirección de envío
+    out += [(q, []) for *_, name in db.UPGRADES for q in db.sql_statements(name)]   # columnas que salen de la copia fiel
     return [(q, [as_text(v) for v in params]) for q, params in out]
 
 
