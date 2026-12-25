@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from . import accounts, admin_orders, db, orders, services
+from . import accounts, admin_orders, customer, db, orders, services
 from .pricing import OrderError, validate_items
 
 app = FastAPI(title="ASTOZ", docs_url=None, redoc_url=None, openapi_url=None)
@@ -158,3 +158,40 @@ def refund_request(body: dict, request: Request):
     with db.connect() as conn:
         db.upgrade(conn)
         return {"result": admin_orders.request_refund(conn, order_id, str(body.get("reason") or "").strip()[:300])}
+
+
+def order_id_of(value) -> str:
+    if not (isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9]{15,40}", value)):
+        raise OrderError(400, "Pedido no válido")
+    return value
+
+
+@app.post("/api/order/receipt")
+def send_receipt(body: dict, request: Request):
+    order_id = order_id_of(body.get("orderId"))
+    limit(request, "comprobante", 10)
+    with db.connect() as conn:
+        db.upgrade(conn)
+        return customer.send_receipt(conn, order_id, body.get("image"))
+
+
+@app.get("/api/order/status")
+def order_status(orderId: str, request: Request):
+    order_id = order_id_of(orderId)
+    limit(request, "estado", 600)                  # la tienda pregunta por cada pedido guardado
+    with db.connect() as conn:
+        db.upgrade(conn)
+        return customer.order_status(conn, order_id)
+
+
+@app.post("/api/skydropx/quote")
+def quote(body: dict, request: Request):
+    pieces = body.get("pieces")
+    place = [body.get(k) for k in ("state", "city", "neighborhood")]
+    if not (isinstance(body.get("zip_to"), str) and re.fullmatch(r"\d{5}", body["zip_to"])) \
+            or not all(text(v, 80) for v in place) or not (type(pieces) is int and 0 < pieces <= 100000):
+        raise OrderError(400, "Datos de destino incompletos")
+    limit(request, "cotizar", 30)
+    with db.connect() as conn:
+        packages = conn.execute("SELECT packages FROM store_settings").fetchone()["packages"]
+    return {"rates": services.get_rates(body, pieces, packages)}

@@ -86,6 +86,7 @@ def test_customer_asks_refund_and_admin_dismisses(api, conn):
 def test_old_money_and_receipts_come_from_the_copy(url, conn, api):
     conn.execute("""INSERT INTO firestore_docs VALUES ('movements','m1','{"orderId":"x","folio":"F0","amount":-12.5,"date":"2026-12-01T10:00:00+00:00"}')""")
     conn.execute("DROP TABLE IF EXISTS movements")
+    conn.execute("DROP TABLE IF EXISTS receipts")
     conn.execute("ALTER TABLE orders DROP COLUMN IF EXISTS delivered_at")
     order(conn)
     conn.execute("INSERT INTO firestore_docs VALUES ('receipts',%s,jsonb_build_object('image',%s::text))", (OID, PIC))

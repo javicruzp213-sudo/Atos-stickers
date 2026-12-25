@@ -78,7 +78,7 @@ def _set_status(conn, actor: str, o: dict, status: str) -> None:
 
 
 def list_orders(conn, actor: str, body: dict) -> dict:
-    rows = conn.execute("""SELECT o.*, EXISTS (SELECT 1 FROM firestore_docs r WHERE r.collection='receipts' AND r.id=o.id) AS receipt
+    rows = conn.execute("""SELECT o.*, EXISTS (SELECT 1 FROM receipts r WHERE r.order_id=o.id) AS receipt
                            FROM orders o ORDER BY o.created_at DESC LIMIT 500""").fetchall()
     items: dict[str, list] = {}
     for i in conn.execute("SELECT * FROM order_items WHERE order_id = ANY(%s) ORDER BY id", ([o["id"] for o in rows],)):
@@ -97,11 +97,10 @@ def list_orders(conn, actor: str, body: dict) -> dict:
 
 
 def receipt(conn, actor: str, body: dict) -> dict:
-    row = conn.execute("SELECT data FROM firestore_docs WHERE collection='receipts' AND id=%s",
-                       (str(body.get("orderId") or ""),)).fetchone()
+    row = conn.execute("SELECT image FROM receipts WHERE order_id=%s", (str(body.get("orderId") or ""),)).fetchone()
     if not row:
         raise OrderError(404, "Ese pedido no tiene comprobante")
-    return {"image": row["data"].get("image") or ""}
+    return {"image": row["image"]}
 
 
 def pay(conn, actor: str, body: dict) -> dict:

@@ -13,6 +13,9 @@ con `/api` (Node + Firebase) hasta que se decida el cambio.
   Cada vendedor solo ve lo suyo y administrar exige correo autorizado y verificado. Lo que hace el admin queda en `audit_log`.
 - `astoz/admin_orders.py` (`storeAdmin`): pedidos y dinero del administrador (pagos, estados, cobro en el local,
   reembolsos, borrar pedido, movimientos). `POST /api/order/refund` es la solicitud del cliente.
+- `astoz/customer.py`: comprobante (`POST /api/order/receipt`) y estado del pedido (`GET /api/order/status`).
+- `POST /api/skydropx/quote`: cotización. Necesita `SKYDROPX_CLIENT_ID`, `SKYDROPX_CLIENT_SECRET`,
+  `ORIGIN_CP`, `ORIGIN_STATE`, `ORIGIN_CITY` y `ORIGIN_NEIGHBORHOOD`.
 - `db/upgrade_*.sql`: columnas nuevas de vendedores y pedidos; el servidor las agrega solo la primera vez, sin recopiar.
 - `db/schema.sql`: PostgreSQL. Dinero en centavos enteros.
 
@@ -27,8 +30,7 @@ Root Directory: `backend` · variable `DATABASE_URL` (la dirección de Neon) · 
 
 ## Falta
 1. Copiar los datos de Firestore a PostgreSQL (productos, vendedores, pedidos, PAY CONTROL), sin borrar nada.
-2. Lo que aún no pasa del sistema actual: personalizados, "mis cupones", avisos push y correo, estado público del pedido,
-   registro de vendedor nuevo, guías automáticas y detección de entregado en los pedidos del vendedor, pagos,
+2. Lo que aún no pasa del sistema actual: personalizados, "mis cupones", avisos push y correo, registro de vendedor nuevo, guías automáticas y detección de entregado en los pedidos del vendedor, pagos,
    PAY CONTROL y guías Skydropx.
 3. Tienda en React y panel de administración nuevo.
 4. Volver a copiar los datos el día del cambio.

@@ -44,25 +44,34 @@ def _skydropx(method: str, path: str, **kw) -> dict:
     return r.json()
 
 
-def cheapest_rate(ship_to: dict, pieces: int, packages: Optional[list] = None) -> Optional[dict]:
+def get_rates(ship_to: dict, pieces: int, packages: Optional[list] = None) -> list[dict]:
+    """Tarifas de paquetería para un destino, de la más barata a la más cara."""
     box = next((b for b in sorted(packages or DEFAULT_PACKAGES, key=lambda b: b["maxPieces"]) if pieces <= b["maxPieces"]), None)
     if not box:
         raise OrderError(422, "Pedido demasiado grande")
     env = os.environ
-    quote = _skydropx("POST", "/api/v1/quotations", json={"quotation": {
-        "address_from": {"country_code": "MX", "postal_code": env.get("ORIGIN_CP"), "area_level1": env.get("ORIGIN_STATE"),
-                         "area_level2": env.get("ORIGIN_CITY"), "area_level3": env.get("ORIGIN_NEIGHBORHOOD")},
-        "address_to": {"country_code": "MX", "postal_code": ship_to["zip_to"], "area_level1": ship_to["state"],
-                       "area_level2": ship_to["city"], "area_level3": ship_to["neighborhood"]},
-        "parcels": [{k: box[k] for k in ("length", "width", "height", "weight")}]}})
-    for _ in range(7):                       # las tarifas se calculan en segundo plano
-        if quote.get("is_completed"):
-            break
-        time.sleep(1)
-        quote = _skydropx("GET", f'/api/v1/quotations/{quote["id"]}')
+    if not all(env.get(k) for k in ("SKYDROPX_CLIENT_ID", "SKYDROPX_CLIENT_SECRET", "ORIGIN_CP")):
+        raise OrderError(503, "El envío todavía no está configurado en este servidor")
+    try:
+        quote = _skydropx("POST", "/api/v1/quotations", json={"quotation": {
+            "address_from": {"country_code": "MX", "postal_code": env.get("ORIGIN_CP"), "area_level1": env.get("ORIGIN_STATE"),
+                             "area_level2": env.get("ORIGIN_CITY"), "area_level3": env.get("ORIGIN_NEIGHBORHOOD")},
+            "address_to": {"country_code": "MX", "postal_code": ship_to["zip_to"], "area_level1": ship_to["state"],
+                           "area_level2": ship_to["city"], "area_level3": ship_to["neighborhood"]},
+            "parcels": [{k: box[k] for k in ("length", "width", "height", "weight")}]}})
+        for _ in range(7):                       # las tarifas se calculan en segundo plano
+            if quote.get("is_completed"):
+                break
+            time.sleep(1)
+            quote = _skydropx("GET", f'/api/v1/quotations/{quote["id"]}')
+    except (httpx.HTTPError, KeyError, ValueError):
+        raise OrderError(502, "No se pudo cotizar")
     rates = [r for r in quote.get("rates") or [] if r.get("success") and float(r.get("total") or 0) > 0]
-    if not rates:
-        return None
-    r = min(rates, key=lambda r: float(r["total"]))
-    return {"carrier": r.get("provider_display_name") or r.get("provider_name"), "service": r.get("provider_service_name"),
-            "price": r["total"], "package": box["name"]}
+    return [{"carrier": r.get("provider_display_name") or r.get("provider_name"), "service": r.get("provider_service_name"),
+             "price": float(r["total"]), "days": r.get("days"), "package": box["name"]}
+            for r in sorted(rates, key=lambda r: float(r["total"]))]
+
+
+def cheapest_rate(ship_to: dict, pieces: int, packages: Optional[list] = None) -> Optional[dict]:
+    rates = get_rates(ship_to, pieces, packages)
+    return rates[0] if rates else None
