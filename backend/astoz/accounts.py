@@ -5,16 +5,21 @@ La identidad la confirma Firebase (el mismo inicio de sesión de siempre); los p
 from __future__ import annotations
 
 import json
+import math
 import re
-import time
+import secrets
+import string
 from datetime import datetime, timedelta, timezone
 
 from . import db, services
-from .pricing import OrderError, User
+from .pricing import OrderError, User, cents
 
 # Solo estas cuentas, y con el correo verificado, pueden administrar
 ADMINS = ("cruzpablojavier552@gmail.com", "mxdinocruz@gmail.com")
 PLAN_FEE, WARN_DAYS = 300, 3
+MAX_PRODUCTS = 200
+# Foto ya reducida por el navegador (mismo límite que la tienda actual)
+PHOTO = re.compile(r"data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+")
 
 
 def signed_in(token, message: str) -> User:
@@ -98,6 +103,87 @@ def _products(conn, uid: str) -> list[dict]:
     return out
 
 
+def _number(v) -> float:
+    try:
+        n = float(v or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    return n if math.isfinite(n) else 0.0
+
+
+def _whole(v) -> int:
+    return min(100000, max(0, math.floor(_number(v))))
+
+
+def _photo_ok(v) -> bool:
+    return isinstance(v, str) and len(v) <= 400000 and bool(PHOTO.fullmatch(v))
+
+
+def _own_product(conn, uid: str, pid) -> dict:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,60}", str(pid or "")):
+        raise OrderError(400, "Producto inválido")
+    row = conn.execute("SELECT * FROM products WHERE id=%s AND seller_id=%s FOR UPDATE", (str(pid), uid)).fetchone()
+    if not row:
+        raise OrderError(404, "No es tu producto")
+    return row
+
+
+def save_product(conn, uid: str, body: dict) -> dict:
+    name = str(body.get("name") or "").strip()
+    price, wholesale = _number(body.get("price")), _number(body.get("wholesalePrice"))
+    if not 2 <= len(name) <= 80:
+        raise OrderError(400, "Escribe el nombre del sticker.")
+    if not 1 <= price <= 100000:
+        raise OrderError(400, "Precio inválido.")
+    if not 0 <= wholesale <= price:
+        raise OrderError(400, "El precio de mayoreo debe ser menor al normal.")
+    row = conn.execute("SELECT data FROM firestore_docs WHERE collection='settings' AND id='colors'").fetchone()
+    known = {c.get("name") for c in ((row or {}).get("data") or {}).get("list", [])}
+    chosen = body.get("colors") if isinstance(body.get("colors"), list) else []
+    colors = [c for c in dict.fromkeys(str(c) for c in chosen) if c in known][:24]
+    by_color, stock = None, _whole(body.get("stock"))
+    if colors and isinstance(body.get("colorStock"), dict):
+        by_color = {c: _whole(body["colorStock"].get(c)) for c in colors}
+        stock = sum(by_color.values())
+    image = body.get("image") if _photo_ok(body.get("image")) else None
+    values = [name, str(body.get("details") or "").strip()[:500], str(body.get("category") or "").strip()[:40],
+              int(cents(price) * 100), int(cents(wholesale) * 100), body.get("available") is not False, stock]
+
+    with conn.transaction():
+        _seller(conn, uid, lock=True)                   # un cambio a la vez por tienda (respeta el límite)
+        if body.get("id"):
+            old = _own_product(conn, uid, body["id"])
+            pid = old["id"]
+            # cambiar nombre o foto vuelve a revisión
+            pending = old["pending"] or name != old["name"] or bool(image and image != old["image_url"])
+            conn.execute("""UPDATE products SET name=%s, details=%s, category=%s, price_cents=%s, wholesale_cents=%s,
+                            available=%s, stock=%s, pending=%s, image_url=%s WHERE id=%s""",
+                         (*values, pending, image or old["image_url"], pid))
+            conn.execute("DELETE FROM product_colors WHERE product_id=%s", (pid,))
+        else:
+            if not image:
+                raise OrderError(400, "Sube la foto del sticker.")
+            if conn.execute("SELECT count(*) AS n FROM products WHERE seller_id=%s", (uid,)).fetchone()["n"] >= MAX_PRODUCTS:
+                raise OrderError(409, "Llegaste al límite de productos.")
+            pid = "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(20))
+            pending = True
+            conn.execute("""INSERT INTO products (name, details, category, price_cents, wholesale_cents, available,
+                            stock, pending, image_url, id, seller_id) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                         (*values, pending, image, pid, uid))
+        for c in colors:
+            conn.execute("INSERT INTO product_colors (product_id, color, stock) VALUES (%s,%s,%s)",
+                         (pid, c, by_color[c] if by_color else None))
+    return {"id": pid, "pending": pending}
+
+
+def delete_product(conn, uid: str, body: dict) -> dict:
+    with conn.transaction():
+        pid = _own_product(conn, uid, body.get("id"))["id"]
+        conn.execute("UPDATE order_items SET product_id=NULL WHERE product_id=%s", (pid,))  # el pedido se conserva
+        conn.execute("DELETE FROM products WHERE id=%s", (pid,))
+    return {"ok": True}
+
+
 def panel(conn, body: dict) -> dict:
     """Panel del vendedor: cada quien ve y cambia solo lo suyo (el uid sale del inicio de sesión)."""
     user = signed_in(body.get("idToken"), "Entra con tu correo y contraseña.")
@@ -124,6 +210,10 @@ def panel(conn, body: dict) -> dict:
         raise OrderError(402, "Tu cuenta está en pausa por la cuota mensual. Paga para reactivarla.")
     if action == "products":
         return {"products": _products(conn, uid)}
+    if action == "save":
+        return save_product(conn, uid, body)
+    if action == "delete":
+        return delete_product(conn, uid, body)
     if action == "pickup":
         if not body.get("save"):
             return {"pickup": _pickup(s), "cash": s["accepts_cash"]}
@@ -174,6 +264,22 @@ def admin(conn, body: dict, authorization: str | None) -> dict:
                 "hasLoc": bool(s["pickup_address"]), "createdAt": ms(s["created_at"]),
                 "plan": {k: p[k] for k in ("state", "paidUntil", "proofPending")} if approved else None})
         return {"vendors": vendors, "pendingPayments": sum(1 for v in vendors if v["plan"] and v["plan"]["proofPending"])}
+    if action == "pendingProducts":
+        rows = conn.execute("""SELECT p.id, p.name, p.price_cents, p.image_url, s.name AS seller FROM products p
+                               JOIN sellers s ON s.id=p.seller_id WHERE p.pending ORDER BY p.created_at""").fetchall()
+        return {"products": [{"id": r["id"], "name": r["name"], "price": r["price_cents"] / 100,
+                              "image": r["image_url"] or "", "seller": r["seller"]} for r in rows]}
+    if action == "approveProduct":
+        pid = str(body.get("id") or "")
+        with conn.transaction():
+            # se aprueba lo que el administrador vio: si cambió el nombre mientras tanto, se vuelve a revisar
+            done = conn.execute("UPDATE products SET pending=FALSE WHERE id=%s AND pending AND name=%s RETURNING id",
+                                (pid, str(body.get("name") or ""))).fetchone()
+            if not done:
+                raise OrderError(409, "El producto cambió o ya no está pendiente. Vuelve a abrir la lista.")
+            conn.execute("INSERT INTO audit_log (actor, action, entity, entity_id, detail) VALUES (%s,'aprobado','product',%s,%s)",
+                         (actor, pid, str(body.get("name"))))
+        return {"ok": True}
     if action not in ("decide", "grant", "cash"):
         raise OrderError(400, "Esa función todavía no está en el servidor nuevo")
 
