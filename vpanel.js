@@ -15,11 +15,15 @@ const IC = {
   store: '<path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   cash: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
-  check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',
+  pin: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>'
 };
-const I = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
+const I = n => `<svg class="ic ic-${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 const TITLES = { home: () => ['Hola, ' + (me?.storeName || ''), new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })], products: () => ['Productos', 'Tus stickers, precios y existencias'], orders: () => ['Pedidos', 'Envíos y guías de tus ventas'], money: () => ['Ganancias', 'Lo que te corresponde y tus depósitos'], ship: () => ['Mi envío', 'Dirección desde donde envías'] };
 const sold = o => !o.pickup || o.status === 'entregado'; // el efectivo cuenta como venta hasta que se cobra
+// Miniatura del pedido: la foto del primer sticker (si sigue en tu lista)
+const thumb = o => { const p = products.find(x => x.name === o.items[0]?.name); return `<span class="th m-only">${p?.image ? `<img src="${esc(p.image)}" alt="">` : ''}</span>`; };
 function ostat(o) { return o.status === 'entregado' ? ['Entregado', 'ok', 'done'] : o.pickup ? ['Por cobrar en local', 'wait', 'pick'] : o.ship ? ['Enviado', 'ok', 'sent'] : ['Por enviar', 'wait', 'todo']; }
 
 async function api(body) {
@@ -150,9 +154,9 @@ async function loadHome() {
     products = pr.products; orders = od.orders; me.payouts = od.payouts || [];
     const toShip = orders.filter(o => !o.ship && !o.pickup).length, cashDue = orders.filter(o => o.pickup && o.status !== 'entregado').length, net = orders.reduce((n, o) => n + o.net, 0), gross = orders.filter(sold).reduce((n, o) => n + o.amount, 0), paidOut = me.payouts.reduce((n, p) => n + p.amount, 0);
     const live = products.filter(p => !p.pending && p.available !== false).length, pend = products.filter(p => p.pending).length;
-    const recent = orders.slice(0, 4).map(o => { const st = ostat(o); return `<button class="ro" data-go="orders" type="button"><div><strong>${esc(o.folio)}</strong><small>${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}`).join(', ')}</small></div><div class="am">${money(o.amount)}<br><span class="pill ${st[1]}">${st[0]}</span></div></button>`; }).join('');
+    const recent = orders.slice(0, 4).map(o => { const st = ostat(o); return `<button class="ro" data-go="orders" type="button">${thumb(o)}<div><strong>${esc(o.folio)}</strong><small>${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}`).join(', ')}</small></div><div class="am">${money(o.amount)}<br><span class="pill ${st[1]}">${st[0]}</span></div></button>`; }).join('');
     const needLoc = me.cash && !me.hasLoc ? `<div class="card" style="border-color:#f3dba0;background:#fffbf0"><strong>Falta la ubicación de tu local</strong><p class="muted" style="margin:4px 0 10px">Tu tienda acepta pagos en efectivo, pero tus clientes no verán esa opción hasta que registres dónde recogen.</p><button class="main" data-go="ship" type="button">Configurar mi local</button></div>` : '';
-    $('kg').outerHTML = `${needLoc}<div class="bal"><span>Pendiente por depositar</span><b>${money(Math.max(0, net - paidOut))}</b><div class="bal-row"><div><small>Ventas</small><strong>${money(gross)}</strong></div><div><small>Ya depositado</small><strong>${money(paidOut)}</strong></div><div><small>Pedidos</small><strong>${orders.length}</strong></div></div></div>
+    $('kg').outerHTML = `${needLoc}<div class="bal"><em class="bal-tag m-only">${net - paidOut > 0.009 ? 'Por depositar' : 'Al corriente'}</em><span>Pendiente por depositar</span><b>${money(Math.max(0, net - paidOut))}</b><div class="bal-row"><div><small>Ventas</small><strong>${money(gross)}</strong></div><div><small>Ya depositado</small><strong>${money(paidOut)}</strong></div><div><small>Pedidos</small><strong>${orders.length}</strong></div></div></div>
       <div class="kgrid"><button class="kc${toShip || cashDue ? ' hot' : ''}" data-go="orders" type="button"><i>${I('truck')}</i><b>${toShip}${cashDue ? ` <small style="font-size:13px;color:var(--warn)">+${cashDue} en local</small>` : ''}</b><span>Pedidos por enviar</span></button><button class="kc" data-go="products" type="button"><i>${I('check')}</i><b>${live}</b><span>Stickers publicados</span></button><button class="kc${pend ? ' hot' : ''}" data-go="products" type="button"><i>${I('clock')}</i><b>${pend}</b><span>En revisión por ASTOZ</span></button><button class="kc" data-go="money" type="button"><i>${I('cash')}</i><b>${money(net)}</b><span>Te corresponde</span></button></div>
       <div class="sec"><h3>Pedidos recientes</h3>${orders.length ? '<button data-go="orders" type="button">Ver todos</button>' : ''}</div>
       <div class="card list0">${recent || '<div class="empty">Aún no tienes pedidos pagados.</div>'}</div>
@@ -172,7 +176,9 @@ async function loadProducts() {
   try { products = (await api({ action: 'products' })).products; } catch (e) { return err(e.message); }
   const live = products.filter(p => !p.pending && p.available !== false).length;
   const stockOf = p => Number(p.stock) || 0;
-  $('plist').innerHTML = `<div class="kpis"><div><strong>${products.length}</strong><span>Productos</span></div><div><strong>${live}</strong><span>Publicados</span></div><div><strong>${products.filter(p => p.pending).length}</strong><span>En revisión</span></div></div>` + (products.length ? `<div class="pgrid">${products.map(p => `<div class="pc"><div class="pi">${p.image ? `<img src="${esc(p.image)}" alt="">` : `<span class="pn">${I('box')}</span>`}<span class="ps">${status(p)}</span></div><div class="pb"><strong>${esc(p.name)}</strong><div class="pp"><b>${money(p.price)}</b>${p.wholesalePrice ? `<small>mayoreo ${money(p.wholesalePrice)}</small>` : ''}</div><small class="${stockOf(p) <= 3 ? 'low' : ''}">${stockOf(p) ? `Quedan ${stockOf(p)}` : 'Agotado'}</small><div class="pa"><button class="alt sm" data-edit="${esc(p.id)}" type="button">Editar</button><button class="danger sm" data-del="${esc(p.id)}" type="button">Eliminar</button></div></div></div>`).join('')}</div>` : '<div class="card empty">Todavía no tienes stickers.<br>Toca “+ Agregar sticker” para subir el primero.</div>');
+  const kp = n => `<span class="m-only">${I(n)}</span>`;
+  $('plist').innerHTML = `<div class="kpis"><div>${kp('box')}<strong>${products.length}</strong><span>Productos</span></div><div>${kp('check')}<strong>${live}</strong><span>Publicados</span></div><div>${kp('clock')}<strong>${products.filter(p => p.pending).length}</strong><span>En revisión</span></div></div>` + (products.length ? `<div class="pgrid">${products.map(p => `<div class="pc"><div class="pi">${p.image ? `<img src="${esc(p.image)}" alt="">` : `<span class="pn">${I('box')}</span>`}<span class="ps">${status(p)}</span></div><div class="pb"><strong>${esc(p.name)}</strong><div class="pp"><b>${money(p.price)}</b>${p.wholesalePrice ? `<small>mayoreo ${money(p.wholesalePrice)}</small>` : ''}</div><span class="m-only">${status(p)}</span><small class="${stockOf(p) <= 3 ? 'low' : ''}">${stockOf(p) ? `Quedan ${stockOf(p)}` : 'Agotado'}</small></div><div class="pa"><button class="alt sm" data-edit="${esc(p.id)}" type="button"><span class="m-only">✏️ </span>Editar</button><button class="alt sm re m-only" data-stock="${esc(p.id)}" type="button">📦 Reponer</button><button class="danger sm" data-del="${esc(p.id)}" type="button"><span class="m-only">🗑️ </span>Eliminar</button></div></div>`).join('')}</div>` : '<div class="card empty">Todavía no tienes stickers.<br>Toca “+ Agregar sticker” para subir el primero.</div>')
+    + `<button class="newd m-only" type="button" data-new><img src="/panel/stickers.png" alt=""><span><strong>¿Tienes un nuevo diseño?</strong>Súbelo y, al aprobarlo, aparece en la tienda</span>${I('plus')}</button>`;
 }
 function renderStock(sel = [], cs = {}, stock = '') {
   const colors = [...$('colorChecks').querySelectorAll('input:checked')].map(i => i.value);
@@ -195,6 +201,9 @@ $('colorChecks').onchange = () => renderStock();
 $('plist').onclick = async e => {
   const ed = e.target.closest('[data-edit]')?.dataset.edit, del = e.target.closest('[data-del]')?.dataset.del;
   if (ed) openForm(products.find(p => p.id === ed));
+  if (e.target.closest('[data-new]')) openForm(null);
+  const re = e.target.closest('[data-stock]')?.dataset.stock;
+  if (re) { openForm(products.find(p => p.id === re)); $('stockBox').querySelector('input')?.focus({ preventScroll: true }); }
   if (del && confirm('¿Eliminar este sticker?')) { try { await api({ action: 'delete', id: del }); loadProducts(); } catch (x) { err(x.message); } }
 };
 function shrink(file, max = 900, q = .75) {
@@ -227,29 +236,31 @@ function drawOrders() {
   const list = orders.filter(o => ofil === 'all' || ostat(o)[2] === ofil);
   $('olist').innerHTML = (orders.length ? `<div class="chips">${chips.map(c => `<button type="button" class="chip${c[0] === ofil ? ' on' : ''}" data-f="${c[0]}">${c[1]}<b>${c[2]}</b></button>`).join('')}</div>` : '') + (list.map(o => {
     const st = ostat(o);
-    return `<div class="card oc ${st[1]}"><div class="oc-h"><strong>${esc(o.folio)}</strong><span class="pill ${st[1]}">${st[0]}</span></div>
+    return `<div class="card oc ${st[1]}"><div class="oc-h">${thumb(o)}<div class="oc-t"><strong>${esc(o.folio)}</strong><small class="m-only">${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}${i.color ? ' (' + esc(i.color) + ')' : ''}`).join(', ')}</small></div><div class="oc-r"><b class="m-only">${money(o.amount)}</b><span class="pill ${st[1]}">${st[0]}</span></div></div>
     <ul class="oc-i">${o.items.map(i => `<li><span>${Number(i.qty)}×</span> ${esc(i.name)}${i.color ? ' (' + esc(i.color) + ')' : ''}</li>`).join('')}</ul>
-    <div class="oc-m"><span>${esc(o.name)}</span><b>${money(o.amount)}</b></div>
-    ${o.pickup && o.status === 'entregado' ? '<p class="muted" style="margin:0 0 8px">💵 Cobrado en efectivo y entregado. Ese dinero es tuyo: ASTOZ no lo deposita.</p>' : o.pickup ? `<form data-cash="${esc(o.id)}" style="margin:0"><p class="muted" style="margin:0 0 8px">💵 El cliente recoge y paga en efectivo en tu local. Cuando llegue, pídele su <strong>código de pedido</strong> (empieza con REF), escríbelo aquí y cóbrale ${money(o.amount)}.</p><input name="code" required maxlength="14" placeholder="Código del cliente (REF…)" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;margin-bottom:10px"><button class="main" type="submit">Cobrar y entregar</button></form>` : o.ship ? `<p class="muted" style="margin:0 0 8px">📦 ${esc(o.ship.carrier)}${o.ship.tracking ? ' · ' + esc(o.ship.tracking) : ' · preparando guía…'}</p>
+    <div class="oc-m"><span><i class="m-only">Cliente: </i>${esc(o.name)}</span><b>${money(o.amount)}</b></div>
+    ${o.pickup && o.status === 'entregado' ? `<p class="muted cashok" style="margin:0 0 8px"><span class="m-only">${I('cash')}</span>Cobrado en efectivo y entregado. Ese dinero es tuyo: ASTOZ no lo deposita.</p>` : o.pickup ? `<form data-cash="${esc(o.id)}" style="margin:0"><p class="muted" style="margin:0 0 8px">💵 El cliente recoge y paga en efectivo en tu local. Cuando llegue, pídele su <strong>código de pedido</strong> (empieza con REF), escríbelo aquí y cóbrale ${money(o.amount)}.</p><input name="code" required maxlength="14" placeholder="Código del cliente (REF…)" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;margin-bottom:10px"><button class="main" type="submit">Cobrar y entregar</button></form>` : o.ship ? `<p class="muted" style="margin:0 0 8px">📦 ${esc(o.ship.carrier)}${o.ship.tracking ? ' · ' + esc(o.ship.tracking) : ' · preparando guía…'}</p>
       <div class="acts">${o.ship.labelUrl ? `<a class="main" href="${esc(o.ship.labelUrl)}" target="_blank" rel="noopener">Descargar guía</a>` : ''}${o.ship.trackingUrl ? `<a class="alt" href="${esc(o.ship.trackingUrl)}" target="_blank" rel="noopener">Rastrear</a>` : ''}</div>`
     : `<button class="main" data-guide="${esc(o.id)}" type="button">${o.buying ? 'Generando guía…' : 'Generar guía'}</button>
       <details><summary>Ya tengo mi propia guía</summary><form data-ship="${esc(o.id)}" class="row" style="align-items:end"><div><label>Paquetería</label><input name="carrier" required maxlength="40" placeholder="Estafeta"></div><div><label>No. de guía</label><input name="tracking" required maxlength="40"></div><button class="alt" style="grid-column:1/3" type="submit">Guardar guía</button></form></details>`}
     <details><summary>Datos del cliente</summary><p class="muted" style="margin:6px 0 0"><strong>${esc(o.name)}</strong> · ${esc(o.phone)}<br>${esc(o.address)}</p></details></div>`;
-  }).join('') || '<div class="card empty">' + (orders.length ? 'No hay pedidos en esta vista.' : 'Aún no tienes pedidos pagados.<br>Cuando un cliente compre y ASTOZ confirme su pago, aparecen aquí.') + '</div>');
+  }).join('') || '<div class="card empty">' + (orders.length ? 'No hay pedidos en esta vista.' : 'Aún no tienes pedidos pagados.<br>Cuando un cliente compre y ASTOZ confirme su pago, aparecen aquí.') + '</div>')
+    + (orders.length && !cnt('todo') && !cnt('pick') ? '<div class="card alldone m-only"><img src="/panel/caja.jpg" alt=""><strong>Todo al día</strong>No tienes envíos pendientes por ahora.</div>' : '');
 }
 async function loadOrders() {
   if (!$('olist').innerHTML) $('olist').innerHTML = '<p class="muted" style="text-align:center;padding:24px 0"><span class="spin" style="border-color:#d9d3ee;border-top-color:#6d28d9"></span> Cargando pedidos…</p>';
-  try { const r = await api({ action: 'orders' }); orders = r.orders; me.commission = r.commission; me.payouts = r.payouts || []; } catch (e) { return err(e.message); }
+  try { if (!products.length) products = (await api({ action: 'products' }).catch(() => ({ products: [] }))).products; const r = await api({ action: 'orders' }); orders = r.orders; me.commission = r.commission; me.payouts = r.payouts || []; } catch (e) { return err(e.message); }
   const stuck = orders.filter(o => o.ship?.incomplete);
   if (stuck.length && !loadOrders.retry) { loadOrders.retry = 1; Promise.all(stuck.map(o => api({ action: 'refresh', orderId: o.id }).catch(() => {}))).then(() => { setTimeout(() => { loadOrders.retry = 0; }, 20000); loadOrders(); }); }
   drawOrders();
   const sum = k => orders.reduce((n, o) => n + o[k], 0), gross = orders.filter(sold).reduce((n, o) => n + o.amount, 0), net = sum('net'), paidOut = (me.payouts || []).reduce((n, p) => n + p.amount, 0);
   const pend$ = Math.max(0, net - paidOut);
-  $('mlist').innerHTML = `<div class="bal"><span>Pendiente por depositar</span><b>${money(pend$)}</b><div class="bal-row"><div><small>Te corresponde</small><strong>${money(net)}</strong></div><div><small>Ya depositado</small><strong>${money(paidOut)}</strong></div><div><small>Ventas</small><strong>${money(gross)}</strong></div></div></div>
-    <div class="card"><h2>Desglose</h2><table class="bd"><tr><td>Ventas</td><td>${money(gross)}</td></tr><tr><td>Envío cobrado a clientes</td><td class="pos">+${mx(sum('shipPaid'))}</td></tr><tr><td>Costo de tus guías</td><td class="neg">−${mx(sum('guideCost'))}</td></tr></table></div>
+  const cash = orders.filter(o => o.pickup && sold(o)).reduce((n, o) => n + o.amount, 0);
+  $('mlist').innerHTML = `<div class="bal"><em class="bal-tag m-only">${pend$ > 0.009 ? 'Por depositar' : 'Al corriente'}</em><span>Pendiente por depositar</span><b>${money(pend$)}</b><div class="bal-row"><div><small>Te corresponde</small><strong>${money(net)}</strong></div><div><small>Ya depositado</small><strong>${money(paidOut)}</strong></div><div><small>Ventas</small><strong>${money(gross)}</strong></div></div></div>
+    <div class="card"><h2>Desglose</h2><table class="bd"><tr><td>Ventas</td><td>${money(gross)}</td></tr><tr><td>Envío cobrado a clientes</td><td class="pos">+${mx(sum('shipPaid'))}</td></tr><tr><td>Costo de tus guías</td><td class="neg">−${mx(sum('guideCost'))}</td></tr>${cash ? `<tr class="tot"><td>Total en efectivo</td><td>${money(cash)}</td></tr>` : ''}</table></div>
     ${(me.payouts || []).length ? `<div class="card"><h2>Depósitos de ASTOZ</h2><table class="bd">${me.payouts.slice(0, 6).map(p => `<tr><td>${new Date(p.at).toLocaleDateString('es-MX')}${p.reference ? ' · ' + esc(p.reference) : ''}</td><td>${money(p.amount)}</td></tr>`).join('')}</table></div>` : ''}
-    ${orders.length ? `<div class="sec"><h3>Por pedido</h3></div>` : ''}${orders.map(o => `<details class="card" style="padding:12px 16px"><summary style="display:flex;justify-content:space-between;color:var(--tx);margin:0"><span>${esc(o.folio)}${o.pickup ? ' · efectivo' : ''}</span><strong>${o.pickup ? 'Lo cobras tú' : money(o.net)}</strong></summary><table class="bd"><tr><td>Venta</td><td>${money(o.amount)}</td></tr><tr><td>Envío cobrado</td><td class="pos">+${mx(o.shipPaid)}</td></tr><tr><td>Guía</td><td class="neg">${o.ship?.auto ? '−' + mx(o.guideCost) : '$0.00'}</td></tr></table></details>`).join('')}
-    <p class="muted">Solo pedidos con pago confirmado. ASTOZ te deposita a tu CLABE.</p>`;
+    ${orders.length ? `<div class="sec"><h3>Por pedido</h3></div>` : ''}${orders.map(o => `<details class="card mrow" style="padding:12px 16px"><summary class="mr" style="display:flex;justify-content:space-between;color:var(--tx);margin:0"><span class="m-only">${I('cash')}</span><span class="mr-f">${esc(o.folio)}${o.pickup ? ' <span class="pill ok">efectivo</span>' : ''}</span><span class="mr-a"><strong>${money(o.pickup ? o.amount : o.net)}</strong><small>${o.pickup ? 'Lo cobras tú' : 'Te corresponde'}</small></span></summary><table class="bd"><tr><td>Venta</td><td>${money(o.amount)}</td></tr><tr><td>Envío cobrado</td><td class="pos">+${mx(o.shipPaid)}</td></tr><tr><td>Guía</td><td class="neg">${o.ship?.auto ? '−' + mx(o.guideCost) : '$0.00'}</td></tr></table></details>`).join('')}
+    <p class="muted safe"><span class="m-only">${I('shield')}</span>Solo pedidos con pago confirmado. ASTOZ te deposita a tu CLABE.</p>`;
 }
 $('olist').onsubmit = async e => {
   e.preventDefault();
@@ -272,7 +283,7 @@ $('olist').onclick = async e => {
 };
 async function loadProfile() {
   let o; try { o = (await api({ action: 'profile' })).origin || {}; } catch (e) { return err(e.message); }
-  const f = (n, l, ph = '', t = 'text') => `<label>${l}</label><input name="${n}" type="${t}" value="${esc(o[n] || '')}" placeholder="${esc(ph)}" required>`;
+  const f = (n, l, ph = '', t = 'text', wide = '') => `<div class="fl ${wide}"><label>${l}</label><input name="${n}" type="${t}" value="${esc(o[n] || '')}" placeholder="${esc(ph)}" required></div>`;
   // Local para pagos en efectivo (solo si el admin activó el efectivo en esta tienda)
   let pk = null; if (me.cash) { try { pk = (await api({ action: 'pickup' })).pickup || {}; } catch { pk = {}; } }
   const cfHtml = pk ? `<form id="cf" class="card"><h2>Tu local para efectivo</h2><p class="muted">Aquí recogen y pagan tus clientes en efectivo. Verán esta dirección y el mapa al hacer su pedido.</p>
@@ -283,10 +294,15 @@ async function loadProfile() {
     <div class="acts"><button class="alt" type="button" id="geo">📍 Usar mi ubicación actual</button></div>
     <p class="muted" style="margin:8px 0 0">Estando en tu local, toca el botón. O en Google Maps mantén presionado tu local y copia las coordenadas.</p><div id="cmap"></div>
     <button class="main" type="submit" style="margin-top:14px">Guardar local</button></form>` : '';
-  $('slist').innerHTML = `<form id="pf" class="card"><h2>Desde dónde envías</h2><p class="muted">Esta dirección es el remitente de tus guías. Los clientes la verán en la etiqueta.</p>
-    ${f('name', 'Nombre del remitente', 'Tu tienda o tu nombre')}${f('phone', 'Teléfono (10 dígitos)', '5512345678', 'tel')}${f('zip', 'Código postal', '86400')}
+  const seg = pk ? '<div class="seg m-only"><button type="button" data-seg="pf">Remitente</button><button type="button" data-seg="cf">Local efectivo</button></div>' : '';
+  const locard = pk ? `<div class="card locard m-only"><img src="/panel/mapa.jpg" alt=""><div><strong>Tu local para efectivo</strong><span class="pill ${pk.lat != null ? 'ok' : 'wait'}">${pk.lat != null ? 'Configurado' : 'Falta configurar'}</span><span>${esc(pk.a || 'Aquí recogen y pagan tus clientes.')}</span><button class="alt sm" type="button" data-seg="cf">Ubicación</button></div></div>` : '';
+  $('slist').innerHTML = `${seg}<form id="pf" class="card"><div class="pfh"><span class="m-only">${I('pin')}</span><div><h2>Desde dónde envías</h2><p class="muted">Esta dirección es el remitente de tus guías. Los clientes la verán en la etiqueta.</p></div></div>
+    ${f('name', 'Nombre del remitente', 'Tu tienda o tu nombre', 'text', 'wide')}${f('phone', 'Teléfono (10 dígitos)', '5512345678', 'tel')}${f('zip', 'Código postal', '86400')}
     <div class="row"><div>${f('state', 'Estado')}</div><div>${f('city', 'Ciudad o municipio')}</div></div>${f('neighborhood', 'Colonia')}${f('street', 'Calle y número', 'Av. Juárez 123')}
-    <button class="main" type="submit" style="margin-top:14px">Guardar dirección</button></form>${cfHtml}`;
+    <button class="main" type="submit" style="margin-top:14px">Guardar dirección</button></form>${locard}${cfHtml}`;
+  const pickSeg = k => { $('slist').dataset.seg = k; $('slist').querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.seg === k)); };
+  pickSeg('pf');
+  $('slist').querySelectorAll('[data-seg]').forEach(b => { if (b.tagName === 'BUTTON') b.onclick = () => { pickSeg(b.dataset.seg); scrollTo({ top: 0, behavior: 'smooth' }); }; });
   if (pk) {
     const parseC = v => { const m = String(v).match(/(-?\d{1,3}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)/); return m ? [Number(m[1]), Number(m[2])] : null; };
     const cm = () => { const c = parseC($('cf').elements.coords.value); $('cmap').innerHTML = c ? `<iframe title="Mapa" style="width:100%;height:190px;border:0;border-radius:12px;margin-top:10px" loading="lazy" src="https://maps.google.com/maps?q=${c[0]},${c[1]}&z=17&output=embed"></iframe>` : ''; };
