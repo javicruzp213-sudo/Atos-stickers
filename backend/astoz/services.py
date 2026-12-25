@@ -9,6 +9,8 @@ import httpx
 
 from .pricing import OrderError, User
 
+# Es la clave web pública de Firebase (la misma que ya viaja en la tienda); no es un secreto
+WEB_API_KEY = "AIzaSyDUFPTrdgXHOEygJ1AW8QNFdttZXu75usU"
 DEFAULT_PACKAGES = [
     {"name": "Sobre", "maxPieces": 20, "length": 23, "width": 16, "height": 2, "weight": 0.3},
     {"name": "Caja chica", "maxPieces": 100, "length": 25, "width": 20, "height": 10, "weight": 1},
@@ -21,9 +23,9 @@ def user_from_token(id_token) -> Optional[User]:
         return None
     try:
         r = httpx.post("https://identitytoolkit.googleapis.com/v1/accounts:lookup",
-                       params={"key": os.environ["FIREBASE_WEB_API_KEY"]}, json={"idToken": id_token}, timeout=10)
+                       params={"key": os.environ.get("FIREBASE_WEB_API_KEY") or WEB_API_KEY}, json={"idToken": id_token}, timeout=10)
         u = (r.json().get("users") or [None])[0]
-        return User(u["email"].lower(), bool(u.get("emailVerified"))) if u and u.get("email") else None
+        return User(u["email"].lower(), bool(u.get("emailVerified")), u.get("localId") or "") if u and u.get("email") else None
     except (httpx.HTTPError, KeyError, ValueError):
         return None
 

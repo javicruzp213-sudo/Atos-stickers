@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from . import db, orders, services
+from . import accounts, db, orders, services
 from .pricing import OrderError, validate_items
 
 app = FastAPI(title="ASTOZ", docs_url=None, redoc_url=None, openapi_url=None)
@@ -106,6 +106,10 @@ def create(body: dict, request: Request):
         with db.connect() as conn:
             c = orders.check_coupon(conn, code, services.user_from_token(body.get("idToken")))
         return {"code": c.code, "percent": float(c.percent)}
+    if body.get("kind") in ("vendorStatus", "vendorPanel", "vendorAdmin"):
+        if body["kind"] != "vendorPanel":
+            limit(request, "cuenta", 120)
+        return accounts.handle(body["kind"], body, request.headers.get("authorization"))
     if body.get("kind"):
         raise OrderError(400, "Esa función todavía no está en el servidor nuevo")
 

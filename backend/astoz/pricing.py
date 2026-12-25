@@ -63,6 +63,7 @@ class Coupon:
 class User:
     email: str
     verified: bool = False
+    uid: str = ""
 
 
 @dataclass

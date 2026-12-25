@@ -1,0 +1,220 @@
+"""Acceso de administrador y vendedores. Mismas acciones y respuestas que la tienda actual.
+
+La identidad la confirma Firebase (el mismo inicio de sesión de siempre); los permisos se deciden aquí.
+"""
+from __future__ import annotations
+
+import json
+import re
+import time
+from datetime import datetime, timedelta, timezone
+
+from . import db, services
+from .pricing import OrderError, User
+
+# Solo estas cuentas, y con el correo verificado, pueden administrar
+ADMINS = ("cruzpablojavier552@gmail.com", "mxdinocruz@gmail.com")
+PLAN_FEE, WARN_DAYS = 300, 3
+
+
+def signed_in(token, message: str) -> User:
+    user = services.user_from_token(token)
+    if not user or not user.uid:
+        raise OrderError(401, message)
+    return user
+
+
+def require_admin(authorization: str | None) -> str:
+    user = services.user_from_token((authorization or "").removeprefix("Bearer ").strip())
+    if not user or not user.verified or user.email not in ADMINS:
+        raise OrderError(403, "Solo el administrador")
+    return user.email
+
+
+def ms(when: datetime | None) -> int:
+    return int(when.timestamp() * 1000) if when else 0
+
+
+def plan_of(s: dict) -> dict:
+    until, now = s["paid_until"], datetime.now(timezone.utc)
+    if s["suspended"]:
+        state = "suspendida"
+    elif not s["accepted"]:
+        state = "sin_aceptar"
+    elif not until or until <= now:
+        state = "vencida"
+    else:
+        state = "por_vencer" if until - now <= timedelta(days=WARN_DAYS) else "activa"
+    left = max(0, -int(-(until - now).total_seconds() // 86400)) if until else 0
+    return {"state": state, "paidUntil": ms(until), "amount": PLAN_FEE, "locked": state not in ("activa", "por_vencer"),
+            "daysLeft": left, "proofPending": s["proof_pending"], "lastRejection": s["last_rejection"] or ""}
+
+
+def audit(conn, actor: str, action: str, seller_id: str, detail: str = "") -> None:
+    conn.execute("INSERT INTO audit_log (actor, action, entity, entity_id, detail) VALUES (%s,%s,'seller',%s,%s)",
+                 (actor, action, seller_id, detail))
+
+
+def _seller(conn, uid: str, lock: bool = False) -> dict | None:
+    return conn.execute("SELECT * FROM sellers WHERE id=%s" + (" FOR UPDATE" if lock else ""), (uid,)).fetchone()
+
+
+def status(conn, body: dict) -> dict:
+    user = services.user_from_token(body.get("idToken"))
+    s = _seller(conn, user.uid) if user and user.uid else None
+    if not s:
+        return {"status": None}
+    shown = {"aprobado": "aprobado", "suspendido": "aprobado", "rechazado": "rechazado"}.get(s["status"], "revision")
+    return {"status": shown, "storeName": s["name"], "reason": s["reason"] or ""}
+
+
+def _pickup(s: dict) -> dict | None:
+    if not s["pickup_address"]:
+        return None
+    number = lambda v: float(v) if v is not None else None
+    return {"a": s["pickup_address"], "h": s["pickup_hours"] or "", "w": s["pickup_whatsapp"] or "",
+            "lat": number(s["pickup_lat"]), "lng": number(s["pickup_lng"])}
+
+
+def _clean(v, maximum: int) -> str:
+    return str(v or "").strip()[:maximum]
+
+
+def _products(conn, uid: str) -> list[dict]:
+    rows = conn.execute("SELECT * FROM products WHERE seller_id=%s ORDER BY created_at DESC", (uid,)).fetchall()
+    colors: dict[str, list] = {}
+    for c in conn.execute("""SELECT c.* FROM product_colors c JOIN products p ON p.id=c.product_id
+                             WHERE p.seller_id=%s ORDER BY c.color""", (uid,)):
+        colors.setdefault(c["product_id"], []).append(c)
+    out = []
+    for p in rows:
+        mine = colors.get(p["id"], [])
+        by_color = {c["color"]: c["stock"] for c in mine if c["stock"] is not None}
+        out.append({"id": p["id"], "name": p["name"], "details": p["details"] or "", "category": p["category"] or "",
+                    "price": p["price_cents"] / 100, "wholesalePrice": p["wholesale_cents"] / 100,
+                    "stock": p["stock"], "colorStock": by_color or None, "colors": [c["color"] for c in mine],
+                    "available": p["available"], "pending": p["pending"], "image": p["image_url"] or "",
+                    "sellerId": uid})
+    return out
+
+
+def panel(conn, body: dict) -> dict:
+    """Panel del vendedor: cada quien ve y cambia solo lo suyo (el uid sale del inicio de sesión)."""
+    user = signed_in(body.get("idToken"), "Entra con tu correo y contraseña.")
+    s = _seller(conn, user.uid)
+    if not s or s["status"] not in ("aprobado", "suspendido"):
+        raise OrderError(403, "Tu registro todavía no está aprobado.")
+    action, plan, uid = body.get("action"), plan_of(s), user.uid
+
+    if action == "me":
+        return {"storeName": s["name"], "commission": 0, "plan": plan, "cash": s["accepts_cash"],
+                "hasLoc": bool(s["pickup_address"])}
+    if action == "plan":
+        row = conn.execute("SELECT data FROM firestore_docs WHERE collection='settings' AND id='store'").fetchone()
+        store = (row or {}).get("data") or {}
+        return {"plan": plan, "bank": {k: store.get(k, "") for k in ("beneficiary", "bank", "clabe")},
+                "concept": f'CUOTA {s["name"]}'[:40]}
+    if action == "planAccept":
+        conn.execute("UPDATE sellers SET accepted=TRUE, suspended=FALSE, status='aprobado' WHERE id=%s", (uid,))
+        return {"ok": True}
+    if action == "planReject":
+        conn.execute("UPDATE sellers SET suspended=TRUE, status='suspendido' WHERE id=%s", (uid,))
+        return {"ok": True}
+    if plan["locked"]:
+        raise OrderError(402, "Tu cuenta está en pausa por la cuota mensual. Paga para reactivarla.")
+    if action == "products":
+        return {"products": _products(conn, uid)}
+    if action == "pickup":
+        if not body.get("save"):
+            return {"pickup": _pickup(s), "cash": s["accepts_cash"]}
+        address, hours = _clean(body.get("address"), 150), _clean(body.get("hours"), 80)
+        phone = re.sub(r"\D", "", _clean(body.get("whatsapp"), 20))[-10:]
+        try:
+            lat, lng = float(body.get("lat")), float(body.get("lng"))
+        except (TypeError, ValueError):
+            lat = lng = float("nan")
+        if len(address) < 5:
+            raise OrderError(400, "Escribe la dirección de tu local.")
+        if not (abs(lat) <= 90 and abs(lng) <= 180) or (lat == 0 and lng == 0):
+            raise OrderError(400, "Marca la ubicación de tu local: usa “Usar mi ubicación” o pega las coordenadas de Google Maps.")
+        if phone and len(phone) != 10:
+            raise OrderError(400, "El WhatsApp debe tener 10 dígitos.")
+        conn.execute("""UPDATE sellers SET pickup_name=name, pickup_address=%s, pickup_hours=%s, pickup_whatsapp=%s,
+                        pickup_lat=%s, pickup_lng=%s WHERE id=%s""", (address, hours, phone, lat, lng, uid))
+        return {"pickup": {"a": address, "h": hours, "w": phone, "lat": lat, "lng": lng}}
+    if action == "profile":
+        if not body.get("save"):
+            return {"origin": s["origin"]}
+        o = {k: _clean(body.get(k), n) for k, n in
+             (("name", 60), ("phone", 20), ("zip", 5), ("state", 60), ("city", 60), ("neighborhood", 60), ("street", 45))}
+        o["phone"] = re.sub(r"\D", "", o["phone"])[-10:]      # los límites de largo son los de la paquetería
+        if not re.fullmatch(r"\d{5}", o["zip"]):
+            raise OrderError(400, "El código postal debe tener 5 dígitos.")
+        if len(o["phone"]) != 10:
+            raise OrderError(400, "El teléfono debe tener 10 dígitos.")
+        if len(o["name"]) < 2 or len(o["street"]) < 3 or not (o["state"] and o["city"] and o["neighborhood"]):
+            raise OrderError(400, "Completa nombre, calle, colonia, ciudad y estado.")
+        conn.execute("UPDATE sellers SET origin=%s WHERE id=%s", (json.dumps(o), uid))
+        return {"origin": o}
+    raise OrderError(400, "Esa función todavía no está en el servidor nuevo")
+
+
+def admin(conn, body: dict, authorization: str | None) -> dict:
+    actor = require_admin(authorization)
+    action = body.get("action")
+    if action == "list":
+        vendors = []
+        for s in conn.execute("SELECT * FROM sellers ORDER BY created_at DESC"):
+            approved = s["status"] in ("aprobado", "suspendido")
+            p = plan_of(s)
+            vendors.append({
+                "id": s["id"], "storeName": s["name"], "email": s["email"] or "",
+                "status": "aprobado" if approved else "rechazado" if s["status"] == "rechazado" else "revision",
+                "clabeLast4": s["clabe_last4"], "exception": s["is_exception"], "cashPickup": s["accepts_cash"],
+                "hasLoc": bool(s["pickup_address"]), "createdAt": ms(s["created_at"]),
+                "plan": {k: p[k] for k in ("state", "paidUntil", "proofPending")} if approved else None})
+        return {"vendors": vendors, "pendingPayments": sum(1 for v in vendors if v["plan"] and v["plan"]["proofPending"])}
+    if action not in ("decide", "grant", "cash"):
+        raise OrderError(400, "Esa función todavía no está en el servidor nuevo")
+
+    uid = str(body.get("id") or "")
+    if not re.fullmatch(r"[A-Za-z0-9]{10,40}", uid):
+        raise OrderError(400, "Vendedor inválido")
+    with conn.transaction():
+        s = _seller(conn, uid, lock=True)
+        if not s:
+            raise OrderError(404, "No existe ese registro")
+        if action == "decide":
+            decision = body.get("decision")
+            if decision not in ("aprobado", "rechazado"):
+                raise OrderError(400, "Decisión inválida")
+            reason = _clean(body.get("reason"), 300) if decision == "rechazado" else ""
+            if decision == "rechazado" and not reason:
+                raise OrderError(400, "Escribe el motivo del rechazo")
+            new = "suspendido" if decision == "aprobado" and s["suspended"] else decision   # aprobar no quita una suspensión
+            conn.execute("UPDATE sellers SET status=%s, reason=%s WHERE id=%s", (new, reason, uid))
+            audit(conn, actor, decision, uid, reason)
+            return {"ok": True}
+        if s["status"] not in ("aprobado", "suspendido"):
+            raise OrderError(400, "El vendedor no está aprobado")
+        if action == "cash":
+            on = body.get("on") is True
+            conn.execute("UPDATE sellers SET accepts_cash=%s WHERE id=%s", (on, uid))
+            audit(conn, actor, "efectivo", uid, "sí" if on else "no")
+            return {"ok": True}
+        until = conn.execute(
+            """UPDATE sellers SET paid_until=GREATEST(now(), COALESCE(paid_until, now())) + interval '30 days',
+                      accepted=TRUE, suspended=FALSE, status='aprobado', proof_pending=FALSE, last_rejection=NULL
+               WHERE id=%s RETURNING paid_until""", (uid,)).fetchone()["paid_until"]
+        audit(conn, actor, "mes de cuota", uid)
+        return {"ok": True, "until": ms(until)}
+
+
+def handle(kind: str, body: dict, authorization: str | None) -> dict:
+    with db.connect() as conn:
+        db.upgrade(conn)
+        if kind == "vendorStatus":
+            return status(conn, body)
+        if kind == "vendorPanel":
+            return panel(conn, body)
+        return admin(conn, body, authorization)

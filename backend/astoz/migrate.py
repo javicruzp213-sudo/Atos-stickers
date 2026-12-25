@@ -13,7 +13,7 @@ import urllib.error
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
 
-from . import firestore_rest
+from . import db, firestore_rest
 from .pricing import cents
 
 Data = dict[str, dict[str, dict]]          # colección -> id -> documento
@@ -73,7 +73,7 @@ def transform(data: Data) -> tuple[dict[str, list[dict]], list[str]]:
         status = {"aprobado": "aprobado", "rechazado": "rechazado"}.get(v.get("status"), "pendiente")
         if status == "aprobado" and plan.get("suspended"):
             status = "suspendido"
-        paid = when(plan.get("paidUntil")) if plan.get("accepted") and not plan.get("suspended") else None
+        paid = when(plan.get("paidUntil"))          # se conserva aunque esté suspendido: su estado ya lo oculta
         t["sellers"].append(dict(
             id=sid, name=str(v.get("storeName") or "Sin nombre"), status=status, paid_until=paid,
             accepts_cash=bool(v.get("cashPickup")), pickup_name=v.get("storeName") if loc else None,
@@ -194,6 +194,7 @@ def statements(data: Data) -> list[tuple[str, list]]:
     out.append(("UPDATE store_settings SET deposit_percent=$1, wholesale_min=$2, free_shipping_cents=$3, packages=$4",
                 [whole(s.get("depositPercent")) or 50, whole(s.get("wholesaleMin")) or 10,
                  money(s.get("freeShippingMin", 799)), s.get("packages") or None]))
+    out += [(q, []) for q in db.sql_statements("upgrade_001.sql")]          # correos, cuota, dirección de envío
     return [(q, [as_text(v) for v in params]) for q, params in out]
 
 
