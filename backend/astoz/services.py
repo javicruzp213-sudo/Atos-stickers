@@ -47,6 +47,10 @@ def _skydropx(method: str, path: str, **kw) -> dict:
 STORE_QUOTE_URL = "https://astoz.online/api/skydropx/quote"
 
 
+def direct_quote_ready() -> bool:
+    return all(os.environ.get(k) for k in ("SKYDROPX_CLIENT_ID", "SKYDROPX_CLIENT_SECRET", "ORIGIN_CP"))
+
+
 def _store_rates(ship_to: dict, pieces: int) -> list[dict]:
     """Sin claves de Skydropx aquí, cotiza la tienda actual, que ya las tiene (mismos datos, misma respuesta)."""
     body = {k: ship_to[k] for k in ("zip_to", "state", "city", "neighborhood")} | {"pieces": pieces}
@@ -63,7 +67,7 @@ def _store_rates(ship_to: dict, pieces: int) -> list[dict]:
 def get_rates(ship_to: dict, pieces: int, packages: Optional[list] = None) -> list[dict]:
     """Tarifas de paquetería para un destino, de la más barata a la más cara."""
     env = os.environ
-    if not all(env.get(k) for k in ("SKYDROPX_CLIENT_ID", "SKYDROPX_CLIENT_SECRET", "ORIGIN_CP")):
+    if not direct_quote_ready():
         return _store_rates(ship_to, pieces)
     box = next((b for b in sorted(packages or DEFAULT_PACKAGES, key=lambda b: b["maxPieces"]) if pieces <= b["maxPieces"]), None)
     if not box:

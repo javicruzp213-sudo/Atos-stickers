@@ -195,3 +195,17 @@ def quote(body: dict, request: Request):
     with db.connect() as conn:
         packages = conn.execute("SELECT packages FROM store_settings").fetchone()["packages"]
     return {"rates": services.get_rates(body, pieces, packages)}
+
+
+@app.get("/api/skydropx/check")
+def quote_check(request: Request):
+    """Dice si las claves de envío de este servidor funcionan, cotizando un sobre de prueba. No muestra ningún valor."""
+    limit(request, "revisar", 5)
+    if not services.direct_quote_ready():
+        return {"directo": False, "ok": False, "detalle": "Faltan variables de envío; se cotiza con la tienda actual"}
+    try:
+        rates = services.get_rates({"zip_to": "06000", "state": "Ciudad de México", "city": "Cuauhtémoc",
+                                    "neighborhood": "Centro"}, 1)
+    except OrderError as e:
+        return {"directo": True, "ok": False, "detalle": e.message}
+    return {"directo": True, "ok": bool(rates), "tarifas": len(rates)}

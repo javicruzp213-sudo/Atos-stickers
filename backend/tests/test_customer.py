@@ -58,3 +58,13 @@ def test_quote(api, monkeypatch):
     monkeypatch.setattr(services, "_skydropx", lambda *a, **k: reply)
     assert [(r["carrier"], r["price"]) for r in ask().json()["rates"]] == [("a", 120.0), ("b", 190.5)]
     assert ask(pieces=500).status_code == 422
+
+
+def test_quote_check_hides_values(api, monkeypatch):
+    ask = lambda: client.get("/api/skydropx/check").json()
+    monkeypatch.delenv("SKYDROPX_CLIENT_ID", raising=False)
+    assert ask()["directo"] is False
+    for k in ("SKYDROPX_CLIENT_ID", "SKYDROPX_CLIENT_SECRET", "ORIGIN_CP"):
+        monkeypatch.setenv(k, "secreto-123")
+    monkeypatch.setattr(services, "_skydropx", lambda *a, **k: {"is_completed": True, "rates": [{"success": True, "total": "90"}]})
+    assert ask() == {"directo": True, "ok": True, "tarifas": 1}
