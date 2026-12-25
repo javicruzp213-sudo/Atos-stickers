@@ -165,7 +165,7 @@ def save_product(conn, uid: str, body: dict) -> dict:
                 raise OrderError(400, "Sube la foto del sticker.")
             if conn.execute("SELECT count(*) AS n FROM products WHERE seller_id=%s", (uid,)).fetchone()["n"] >= MAX_PRODUCTS:
                 raise OrderError(409, "Llegaste al límite de productos.")
-            pid = "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(20))
+            pid = _new_id()
             pending = True
             conn.execute("""INSERT INTO products (name, details, category, price_cents, wholesale_cents, available,
                             stock, pending, image_url, id, seller_id) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
@@ -182,6 +182,62 @@ def delete_product(conn, uid: str, body: dict) -> dict:
         conn.execute("UPDATE order_items SET product_id=NULL WHERE product_id=%s", (pid,))  # el pedido se conserva
         conn.execute("DELETE FROM products WHERE id=%s", (pid,))
     return {"ok": True}
+
+
+def _new_id() -> str:
+    return "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(20))
+
+
+def send_proof(conn, uid: str, body: dict) -> dict:
+    """El vendedor manda la foto de su pago; queda por revisar y no se puede mandar otra mientras."""
+    with conn.transaction():
+        s = _seller(conn, uid, lock=True)
+        if s["proof_pending"]:
+            raise OrderError(409, "Ya tienes un comprobante en revisión.")
+        if not _photo_ok(body.get("image")):
+            raise OrderError(400, "La foto del comprobante es inválida o muy pesada.")
+        conn.execute("INSERT INTO fee_payments (id, seller_id, amount_cents, reference, image) VALUES (%s,%s,%s,%s,%s)",
+                     (_new_id(), uid, PLAN_FEE * 100, _clean(body.get("reference"), 60), body["image"]))
+        conn.execute("UPDATE sellers SET accepted=TRUE, suspended=FALSE, status='aprobado', proof_pending=TRUE WHERE id=%s", (uid,))
+    return {"ok": True}
+
+
+def add_month(conn, uid: str) -> datetime:
+    """Suma 30 días desde hoy o desde donde termine lo ya pagado."""
+    return conn.execute(
+        """UPDATE sellers SET paid_until=GREATEST(now(), COALESCE(paid_until, now())) + interval '30 days',
+                  accepted=TRUE, suspended=FALSE, status='aprobado', proof_pending=FALSE, last_rejection=NULL
+           WHERE id=%s RETURNING paid_until""", (uid,)).fetchone()["paid_until"]
+
+
+def pending_payments(conn) -> dict:
+    rows = conn.execute("""SELECT f.*, s.name FROM fee_payments f JOIN sellers s ON s.id=f.seller_id
+                           WHERE f.status='pendiente' ORDER BY f.created_at DESC""")
+    return {"payments": [{"id": r["id"], "uid": r["seller_id"], "storeName": r["name"], "amount": r["amount_cents"] / 100,
+                          "reference": r["reference"] or "", "image": r["image"] or "", "status": r["status"],
+                          "createdAt": ms(r["created_at"])} for r in rows]}
+
+
+def decide_payment(conn, actor: str, body: dict) -> dict:
+    decision, reason = body.get("decision"), _clean(body.get("reason"), 300)
+    with conn.transaction():
+        # FOR UPDATE: dos clics (o dos administradores) no suman dos meses
+        pay = conn.execute("SELECT * FROM fee_payments WHERE id=%s FOR UPDATE", (str(body.get("paymentId") or ""),)).fetchone()
+        if not pay or pay["status"] != "pendiente":
+            raise OrderError(404, "Pago no disponible")
+        if decision not in ("aprobado", "rechazado"):
+            raise OrderError(400, "Decisión inválida")
+        if decision == "rechazado" and not reason:
+            raise OrderError(400, "Escribe el motivo del rechazo")
+        conn.execute("UPDATE fee_payments SET status=%s, reason=%s, decided_at=now() WHERE id=%s",
+                     (decision, reason if decision == "rechazado" else None, pay["id"]))
+        uid, out = pay["seller_id"], {"ok": True}
+        if decision == "aprobado":
+            out["until"] = ms(add_month(conn, uid))
+        else:
+            conn.execute("UPDATE sellers SET proof_pending=FALSE, last_rejection=%s WHERE id=%s", (reason, uid))
+        audit(conn, actor, f"comprobante {decision}", uid, reason)
+    return out
 
 
 def panel(conn, body: dict) -> dict:
@@ -206,6 +262,8 @@ def panel(conn, body: dict) -> dict:
     if action == "planReject":
         conn.execute("UPDATE sellers SET suspended=TRUE, status='suspendido' WHERE id=%s", (uid,))
         return {"ok": True}
+    if action == "planProof":                       # se puede pagar aunque la cuenta esté en pausa
+        return send_proof(conn, uid, body)
     if plan["locked"]:
         raise OrderError(402, "Tu cuenta está en pausa por la cuota mensual. Paga para reactivarla.")
     if action == "products":
@@ -270,6 +328,10 @@ def admin(conn, body: dict, authorization: str | None) -> dict:
                 "hasLoc": bool(s["pickup_address"]), "createdAt": ms(s["created_at"]),
                 "plan": {k: p[k] for k in ("state", "paidUntil", "proofPending")} if approved else None})
         return {"vendors": vendors, "pendingPayments": sum(1 for v in vendors if v["plan"] and v["plan"]["proofPending"])}
+    if action == "payments":
+        return pending_payments(conn)
+    if action == "payDecide":
+        return decide_payment(conn, actor, body)
     if action == "pendingProducts":
         rows = conn.execute("""SELECT p.id, p.name, p.price_cents, p.image_url, s.name AS seller FROM products p
                                JOIN sellers s ON s.id=p.seller_id WHERE p.pending ORDER BY p.created_at""").fetchall()
@@ -314,10 +376,9 @@ def admin(conn, body: dict, authorization: str | None) -> dict:
             conn.execute("UPDATE sellers SET accepts_cash=%s WHERE id=%s", (on, uid))
             audit(conn, actor, "efectivo", uid, "sí" if on else "no")
             return {"ok": True}
-        until = conn.execute(
-            """UPDATE sellers SET paid_until=GREATEST(now(), COALESCE(paid_until, now())) + interval '30 days',
-                      accepted=TRUE, suspended=FALSE, status='aprobado', proof_pending=FALSE, last_rejection=NULL
-               WHERE id=%s RETURNING paid_until""", (uid,)).fetchone()["paid_until"]
+        until = add_month(conn, uid)
+        conn.execute("""INSERT INTO fee_payments (id, seller_id, amount_cents, status, manual, decided_at)
+                        VALUES (%s,%s,%s,'aprobado',TRUE,now())""", (_new_id(), uid, PLAN_FEE * 100))
         audit(conn, actor, "mes de cuota", uid)
         return {"ok": True, "until": ms(until)}
 
