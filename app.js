@@ -215,6 +215,7 @@ function renderProducts() {
   const wmin = Math.min(...products.filter(p => p.wholesalePrice > 0).map(p => p.wholesalePrice));
   if ($('heroMay')) $('heroMay').textContent = Number.isFinite(wmin) ? money(wmin).replace(/\.00$/, '') : '';
   $('heroMay')?.closest('.hc-may')?.toggleAttribute('hidden', !Number.isFinite(wmin));
+  if ($('mHeroMay')) { $('mHeroMay').textContent = $('heroMay')?.textContent || ''; $('mHeroMay').closest('.hc-may').toggleAttribute('hidden', !Number.isFinite(wmin)); }
   renderCatalog(); renderStores();
   // Inicio: 4 de muestra; con una categoría elegida se ven todos los de esa categoría
   const sorted = [...products].sort((a, b) => inStock(b) - inStock(a));
@@ -511,7 +512,7 @@ const freeBar = t => {
   const min = Number(settings.freeShippingMin) || 0;
   if (!min || t.pickup) return '';
   const left = Math.max(0, min - t.subtotal), pct = Math.min(100, Math.round(t.subtotal / min * 100));
-  return `<div class="fsb${left ? '' : ' done'}"><p>${left ? `Te faltan <b>${money(left)}</b> para tener <b>envío gratis</b>` : '🎉 ¡Ya tienes <b>envío gratis</b>!'}</p><div class="fsb-t" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div></div>`;
+  return `<div class="fsb${left ? '' : ' done'}"><p>${left ? `Te faltan <b>${money(left)}</b> para <b>envío gratis</b>` : '🎉 ¡Ya tienes <b>envío gratis</b>!'}</p><div class="fsb-t" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div></div>`;
 };
 function renderCart() {
   const t = totals();
@@ -548,8 +549,8 @@ function renderCart() {
       <div class="grand"><span>Total</span><strong>${money(t.total)}</strong></div>
     </div>
     ${cashOK() ? `<div class="ck-mode" role="group" aria-label="Cómo quieres tu pedido">
-      <button type="button" class="${t.pickup ? '' : 'on'}" data-mode="ship"><b>🚚 Envío a domicilio</b><small>Pagas por transferencia</small></button>
-      <button type="button" class="${t.pickup ? 'on' : ''}" data-mode="pickup"><b>💵 Recoger y pagar en efectivo</b><small>Sin costo de envío</small></button></div>` : ''}
+      <button type="button" class="${t.pickup ? '' : 'on'}" data-mode="ship"><b>🚚 Envío a domicilio</b><small>Transferencia</small></button>
+      <button type="button" class="${t.pickup ? 'on' : ''}" data-mode="pickup"><b>💵 Recoger y pagar</b><small>Efectivo · Sin costo</small></button></div>` : ''}
     ${t.pickup ? pickupCard(cartLoc()) : `<div class="ck-rows">
       <button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.truck}</span><span class="ck-rt"><strong>Envío</strong><small>${shipText}</small></span>${IC.chev}</button>
       ${true ? `<button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.pin}</span><span class="ck-rt"><strong>Enviar a</strong><small>${addr ? esc(addr) : 'Agrega tu dirección de entrega'}</small></span>${IC.chev}</button>` : ''}
@@ -759,7 +760,7 @@ window.openWholesale = () => {
       <div class="chp">${['5×5 cm', '8×8 cm', '10×10 cm', 'Otra medida'].map((t, i) => `<label><input type="radio" name="sz" value="${t}" ${i === 1 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
       <input name="sizeOther" id="szOther" maxlength="30" placeholder="Ej. 7x12 cm" hidden>
       <p class="pick-label">Acabado</p>
-      <div class="chp">${['Vinilo brillante', 'Vinilo mate'].map((t, i) => `<label><input type="radio" name="fin" value="${t}" ${i === 0 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
+      <div class="chp">${['Vinilo brillante', 'Vinilo mate', 'Vinilo holográfico'].map((t, i) => `<label><input type="radio" name="fin" value="${t}" ${i === 0 ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
       <p class="pick-label">Cantidad</p>
       <div class="qty-row"><span class="stepper big"><button type="button" data-wq="-1" aria-label="Quitar uno">−</button><input name="qty" id="wsQty" type="number" inputmode="numeric" min="1" max="10000" value="10"><button type="button" data-wq="1" aria-label="Agregar uno">+</button></span><span class="pd-chip" id="wsMay">Aplica precio mayoreo</span></div></div>
     <div class="field"><label>Detalles (opcional)</label><textarea name="notes" maxlength="400" placeholder="Colores, acabado, para qué lo quieres..."></textarea></div>
