@@ -80,6 +80,8 @@ def _set_status(conn, actor: str, o: dict, status: str) -> None:
 def list_orders(conn, actor: str, body: dict) -> dict:
     rows = conn.execute("""SELECT o.*, EXISTS (SELECT 1 FROM receipts r WHERE r.order_id=o.id) AS receipt
                            FROM orders o ORDER BY o.created_at DESC LIMIT 500""").fetchall()
+    stars = {r["order_id"]: {"stars": r["stars"], "comment": r["comment"]} for r in
+             conn.execute("SELECT * FROM ratings WHERE order_id = ANY(%s)", ([o["id"] for o in rows],))}
     items: dict[str, list] = {}
     for i in conn.execute("SELECT * FROM order_items WHERE order_id = ANY(%s) ORDER BY id", ([o["id"] for o in rows],)):
         items.setdefault(i["order_id"], []).append(
@@ -93,7 +95,7 @@ def list_orders(conn, actor: str, body: dict) -> dict:
         "paid": o["paid_cents"] / 100, "refunded": o["refunded_cents"] / 100, "createdAt": _ms(o["created_at"]),
         "hasReceipt": o["receipt"], "shipmentId": o["shipment_id"] or "", "trackingNumber": o["tracking_number"] or "",
         "cancelRequested": _ms(o["cancel_requested_at"]), "refundRequested": _ms(o["refund_requested_at"]),
-        "refundReason": o["refund_reason"] or "", "items": items.get(o["id"], [])} for o in rows]}
+        "refundReason": o["refund_reason"] or "", "rating": stars.get(o["id"]), "items": items.get(o["id"], [])} for o in rows]}
 
 
 def receipt(conn, actor: str, body: dict) -> dict:
@@ -208,7 +210,30 @@ def delete_movement(conn, actor: str, body: dict) -> dict:
     return {"ok": True}
 
 
-ACTIONS = {"orders": list_orders, "receipt": receipt, "pay": pay, "status": status, "cashdone": cash_done,
+def custom_list(conn, actor: str, body: dict) -> dict:
+    rows = conn.execute("SELECT * FROM custom_requests ORDER BY created_at DESC LIMIT 100")
+    return {"custom": [{**{k: r[k] or "" for k in ("id", "folio", "name", "phone", "size", "notes", "image", "status")},
+                        "createdAt": _ms(r["created_at"])} for r in rows]}
+
+
+def custom_done(conn, actor: str, body: dict) -> dict:
+    if not conn.execute("UPDATE custom_requests SET status='atendido' WHERE id=%s RETURNING id",
+                        (str(body.get("id") or ""),)).fetchone():
+        raise OrderError(404, "No existe esa solicitud")
+    return {"ok": True}
+
+
+def custom_delete(conn, actor: str, body: dict) -> dict:
+    with conn.transaction():
+        row = conn.execute("DELETE FROM custom_requests WHERE id=%s RETURNING folio", (str(body.get("id") or ""),)).fetchone()
+        if not row:
+            raise OrderError(404, "No existe esa solicitud")
+        _log(conn, actor, "personalizado borrado", str(body.get("id")), row["folio"])
+    return {"ok": True}
+
+
+ACTIONS = {"custom": custom_list, "customDone": custom_done, "customDelete": custom_delete,
+           "orders": list_orders, "receipt": receipt, "pay": pay, "status": status, "cashdone": cash_done,
            "refund": refund, "dismiss": dismiss, "remove": remove, "movements": movements, "deleteMovement": delete_movement}
 
 

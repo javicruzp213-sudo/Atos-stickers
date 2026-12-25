@@ -24,7 +24,8 @@ def sql_statements(name: str) -> list[str]:
 UPGRADES = (("sellers", "origin", "upgrade_001.sql"), ("orders", "cash_at", "upgrade_002.sql"),
             ("fee_payments", "decided_at", "upgrade_003.sql"),
             ("orders", "delivered_at", "upgrade_004.sql"),
-            ("receipts", "created_at", "upgrade_005.sql"))
+            ("receipts", "created_at", "upgrade_005.sql"),
+            ("ratings", "created_at", "upgrade_006.sql"))
 
 
 def upgrade(conn: psycopg.Connection) -> None:

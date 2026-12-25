@@ -106,6 +106,18 @@ def create(body: dict, request: Request):
         with db.connect() as conn:
             c = orders.check_coupon(conn, code, services.user_from_token(body.get("idToken")))
         return {"code": c.code, "percent": float(c.percent)}
+    if body.get("kind") == "mine":
+        user = services.user_from_token(body.get("idToken"))
+        if not user or not user.verified:
+            return {"coupons": []}
+        limit(request, "cupon", 20)
+        with db.connect() as conn:
+            return {"coupons": customer.my_coupons(conn, user)}
+    if body.get("kind") == "custom":
+        limit(request, "personalizado", 8)
+        with db.connect() as conn:
+            db.upgrade(conn)
+            return customer.custom_request(conn, body)
     if body.get("kind") in ("vendorStatus", "vendorPanel", "vendorAdmin", "storeAdmin"):
         if body["kind"] != "vendorPanel":
             limit(request, "cuenta", 120)
@@ -209,3 +221,19 @@ def quote_check(request: Request):
     except OrderError as e:
         return {"directo": True, "ok": False, "detalle": e.message}
     return {"directo": True, "ok": bool(rates), "tarifas": len(rates)}
+
+
+@app.post("/api/order/rating")
+def rating(body: dict, request: Request):
+    order_id = order_id_of(body.get("orderId"))
+    limit(request, "calificar", 20)
+    with db.connect() as conn:
+        db.upgrade(conn)
+        return customer.rate(conn, order_id, body.get("stars"), body.get("comment"))
+
+
+@app.get("/api/reviews")
+def reviews():
+    with db.connect() as conn:
+        db.upgrade(conn)
+        return customer.reviews(conn)
