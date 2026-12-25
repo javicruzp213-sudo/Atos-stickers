@@ -5,6 +5,7 @@ Correr:  DATABASE_URL=postgresql://... uvicorn astoz.app:app --reload
 from __future__ import annotations
 
 import logging
+import os
 import re
 import time
 from decimal import Decimal, InvalidOperation
@@ -56,9 +57,21 @@ async def headers(request: Request, call_next):
 
 @app.get("/api/health")
 def health():
-    with db.connect() as conn:
-        conn.execute("SELECT 1")
-    return {"ok": True}
+    """Comprueba que el servidor alcanza la base. Solo cuenta productos, que ya son públicos."""
+    if not os.environ.get("DATABASE_URL"):
+        return JSONResponse({"ok": False, "error": "Falta la variable DATABASE_URL"}, status_code=503)
+    try:
+        with db.connect() as conn:
+            total = conn.execute("SELECT count(*) AS n FROM products").fetchone()["n"]
+    except Exception as e:
+        log.error("Sin conexión con la base", exc_info=e)
+        return JSONResponse({"ok": False, "error": "No se pudo leer la base de datos"}, status_code=503)
+    return {"ok": True, "productos": total}
+
+
+@app.get("/")
+def home():
+    return {"servidor": "ASTOZ", "estado": "/api/health"}
 
 
 @app.get("/api/products")

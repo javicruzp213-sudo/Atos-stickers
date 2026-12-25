@@ -81,7 +81,7 @@ def test_api(url, conn, monkeypatch):
     monkeypatch.setattr(services, "cheapest_rate", lambda s, n, p=None: RATE(s, n))
     web._hits.clear()
     api = TestClient(web.app)
-    assert api.get("/api/health").json() == {"ok": True}
+    assert api.get("/api/health").json() == {"ok": True, "productos": 1}
     assert api.get("/api/products").json()["products"][0]["price"] == 25
     body = {**WHO, "items": [{"id": "p1", "qty": 2}], "shipTo": SHIP, "total": 1}
     r = api.post("/api/order/create", json=body)

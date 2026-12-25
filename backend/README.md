@@ -13,7 +13,11 @@ con `/api` (Node + Firebase) hasta que se decida el cambio.
 Pruebas (usar una base desechable, **se borra**):
 `cd backend && TEST_DATABASE_URL=postgresql://usuario@localhost/pruebas python -m pytest -q tests`
 
-Correr: `DATABASE_URL=postgresql://... uvicorn astoz.app:app`
+Correr: `pip install -r requirements-dev.txt` y `DATABASE_URL=postgresql://... uvicorn app:app`
+
+## En línea (Vercel, proyecto aparte de la tienda)
+Root Directory: `backend` · variable `DATABASE_URL` (la dirección de Neon) · región `cle1`, junto a la base.
+`/api/health` responde `{"ok": true, "productos": N}` cuando todo está bien.
 
 ## Falta
 1. Copiar los datos de Firestore a PostgreSQL (productos, vendedores, pedidos, PAY CONTROL), sin borrar nada.
@@ -21,4 +25,4 @@ Correr: `DATABASE_URL=postgresql://... uvicorn astoz.app:app`
    vendedores, PAY CONTROL, reembolsos y guías Skydropx.
 3. Inicio de sesión de administrador en el servidor nuevo.
 4. Tienda en React y panel de administración nuevo.
-5. Elegir dónde se hospedan el servidor Python y PostgreSQL.
+5. Poner en línea el servidor (Vercel + Neon).

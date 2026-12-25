@@ -1,0 +1,5 @@
+tests
+*.bat
+requirements-dev.txt
+__pycache__
+.env
