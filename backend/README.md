@@ -17,6 +17,8 @@ con `/api` (Node + Firebase) hasta que se decida el cambio.
 - `POST /api/skydropx/quote`: cotización. Sin claves le pregunta a la tienda actual; para cotizar directo (y para las guías) usa `SKYDROPX_CLIENT_ID`, `SKYDROPX_CLIENT_SECRET`,
   `ORIGIN_CP`, `ORIGIN_STATE`, `ORIGIN_CITY` y `ORIGIN_NEIGHBORHOOD`.
 - También: "mis cupones", pedidos personalizados (y atenderlos), calificaciones y `GET /api/reviews`.
+- `astoz/admin_catalog.py`: productos, colores, paquetes, cupones y ajustes del dueño (`storeAdmin`).
+  `GET /api/settings` es lo que la tienda muestra a los clientes.
 - `db/upgrade_*.sql`: columnas nuevas de vendedores y pedidos; el servidor las agrega solo la primera vez, sin recopiar.
 - `db/schema.sql`: PostgreSQL. Dinero en centavos enteros.
 

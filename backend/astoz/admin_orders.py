@@ -9,6 +9,7 @@ import secrets
 import string
 from decimal import Decimal, InvalidOperation
 
+from . import admin_catalog
 from .pricing import OrderError, cents
 
 STATUSES = ("pendiente", "en preparación", "enviado", "entregado", "cancelado")
@@ -238,7 +239,8 @@ ACTIONS = {"custom": custom_list, "customDone": custom_done, "customDelete": cus
 
 
 def handle(conn, actor: str, body: dict) -> dict:
-    action = ACTIONS.get(body.get("action"))
+    name = str(body.get("action"))
+    action = ACTIONS.get(name) or admin_catalog.ACTIONS.get(name)
     if not action:
         raise OrderError(400, "Acción inválida")
     return action(conn, actor, body)

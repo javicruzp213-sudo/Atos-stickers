@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from . import accounts, admin_orders, customer, db, orders, services
+from . import accounts, admin_catalog, admin_orders, customer, db, orders, services
 from .pricing import OrderError, validate_items
 
 app = FastAPI(title="ASTOZ", docs_url=None, redoc_url=None, openapi_url=None)
@@ -77,19 +77,20 @@ def home():
 @app.get("/api/products")
 def products():
     with db.connect() as conn:
+        db.upgrade(conn)
         rows = conn.execute(
-            """SELECT p.id, p.name, p.details, p.category, p.price_cents, p.wholesale_cents, p.stock, p.image_url,
+            """SELECT p.id, p.name, COALESCE(s.name, p.seller_label, '') AS seller, p.details, p.category, p.price_cents, p.wholesale_cents, p.stock, p.image_url,
                       p.seller_id, COALESCE(array_agg(c.color ORDER BY c.color) FILTER (WHERE c.color IS NOT NULL), '{}') AS colors
                FROM products p
                LEFT JOIN product_colors c ON c.product_id = p.id
                LEFT JOIN sellers s ON s.id = p.seller_id
                WHERE p.available AND NOT p.pending
                  AND (p.seller_id IS NULL OR (s.status = 'aprobado' AND s.paid_until > now()))
-               GROUP BY p.id ORDER BY p.created_at DESC""").fetchall()
+               GROUP BY p.id, s.name ORDER BY p.created_at DESC""").fetchall()
     return {"products": [{
         "id": r["id"], "name": r["name"], "details": r["details"] or "", "category": r["category"] or "",
         "price": r["price_cents"] / 100, "wholesalePrice": r["wholesale_cents"] / 100, "stock": r["stock"],
-        "image": r["image_url"] or "", "sellerId": r["seller_id"] or "", "colors": r["colors"]} for r in rows]}
+        "image": r["image_url"] or "", "sellerId": r["seller_id"] or "", "seller": r["seller"], "colors": r["colors"]} for r in rows]}
 
 
 def text(v, maximum: int) -> bool:
@@ -237,3 +238,11 @@ def reviews():
     with db.connect() as conn:
         db.upgrade(conn)
         return customer.reviews(conn)
+
+
+@app.get("/api/settings")
+def store_settings():
+    """Lo que la tienda muestra para cobrar y calcular: cuenta, anticipo, mayoreo, envío gratis y colores."""
+    with db.connect() as conn:
+        db.upgrade(conn)
+        return admin_catalog.public_settings(conn)

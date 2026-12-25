@@ -116,7 +116,7 @@ def test_seller_uploads_admin_approves_seller_edits(api, conn):
 
 
 def test_product_rules(api, conn):
-    conn.execute("INSERT INTO firestore_docs VALUES ('settings','colors','{\"list\":[{\"name\":\"Rojo\"},{\"name\":\"Azul\"}]}')")
+    conn.execute("UPDATE store_settings SET colors='[{\"name\":\"Rojo\"},{\"name\":\"Azul\"}]'")
     for bad in ({"name": "a"}, {"price": 0}, {"price": "nan"}, {"wholesalePrice": 31}, {"wholesalePrice": -1},
                 {"image": None}, {"image": "http://x/y.jpg"}):
         assert api("vendorPanel", "ana", **product(**bad))[0] == 400, bad

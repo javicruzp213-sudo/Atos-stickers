@@ -11,7 +11,7 @@ import secrets
 import string
 from datetime import datetime, timedelta, timezone
 
-from . import admin_orders, db, seller_orders, services
+from . import admin_catalog, admin_orders, db, seller_orders, services
 from .pricing import OrderError, User, cents
 
 # Solo estas cuentas, y con el correo verificado, pueden administrar
@@ -137,8 +137,7 @@ def save_product(conn, uid: str, body: dict) -> dict:
         raise OrderError(400, "Precio inválido.")
     if not 0 <= wholesale <= price:
         raise OrderError(400, "El precio de mayoreo debe ser menor al normal.")
-    row = conn.execute("SELECT data FROM firestore_docs WHERE collection='settings' AND id='colors'").fetchone()
-    known = {c.get("name") for c in ((row or {}).get("data") or {}).get("list", [])}
+    known = {c.get("name") for c in admin_catalog.settings_of(conn)["colors"]}
     chosen = body.get("colors") if isinstance(body.get("colors"), list) else []
     colors = [c for c in dict.fromkeys(str(c) for c in chosen) if c in known][:24]
     by_color, stock = None, _whole(body.get("stock"))
@@ -252,9 +251,8 @@ def panel(conn, body: dict) -> dict:
         return {"storeName": s["name"], "commission": 0, "plan": plan, "cash": s["accepts_cash"],
                 "hasLoc": bool(s["pickup_address"])}
     if action == "plan":
-        row = conn.execute("SELECT data FROM firestore_docs WHERE collection='settings' AND id='store'").fetchone()
-        store = (row or {}).get("data") or {}
-        return {"plan": plan, "bank": {k: store.get(k, "") for k in ("beneficiary", "bank", "clabe")},
+        store = admin_catalog.settings_of(conn)
+        return {"plan": plan, "bank": {k: store[k] for k in ("beneficiary", "bank", "clabe")},
                 "concept": f'CUOTA {s["name"]}'[:40]}
     if action == "planAccept":
         conn.execute("UPDATE sellers SET accepted=TRUE, suspended=FALSE, status='aprobado' WHERE id=%s", (uid,))
