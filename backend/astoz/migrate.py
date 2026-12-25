@@ -165,34 +165,52 @@ def transform(data: Data) -> tuple[dict[str, list[dict]], list[str]]:
     return t, notes
 
 
+def as_text(v):
+    """Valor como texto de PostgreSQL: así lo reciben igual psycopg y la web de Neon."""
+    if v is None or isinstance(v, str):
+        return v.replace("\x00", "") if v else v
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (datetime, date)):
+        return v.isoformat()
+    if isinstance(v, bytes):
+        return "\\x" + v.hex()
+    if isinstance(v, (dict, list)):
+        return json.dumps(clean(v), ensure_ascii=False)
+    return str(v)
+
+
+def statements(data: Data) -> list[tuple[str, list]]:
+    """Las instrucciones que copian los datos. Los nombres de tablas y columnas son fijos del programa."""
+    tables, _ = transform(data)
+    out = [("INSERT INTO firestore_docs VALUES ($1,$2,$3)", [c, i, clean(d)])
+           for c, docs in data.items() for i, d in docs.items()]
+    for name, rows in tables.items():
+        for r in rows:
+            values = ",".join(f"COALESCE(${n}, now())" if k == "created_at" else f"${n}" for n, k in enumerate(r, 1))
+            out.append((f"INSERT INTO {name} ({','.join(r)}) VALUES ({values})",
+                        [r[k] or None if k == "pickup_info" else r[k] for k in r]))
+    s = data.get("settings", {}).get("store", {})
+    out.append(("UPDATE store_settings SET deposit_percent=$1, wholesale_min=$2, free_shipping_cents=$3, packages=$4",
+                [whole(s.get("depositPercent")) or 50, whole(s.get("wholesaleMin")) or 10,
+                 money(s.get("freeShippingMin", 799)), s.get("packages") or None]))
+    return [(q, [as_text(v) for v in params]) for q, params in out]
+
+
+MUST_BE_EMPTY = ("firestore_docs", "sellers", "products", "orders", "coupons", "pc_debtors")
+
+
 def write(conn, data: Data) -> None:
     """Todo o nada: si algo falla, la base queda como estaba."""
-    from psycopg import sql
-    from psycopg.types.json import Jsonb
+    from psycopg import RawCursor
 
-    tables, _ = transform(data)
     with conn.transaction():
-        for name in ("firestore_docs", "sellers", "products", "orders", "coupons", "pc_debtors"):
-            if conn.execute(sql.SQL("SELECT 1 FROM {} LIMIT 1").format(sql.Identifier(name))).fetchone():
+        for name in MUST_BE_EMPTY:
+            if conn.execute(f"SELECT 1 FROM {name} LIMIT 1").fetchone():
                 raise RuntimeError(f"La tabla {name} ya tiene datos. Usa una base vacía.")
-        with conn.cursor() as cur:
-            cur.executemany("INSERT INTO firestore_docs VALUES (%s,%s,%s)",
-                            [(c, i, Jsonb(clean(d))) for c, docs in data.items() for i, d in docs.items()])
-            for name, rows in tables.items():
-                if not rows:
-                    continue
-                keys = list(rows[0])
-                values = sql.SQL(",").join(
-                    sql.SQL("COALESCE(%s, now())") if k == "created_at" else sql.Placeholder() for k in keys)
-                query = sql.SQL("INSERT INTO {} ({}) VALUES ({})").format(
-                    sql.Identifier(name), sql.SQL(",").join(map(sql.Identifier, keys)), values)
-                cur.executemany(query, [[Jsonb(clean(r[k])) if k == "pickup_info" and r[k] else r[k] for k in keys]
-                                        for r in rows])
-        s = data.get("settings", {}).get("store", {})
-        conn.execute(
-            "UPDATE store_settings SET deposit_percent=%s, wholesale_min=%s, free_shipping_cents=%s, packages=%s",
-            (whole(s.get("depositPercent")) or 50, whole(s.get("wholesaleMin")) or 10,
-             money(s.get("freeShippingMin", 799)), Jsonb(clean(s["packages"])) if s.get("packages") else None))
+        with RawCursor(conn) as cur:
+            for query, params in statements(data):
+                cur.execute(query, params)
 
 
 def report(data: Data) -> str:
@@ -212,29 +230,37 @@ def report(data: Data) -> str:
     return "\n".join(out)
 
 
-def main(argv: list[str]) -> int:
-    args = [a for a in argv if a != "--escribir"]
-    if len(args) != 1 or not os.path.isfile(args[0]):
-        print("No encontré la clave. Uso: python -m astoz.migrate RUTA\\clave.json [--escribir]")
-        return 1
+def read_firebase(path: str) -> Data | None:
+    """Lee todo Firebase con esa clave. Si algo falla, explica qué y devuelve None."""
     try:
-        with open(args[0], encoding="utf-8-sig") as f:
+        with open(path, encoding="utf-8-sig") as f:
             key = json.load(f)
         key["private_key"], key["client_email"], key["project_id"]
     except (ValueError, KeyError, TypeError):
         print("Ese archivo no es una clave de servicio de Firebase. Debe ser el .json que descargaste.")
-        return 1
+        return None
     print("Leyendo Firebase...\n")
     try:
         data = firestore_rest.read_all(key)
     except urllib.error.HTTPError as e:
         print(f"Google rechazó la consulta (error {e.code}). Revisa que la clave siga activa y sea del proyecto atos-sticker.")
-        return 1
+        return None
     except urllib.error.URLError as e:
         print(f"No hay conexión con Google: {e.reason}")
-        return 1
+        return None
     if not data:
         print("Firebase no devolvió datos. Revisa que la clave sea del proyecto atos-sticker.")
+        return None
+    return data
+
+
+def main(argv: list[str]) -> int:
+    args = [a for a in argv if a != "--escribir"]
+    if len(args) != 1 or not os.path.isfile(args[0]):
+        print("No encontré la clave. Uso: python -m astoz.migrate RUTA\\clave.json [--escribir]")
+        return 1
+    data = read_firebase(args[0])
+    if data is None:
         return 1
     print(report(data))
     if "--escribir" not in argv:
