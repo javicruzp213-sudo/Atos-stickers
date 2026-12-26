@@ -21,6 +21,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   setDoc,
   updateDoc,
   deleteDoc,
@@ -294,6 +295,17 @@ async function load() {
   renderCoupons();
   renderCustoms();
   syncShipments().catch(fail);
+  watchLive();
+}
+// Pedidos y productos en vivo; si estás escribiendo, se repinta al terminar
+let live = false, pendingDraw = false;
+const writing = () => document.activeElement?.matches('input:not([type=checkbox]):not([type=radio]), textarea, select');
+const liveDraw = () => { pendingDraw = writing(); if (!pendingDraw) render(); };
+document.addEventListener('focusout', () => setTimeout(() => { if (pendingDraw) liveDraw(); }, 200));
+function watchLive() {
+  if (live) return; live = true;
+  onSnapshot(collection(db, 'products'), s => { products = s.docs.map(d => ({ id: d.id, ...d.data() })); liveDraw(); }, e => console.warn('En vivo:', e.message));
+  onSnapshot(query(collection(db, 'orders'), orderBy('createdAt', 'desc')), s => { orders = s.docs.map(d => ({ id: d.id, ...d.data() })); liveDraw(); }, e => console.warn('En vivo:', e.message));
 }
 
 const date = t => t?.toDate ? t.toDate().toLocaleString('es-MX') : '';

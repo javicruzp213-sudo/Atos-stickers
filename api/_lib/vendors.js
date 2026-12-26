@@ -354,6 +354,12 @@ async function syncDelivered(docs) {
   }
 }
 
+// Categorías que ya existen en la tienda (solo de stickers publicados)
+async function categories() {
+  const snap = await db().collection('products').select('category', 'pending').get();
+  return [...new Set(snap.docs.map(d => d.data()).filter(p => !p.pending).map(p => String(p.category || '').trim()).filter(Boolean))].sort((a, z) => a.localeCompare(z, 'es'));
+}
+
 async function panel(b) {
   const user = await userFromToken(b.idToken);
   if (!user) throw fail(401, 'Entra con tu correo y contraseña.');
@@ -371,7 +377,7 @@ async function panel(b) {
   if (b.action === 'chat') return require('./chat').open(uid, 'v');
   if (b.action === 'chatSend') return require('./chat').send(uid, 'v', b.text, vendor.storeName);
   if (b.action === 'chatUnread') return { unread: await require('./chat').unread(uid) };
-  if (b.action === 'me') { remind(vref, vendor).catch(() => {}); return { storeName: vendor.storeName, commission, plan, cash: !!vendor.cashPickup, hasLoc: !!vendor.pickup }; }
+  if (b.action === 'me') { remind(vref, vendor).catch(() => {}); return { categories: await categories().catch(() => []), storeName: vendor.storeName, commission, plan, cash: !!vendor.cashPickup, hasLoc: !!vendor.pickup }; }
   if (b.action === 'plan') {
     const st = (await db().doc('settings/store').get()).data() || {};
     return { plan, bank: { beneficiary: st.beneficiary || '', bank: st.bank || '', clabe: st.clabe || '' }, concept: `CUOTA ${vendor.storeName}`.slice(0, 40) };
@@ -403,7 +409,7 @@ async function panel(b) {
       colorStock = {}; colors.forEach(c => { colorStock[c] = int(b.colorStock[c], 100000); });
       stock = Object.values(colorStock).reduce((n, v) => n + v, 0);
     }
-    const data = { name, details: String(b.details || '').trim().slice(0, 500), price, wholesalePrice: wholesale, stock, colorStock, colors, available: b.available !== false, category: String(b.category || '').trim().slice(0, 40), seller: vendor.storeName, sellerId: uid };
+    const data = { name, details: String(b.details || '').trim().slice(0, 500), price, wholesalePrice: wholesale, stock, colorStock, colors, available: b.available !== false, category: String(b.category || '').trim().slice(0, 24), seller: vendor.storeName, sellerId: uid };
     // La IA aprueba lo apto, rechaza lo sexual y deja en revisión lo dudoso
     const review = async () => {
       const verdict = await require('./moderate')(data);
@@ -417,7 +423,12 @@ async function panel(b) {
       const old = await mine(b.id), o = old.data();
       if (photoOk(b.image)) data.image = b.image; else data.image = o.image || '';
       // cambiar nombre, descripción o foto vuelve a revisión
-      data.pending = !!o.pending || name !== o.name || data.details !== (o.details || '') || data.image !== (o.image || '');
+      // si el panel no manda categoría se conserva la que tenía
+      if (b.category === undefined) data.category = o.category || '';
+      const known = await categories();
+      data.category = known.find(c => c.toLowerCase() === data.category.toLowerCase()) || data.category;
+      const newCat = !!data.category && data.category !== (o.category || '') && !known.includes(data.category);
+      data.pending = !!o.pending || newCat || name !== o.name || data.details !== (o.details || '') || data.image !== (o.image || '');
       if (data.pending) await review();
       await old.ref.set(data);
       return { id: old.id, pending: data.pending };
@@ -425,6 +436,7 @@ async function panel(b) {
     if (!photoOk(b.image)) throw fail(400, 'Sube la foto del sticker.');
     if ((await col.where('sellerId', '==', uid).get()).size >= 200) throw fail(409, 'Llegaste al límite de productos.');
     data.image = b.image;
+    data.category = (await categories()).find(c => c.toLowerCase() === data.category.toLowerCase()) || data.category;
     await review();
     const ref = col.doc(); await ref.set(data);
     return { id: ref.id, pending: data.pending };

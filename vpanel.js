@@ -1,7 +1,7 @@
 // Panel del vendedor: cada vendedor solo ve y modifica lo suyo (el servidor lo valida con su cuenta)
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, sendPasswordResetEmail, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, doc, getDoc, collection, query, where, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, money, esc } from './config.js';
 import { mountChat } from './chat-ui.js';
 
@@ -100,6 +100,7 @@ onAuthStateChanged(auth, async user => {
     const c = auth.currentUser; if (c) { if (c.uid === flowUid) return; user = c; }
   }
   const my = ++gen; flowUid = user ? user.uid : null;
+  stopLive();
   curUser = user;
   if (!user) $('boot').hidden = true;
   $('login').hidden = !!user; $('tabs').hidden = true; $('box').hidden = true; $('pg').hidden = true; document.body.classList.toggle('in', !!user); delete document.body.dataset.t;
@@ -111,6 +112,7 @@ onAuthStateChanged(auth, async user => {
     if (stale()) return;
     if (st._fail) { $('box').hidden = false; $('box').innerHTML = '<h2>No pudimos revisar tu estado</h2><p class="muted">Revisa tu conexión e intenta de nuevo.</p><button class="main" type="button" onclick="location.reload()">Reintentar</button>'; return; }
     if (st.status !== 'aprobado') {
+      if (st.status === 'revision') watchApproval(user, my);
       $('box').hidden = false;
       $('box').innerHTML = st.status === 'revision' ? `<h2>Registro en revisión</h2><span class="pill wait">En revisión</span><p class="muted">Recibimos tu registro como <strong>${esc(st.storeName)}</strong>. Estamos revisando tus datos y documentos. Vuelve a entrar más tarde; también te avisaremos por correo.</p>`
         : st.status === 'rechazado' ? `<h2>Registro no aprobado</h2><span class="pill off">Rechazado</span><p class="muted">${esc(st.reason || 'Revisa tus datos.')}</p><a class="main" href="/vender.html">Corregir y volver a enviar</a>`
@@ -124,7 +126,7 @@ onAuthStateChanged(auth, async user => {
     const pal = await getDoc(doc(db, 'settings', 'colors')).catch(() => null);
     palette = pal?.exists() ? pal.data().list || [] : [];
     if (me.plan.locked) return planScreen();
-    $('tabs').hidden = false; planBar(); show('home'); if (location.hash === '#chat') show('chat'); else checkUnread();
+    $('tabs').hidden = false; planBar(); show('home'); startLive(user.uid); if (location.hash === '#chat') show('chat'); else checkUnread();
   } catch (e) {
     $('box').hidden = false;
     $('box').innerHTML = `<h2>Panel no disponible</h2><p class="muted">${esc(e.message)}</p><p class="muted">Si ya te registraste, espera a que ASTOZ apruebe tu registro. Si no, <a href="/">regístrate como vendedor desde la tienda</a> (menú → Vende en ASTOZ).</p>`;
@@ -231,35 +233,42 @@ async function loadHome() {
   installCard();
   try {
     const [pr, od] = await Promise.all([api({ action: 'products' }), api({ action: 'orders' })]);
-    products = pr.products; orders = od.orders; boxes = od.boxes || []; me.payouts = od.payouts || [];
+    products = pr.products; setOrders(od);
+    renderHome();
+  } catch (e) { err(e.message); $('hlist').innerHTML = ''; }
+}
+function renderHome() {
+  if (!$('kg')) return;
     const net = total(orders, o => o.net), gross = total(orders.filter(sold), o => o.amount), deps = me.payouts;
     const tile = (go, ic, label, val, tr) => `<button class="kc" data-go="${go}" type="button">${I(ic)}<span><span>${label}</span><b>${val}</b>${tr}</span></button>`;
     const recent = orders.slice(0, 4).map(o => { const st = ostat(o); return `<button class="ro" data-go="orders" type="button">${thumb(o)}<span class="ro-t"><strong>${esc(o.folio)}</strong><small>${when(o.createdAt)}</small></span><span class="pill ${st[1]}">${st[0]}</span>${I('go')}</button>`; }).join('');
     const needLoc = me.cash && !me.hasLoc ? `<div class="card warn"><strong>Falta la ubicación de tu local</strong><p class="muted">Tu tienda acepta pagos en efectivo, pero tus clientes no verán esa opción hasta que registres dónde recogen.</p><button class="main" data-go="ship" type="button">Configurar mi local</button></div>` : '';
     $('kg').innerHTML = `${balance('wallet')}${needLoc}
       <div class="kgrid">${tile('money', 'cart', 'Ventas', money(gross), trend(orders.filter(sold), o => o.amount))}${tile('orders', 'box', 'Pedidos', orders.length, trend(orders, () => 1))}${tile('money', 'chart', 'Depósitos', deps.length, trend(deps, () => 1, p => p.at))}${tile('money', 'star', 'Ganancias', money(net), trend(orders, o => o.net))}</div>
-      <div class="sec"><h3>${I('chart')}Pedidos recientes</h3>${orders.length ? `<button data-go="orders" type="button">Ver todos ${I('arrow')}</button>` : ''}</div>
+      <div class="sec"><h3>${I('chart')}Pedidos recientes <span class="live">En vivo</span></h3>${orders.length ? `<button data-go="orders" type="button">Ver todos ${I('arrow')}</button>` : ''}</div>
       <div class="rows">${recent || '<div class="card empty">Aún no tienes pedidos pagados.</div>'}</div>`;
-  } catch (e) { err(e.message); $('hlist').innerHTML = ''; }
 }
 $('hlist').onclick = e => { const t = e.target.closest('[data-go]')?.dataset.go; if (t) show(t); };
 
 
 // ---- Productos ----
 const pstate = p => p.pending ? ['En revisión', 'wait', 'pend'] : p.available === false ? ['Oculto', 'off', 'off'] : ['Activo', 'ok', 'live'];
-let pfil = 'all';
+let pfil = 'all', pcat = '';
 function drawProducts() {
   const q = $('pq').value.trim().toLowerCase(), sort = $('psort').value, cnt = k => products.filter(p => pstate(p)[2] === k).length;
   const tabs = [['all', 'Todos', products.length], ['live', 'Activos', cnt('live')], ['pend', 'En revisión', cnt('pend')], ['off', 'Ocultos', cnt('off')]].filter(t => t[0] !== 'off' || t[2]);
   if (!tabs.some(t => t[0] === pfil)) pfil = 'all';
   const stockOf = p => Number(p.stock) || 0;
-  const list = products.filter(p => (pfil === 'all' || pstate(p)[2] === pfil) && p.name.toLowerCase().includes(q));
+  const cats = [...new Set(products.map(p => p.category).filter(Boolean))].sort((a, z) => a.localeCompare(z, 'es'));
+  if (!cats.includes(pcat)) pcat = '';
+  const list = products.filter(p => (pfil === 'all' || pstate(p)[2] === pfil) && [p.name, p.category].join(' ').toLowerCase().includes(q) && (!pcat || (p.category || '') === pcat));
   if (sort === 'stock') list.sort((a, z) => stockOf(a) - stockOf(z));
   if (sort === 'price') list.sort((a, z) => z.price - a.price);
   if (sort === 'name') list.sort((a, z) => a.name.localeCompare(z.name, 'es'));
   $('plist').innerHTML = `<div class="utabs">${tabs.map(t => `<button type="button" class="${t[0] === pfil ? 'on' : ''}" data-pf="${t[0]}">${t[1]} (${t[2]})</button>`).join('')}</div>
+    ${cats.length ? `<div class="chips cats">${['', ...cats].map(c => `<button type="button" class="chip${c === pcat ? ' on' : ''}" data-pc="${esc(c)}">${c ? esc(c) : 'Todas las categorías'}</button>`).join('')}</div>` : ''}
     <div class="rows">${list.map(p => { const st = pstate(p), n = stockOf(p); return `<div class="pc"><span class="th">${p.image ? `<img src="${esc(p.image)}" alt="">` : I('box')}</span>
-      <div class="pb"><strong>${esc(p.name)}</strong><span>${money(p.price)}${p.wholesalePrice ? ` · mayoreo ${money(p.wholesalePrice)}` : ''}</span><small><em class="dot ${st[1]}">${st[0]}</em><em class="${n <= 3 ? 'low' : ''}">${n ? `Quedan ${n}` : 'Agotado'}</em></small></div>
+      <div class="pb"><strong>${esc(p.name)}</strong>${p.category ? `<i class="cat">${esc(p.category)}</i>` : ''}<span>${money(p.price)}${p.wholesalePrice ? ` · mayoreo ${money(p.wholesalePrice)}` : ''}</span><small><em class="dot ${st[1]}">${st[0]}</em><em class="${n <= 3 ? 'low' : ''}">${n ? `Quedan ${n}` : 'Agotado'}</em></small></div>
       <details class="menu"><summary aria-label="Opciones de ${esc(p.name)}">${I('dots')}</summary><div><button data-edit="${esc(p.id)}" type="button">Editar</button><button data-stock="${esc(p.id)}" type="button">Reponer</button><button class="red" data-del="${esc(p.id)}" type="button">Eliminar</button></div></details></div>`; }).join('')
     || `<div class="card empty">${products.length ? 'No hay stickers en esta vista.' : 'Todavía no tienes stickers.<br>Toca “Agregar sticker” para subir el primero.'}</div>`}</div>`;
 }
@@ -279,17 +288,26 @@ function renderStock(sel = [], cs = {}, stock = '') {
 function openForm(p) {
   const f = $('pForm'); f.reset(); f.hidden = false;
   f.elements.id.value = p?.id || '';
-  ['name', 'details', 'price', 'wholesalePrice'].forEach(k => { f.elements[k].value = p?.[k] || ''; });
+  ['name', 'details', 'price', 'wholesalePrice', 'category'].forEach(k => { f.elements[k].value = p?.[k] || ''; });
+  drawCatSug();
   f.elements.available.checked = p ? p.available !== false : true;
   $('colorChecks').innerHTML = palette.map(c => `<label><input type="checkbox" value="${esc(c.name)}" ${p?.colors?.includes(c.name) ? 'checked' : ''}> <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${esc(c.hex)};border:1px solid #0004"></span> ${esc(c.name)}</label>`).join('') || '<span class="muted">El administrador aún no define colores.</span>';
   renderStock(p?.colors, p?.colorStock || {}, p?.stock ?? '');
   f.scrollIntoView({ behavior: 'smooth' });
 }
+function drawCatSug() {
+  const cur = $('pForm').elements.category.value.trim().toLowerCase();
+  const all = [...new Set([...(me.categories || []), ...products.map(p => p.category).filter(Boolean)])];
+  $('catSug').innerHTML = all.map(c => `<button type="button" class="chip${c.toLowerCase() === cur ? ' on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+}
+$('catSug').onclick = e => { const c = e.target.closest('[data-cat]')?.dataset.cat; if (c) { $('pForm').elements.category.value = c; drawCatSug(); } };
+$('pForm').elements.category.oninput = drawCatSug;
 $('newP').onclick = () => openForm(null);
 $('cancelP').onclick = () => { $('pForm').hidden = true; };
 $('colorChecks').onchange = () => renderStock();
 $('plist').onclick = async e => {
   const f = e.target.closest('[data-pf]'); if (f) { pfil = f.dataset.pf; return drawProducts(); }
+  const pc = e.target.closest('[data-pc]'); if (pc) { pcat = pc.dataset.pc; return drawProducts(); }
   const ed = e.target.closest('[data-edit]')?.dataset.edit, del = e.target.closest('[data-del]')?.dataset.del, re = e.target.closest('[data-stock]')?.dataset.stock;
   if (ed || re) e.target.closest('details').open = false;
   if (ed) openForm(products.find(p => p.id === ed));
@@ -310,7 +328,7 @@ $('pForm').onsubmit = async e => {
     const colors = [...$('colorChecks').querySelectorAll('input:checked')].map(i => i.value), colorStock = {};
     $('stockBox').querySelectorAll('[data-cs]').forEach(i => { colorStock[i.dataset.cs] = Number(i.value) || 0; });
     btn.textContent = 'Revisando…';
-    const saved = await api({ action: 'save', id: f.id.value || undefined, name: f.name.value, details: f.details.value, price: f.price.value, wholesalePrice: f.wholesalePrice.value, available: f.available.checked, colors, colorStock: colors.length ? colorStock : null, stock: f.stock?.value, image: f.file.files[0] ? await shrink(f.file.files[0]) : undefined });
+    const saved = await api({ action: 'save', id: f.id.value || undefined, name: f.name.value, details: f.details.value, category: f.category.value, price: f.price.value, wholesalePrice: f.wholesalePrice.value, available: f.available.checked, colors, colorStock: colors.length ? colorStock : null, stock: f.stock?.value, image: f.file.files[0] ? await shrink(f.file.files[0]) : undefined });
     e.target.hidden = true; await loadProducts();
     alert(saved.pending ? 'Sticker guardado. Quedó en revisión de ASTOZ.' : 'Sticker guardado y publicado en la tienda.');
   } catch (x) { err(x.message); alert(x.message); }
@@ -374,7 +392,7 @@ function drawMoney() {
 }
 async function loadOrders() {
   if (!$('olist').innerHTML) $('olist').innerHTML = $('mlist').innerHTML = '<p class="wait-msg"><span class="spin"></span> Cargando…</p>';
-  try { if (!products.length) products = (await api({ action: 'products' }).catch(() => ({ products: [] }))).products; const r = await api({ action: 'orders' }); orders = r.orders; boxes = r.boxes || []; me.commission = r.commission; me.payouts = r.payouts || []; } catch (e) { return err(e.message); }
+  try { if (!products.length) products = (await api({ action: 'products' }).catch(() => ({ products: [] }))).products; setOrders(await api({ action: 'orders' })); } catch (e) { return err(e.message); }
   const stuck = orders.filter(o => o.ship?.incomplete);
   if (stuck.length && !loadOrders.retry) { loadOrders.retry = 1; Promise.all(stuck.map(o => api({ action: 'refresh', orderId: o.id }).catch(() => {}))).then(() => { setTimeout(() => { loadOrders.retry = 0; }, 20000); loadOrders(); }); }
   drawOrders(); drawMoney();
@@ -450,6 +468,47 @@ async function loadProfile() {
     try { await api({ action: 'profile', save: true, ...Object.fromEntries(['name', 'phone', 'zip', 'state', 'city', 'neighborhood', 'street'].map(k => [k, f[k].value])) }); err(''); alert('Dirección guardada. Ya puedes generar guías.'); loadProfile(); }
     catch (x) { err(x.message); }
   };
+}
+
+// ---- Actualización en vivo ----
+// Stickers: Firestore avisa al momento. Pedidos y saldo: se consultan cada 20 s mientras el panel está a la vista.
+let stopProducts = null, liveT = null, busy = false, ordersSig = '';
+function setOrders(r) { me.commission = r.commission; orders = r.orders; boxes = r.boxes || []; me.payouts = r.payouts || []; ordersSig = JSON.stringify(r); }
+function stopLive() { stopProducts?.(); stopProducts = null; clearInterval(liveT); liveT = null; ordersSig = ''; }
+function startLive(uid) {
+  stopLive();
+  stopProducts = onSnapshot(query(collection(db, 'products'), where('sellerId', '==', uid)), snap => {
+    products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (shownTab === 'products' && !$('plist').querySelector('details.menu[open]')) drawProducts();
+  }, e => console.warn('En vivo:', e.message));
+  liveT = setInterval(refreshOrders, 20000);
+}
+// No se redibuja mientras el vendedor está escribiendo
+const typing = () => !!$('olist').querySelector('details.own[open]') || [...$('olist').querySelectorAll('input')].some(i => i.value || i === document.activeElement) || document.activeElement?.matches('[data-box]');
+async function refreshOrders() {
+  if (busy || document.hidden || !me || me.plan?.locked || !auth.currentUser || !['home', 'orders', 'money'].includes(shownTab)) return;
+  busy = true;
+  try {
+    const r = await api({ action: 'orders' });
+    if (JSON.stringify(r) !== ordersSig && !(shownTab === 'orders' && typing())) {
+      setOrders(r);
+      if (shownTab === 'home') renderHome(); else { drawOrders(); drawMoney(); }
+    }
+  } catch (e) { console.warn('En vivo:', e.message); }
+  busy = false;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshOrders(); checkUnread(); } });
+addEventListener('online', refreshOrders);
+// Registro en revisión: en cuanto ASTOZ responde, el panel se abre solo
+function watchApproval(user, my) {
+  const t = setInterval(async () => {
+    if (my !== gen) return clearInterval(t);
+    if (document.hidden) return;
+    try {
+      const r = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'vendorStatus', idToken: await user.getIdToken() }) });
+      if (r.ok && (await r.json()).status !== 'revision') location.reload();
+    } catch {}
+  }, 30000);
 }
 
 // ---- Configuración ----

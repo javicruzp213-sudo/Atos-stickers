@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, defaults, WHATSAPP, money, esc } from './config.js';
 import { initCompras, startPayment } from './compras.js';
 import { tellAdmin } from './push-client.js';
@@ -837,7 +837,14 @@ try {
   if (c && Date.now() - c.at < 864e5 && Array.isArray(c.products) && c.products.length) { settings = { ...defaults, ...c.settings }; colors = c.colors || []; products = tidy(c.products); renderProducts(); }
 } catch {}
 try {
-  const [list, config, palette] = await Promise.all([getDocs(collection(db, 'products')), getDoc(doc(db, 'settings', 'store')), getDoc(doc(db, 'settings', 'colors')).catch(() => null)]);
+  let started = false, ready, failed;
+  const first = new Promise((ok, no) => { ready = ok; failed = no; });
+  // El catálogo queda escuchando: precio, existencias o stickers nuevos se ven sin recargar
+  onSnapshot(collection(db, 'products'), async snap => {
+    if (!started) return ready(snap);
+    try { products = tidy(await visibleOnly(snap.docs.map(d => ({ id: d.id, ...d.data() })))); renderProducts(); } catch (e) { console.warn('En vivo:', e.message); }
+  }, e => failed(e));
+  const [list, config, palette] = await Promise.all([first, getDoc(doc(db, 'settings', 'store')), getDoc(doc(db, 'settings', 'colors')).catch(() => null)]);
   colors = palette?.exists() ? (palette.data().list || []) : [];
   settings = { ...defaults, ...(config.exists() ? config.data() : {}) };
   products = tidy(await visibleOnly(list.docs.map(d => ({ id: d.id, ...d.data() })))); // se ocultan los de vendedores sin aprobar o sin cuota al corriente
@@ -850,6 +857,7 @@ try {
   renderProducts();
   refreshFreeShip();
   openDeepLink();
+  started = true;
   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), settings, colors, products })); } catch { try { localStorage.removeItem(CACHE_KEY); } catch {} }
 } catch (err) {
   console.error('Catálogo:', err);

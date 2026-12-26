@@ -45,7 +45,21 @@ const SECS = 4, wait = ms => new Promise(r => setTimeout(r, ms));
 let stream = null, cancelled = false;
 const stopCam = () => { cancelled = true; stream?.getTracks().forEach(t => t.stop()); stream = null; };
 
+// Sonidos de captura y de verificación terminada (generados por el navegador, sin archivos)
+let audio = null;
+function tone(freq, at, len, vol = .25) {
+  if (!audio) return;
+  const t = audio.currentTime + at, o = audio.createOscillator(), g = audio.createGain();
+  o.type = 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len + .02);
+}
+const sndShot = () => { tone(1319, 0, .09); tone(1976, .08, .22); navigator.vibrate?.(60); };
+const sndDone = () => { [1047, 1319, 1568].forEach((f, i) => tone(f, i * .11, .25)); tone(2093, .33, .55, .28); navigator.vibrate?.([70, 60, 140]); };
+
 async function runFace() {
+  // el audio solo se puede activar desde el toque del botón
+  try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
   const box = $('faceBox'); D.shots = {}; cancelled = false;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
@@ -70,10 +84,11 @@ async function runFace() {
     const c = document.createElement('canvas'), k = Math.min(1, 800 / Math.max(v.videoWidth, v.videoHeight));
     c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
     if (FIELD[s.k]) D.shots[FIELD[s.k]] = c.toDataURL('image/jpeg', .8);
-    $('cam').classList.add('shot'); $('cnt').textContent = '✓'; dots[i].className = 'done'; await wait(700);
+    $('cam').classList.add('shot'); $('cnt').textContent = '✓'; sndShot(); dots[i].className = 'done'; await wait(700);
   }
   stopCam();
   if (Object.keys(D.shots).length < 5) return;
+  sndDone();
   box.innerHTML = `<div class="okb">✓ Verificación facial completa</div><div class="thumbs">${['selfie', 'selfieR', 'selfieL', 'selfieU', 'selfieD'].map(k => `<img src="${D.shots[k]}" alt="">`).join('')}</div><button type="button" class="alt" id="redo" style="margin-top:8px">Repetir verificación</button>`;
   $('redo').onclick = runFace;
 }
