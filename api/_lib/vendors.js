@@ -443,7 +443,7 @@ async function panel(b) {
   }
   if (b.action === 'delete') { await (await mine(b.id)).ref.delete(); return { ok: true }; }
   if (b.action === 'orders') {
-    const snap = await db().collection('orders').where('sellerIds', 'array-contains', uid).limit(150).get();
+    const snap = await db().collection('orders').where('sellerIds', 'array-contains', uid).get(); // todos: el saldo por depositar suma cada pedido
     const cents = n => Math.round(n * 100) / 100;
     // los pedidos de efectivo se ven desde que se hacen: el vendedor los cobra y entrega en su local
     const docs = snap.docs.map(d => d.data() && { id: d.id, ...d.data() }).filter(o => PAID.includes(o.status) || (o.pickup && o.status === 'pendiente'));

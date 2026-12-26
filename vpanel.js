@@ -477,8 +477,9 @@ async function loadProfile() {
 }
 
 // ---- Actualización en vivo ----
-// Stickers: Firestore avisa al momento. Pedidos y saldo: se consultan cada 20 s mientras el panel está a la vista.
-let stopProducts = null, liveT = null, busy = false, ordersSig = '';
+// Stickers: Firestore avisa al momento. Pedidos y saldo: se consultan cada 30 s con el panel a la vista (cada 2 min si nadie lo toca, para no gastar consultas).
+let stopProducts = null, liveT = null, busy = false, ordersSig = '', lastTouch = Date.now(), lastPoll = 0;
+['pointerdown', 'keydown', 'scroll'].forEach(ev => addEventListener(ev, () => { lastTouch = Date.now(); }, { passive: true }));
 function setOrders(r) { me.commission = r.commission; orders = r.orders; boxes = r.boxes || []; me.payouts = r.payouts || []; ordersSig = JSON.stringify(r); }
 function stopLive() { stopProducts?.(); stopProducts = null; clearInterval(liveT); liveT = null; ordersSig = ''; }
 function startLive(uid) {
@@ -487,13 +488,13 @@ function startLive(uid) {
     products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     if (shownTab === 'products' && !$('plist').querySelector('details.menu[open]')) drawProducts();
   }, e => console.warn('En vivo:', e.message));
-  liveT = setInterval(refreshOrders, 20000);
+  liveT = setInterval(() => { if (Date.now() - lastTouch < 300000 || Date.now() - lastPoll >= 120000) refreshOrders(); }, 30000);
 }
 // No se redibuja mientras el vendedor está escribiendo
 const typing = () => !!$('olist').querySelector('details.own[open]') || [...$('olist').querySelectorAll('input')].some(i => i.value || i === document.activeElement) || document.activeElement?.matches('[data-box]');
 async function refreshOrders() {
   if (busy || document.hidden || !me || me.plan?.locked || !auth.currentUser || !['home', 'orders', 'money'].includes(shownTab)) return;
-  busy = true;
+  busy = true; lastPoll = Date.now();
   try {
     const r = await api({ action: 'orders' });
     if (JSON.stringify(r) !== ordersSig && !(shownTab === 'orders' && typing())) {
