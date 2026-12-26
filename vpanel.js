@@ -54,8 +54,14 @@ function trend(list, f, at = o => o.createdAt) {
   return `<em class="${p < 0 ? 'down' : ''}">${p < 0 ? '↘' : '↗'} ${p > 0 ? '+' : ''}${p}%</em>`;
 }
 function balance(icon) {
-  const net = total(orders, o => o.net), paid = total(me.payouts || [], p => p.amount), pend = Math.max(0, net - paid);
-  return `<div class="bal">${I(icon)}<div><span>Saldo pendiente por depositar</span><b>${money(pend)} <small>MXN</small></b></div>${pend > 0.009
+  // Mismo cálculo que el saldo: pedidos pagados en línea (el efectivo lo cobra el vendedor) menos lo ya depositado
+  const online = orders.filter(o => !o.pickup);
+  const sales = total(online, o => o.amount), ship = total(online, o => o.shipPaid || 0), guides = total(online, o => o.guideCost || 0), fees = total(online, o => o.fee || 0);
+  const net = total(orders, o => o.net), paid = total(me.payouts || [], p => p.amount), diff = Math.round((net - paid) * 100) / 100, pend = Math.max(0, diff);
+  const line = (label, n, sign) => `<li><span>${label}</span><b>${sign}${money(n)}</b></li>`;
+  return `<div class="bal">${I(icon)}<div><span>Saldo pendiente por depositar</span><b>${money(pend)} <small>MXN</small></b></div>
+    <ul class="desg">${line('Ventas en línea', sales, '')}${line('Envío cobrado', ship, '+')}${line('Costo de guías', guides, '−')}${fees ? line('Comisión', fees, '−') : ''}${line('Ya depositado', paid, '−')}
+    <li class="tot"><span>Total a depositarte</span><b>${money(pend)}</b></li></ul>${diff < 0 ? `<p>Hay ${money(-diff)} que se descontarán de tus próximas ventas.</p>` : ''}${pend > 0.009
     ? `<button class="lime" type="button" data-deposit="${esc(money(pend))}">Solicitar depósito ${I('arrow')}</button>`
     : '<i>Al corriente</i>'}</div>`;
 }
