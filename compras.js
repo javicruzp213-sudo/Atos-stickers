@@ -275,6 +275,8 @@ function renderShipment() {
   $('envioTexto').textContent = `${folioOf(o)} · ${s.carrier} ${s.trackingNumber}`;
   $('envioEvento').textContent = s.event || s.label || 'Guía registrada. Esperando movimientos de la paquetería.';
   document.querySelectorAll('#envioPasos .step').forEach((el, i) => el.classList.toggle('done', i < stepOf(o)));
+  const done = document.querySelectorAll('#envioPasos .step.done');
+  $('envioPasos').dataset.now = done.length ? done[done.length - 1].innerHTML.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim() : '';
 }
 
 // La tarjeta "Estado de tu pedido" del inicio sigue tu compra activa más reciente

@@ -202,3 +202,104 @@ body.az #compras .wrap, body.az #rastreo .wrap, body.az #estadoEnvio .wrap, body
   .az-hero { padding-left: 16px; } .az-hero > div { flex-basis: 66%; } .az-hero > img { flex-basis: 34%; }
   .az-hero h1 { font-size: 22px; } .az-hero .btn { padding: 12px 14px; font-size: 13.5px; white-space: nowrap; }
 }
+
+/* ===== Carrito, pedidos y rastreo: limpio y descansado ===== */
+body.az #modal.cart-mode .ck { font-size: 14px; }
+body.az #modal .ck .ck-back { font-size: 14px; font-weight: 700; }
+body.az #modal .ck .ck-head h2 { font-size: 22px; }
+body.az #modal .ck .ck-clear { color: var(--mut); background: none; font-weight: 600; font-size: 13px; }
+body.az #modal .ck .fsb { display: block; background: none; border: 0; border-radius: 0; padding: 0; margin: 2px 0 6px; font-size: 13px; color: var(--mut); box-shadow: none; }
+body.az #modal .ck .fsb::before { display: none; }
+body.az #modal .ck .fsb :is(b, strong) { color: var(--ink); }
+body.az #modal .ck .fsb :is(.fsb-bar, .bar, progress, [class*=track]) { height: 5px; background: #ececf1; }
+body.az #modal .ck .fsb :is(.fsb-bar, .bar, [class*=track]) > * { background: #8ccf00; }
+body.az #modal .ck .ck-items { gap: 0; }
+body.az #modal .ck .ck-item { border: 0; border-bottom: 1px solid var(--ln); border-radius: 0; padding: 14px 0; background: none; }
+body.az #modal .ck .ck-img { width: 72px; height: 72px; border-radius: 12px; }
+body.az #modal .ck .ck-name { font-size: 14px; }
+body.az #modal .ck .ck-price { font-size: 16px; }
+body.az #modal .ck .ck-step { background: none; border: 1px solid var(--ln); border-radius: 10px; height: 36px; }
+body.az #modal .ck .ck-step button { background: none; color: var(--ink); width: 34px; height: 34px; }
+body.az #modal .ck .ck-coupon { background: none; border: 0; border-bottom: 1px solid var(--ln); border-radius: 0; padding: 12px 0; margin: 0; color: var(--ink); }
+body.az #modal .ck .ck-coupon :is(summary, .ck-ico, button) { color: var(--ink); }
+body.az #modal .ck .ck-sum { background: none; border: 0; border-radius: 0; padding: 12px 0; margin: 0; }
+body.az #modal .ck .ck-sum .grand { border-top: 0; }
+body.az #modal .ck .ck-sum .grand strong { font-size: 22px; }
+body.az #modal .ck .ck-mode { gap: 4px; padding: 4px; border-radius: 14px; background: var(--soft); }
+body.az #modal .ck .ck-mode button { border: 0; border-radius: 11px; background: none; box-shadow: none; text-align: center; }
+body.az #modal .ck .ck-mode button.on { background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.12); }
+body.az #modal .ck .ck-rows { background: var(--soft); border: 0; border-radius: 14px; box-shadow: none; }
+body.az #modal .ck .ck-row { background: none; border: 0; box-shadow: none; }
+body.az #modal .ck .ck-ico.lg { background: #fff; color: var(--ink); }
+body.az #modal .ck .guarantee { background: none; border: 0; padding: 0; margin: 4px 0; justify-content: center; text-align: center; font-size: 12px; font-weight: 500; color: var(--mut); }
+body.az #modal .ck .guarantee::before { display: none; }
+body.az #modal .ck .ck-more { display: none; }
+body.az #modal .ck .ck-choice p { display: none; }
+body.az #modal .ck .ck-login-btn { border: 0; background: none; color: var(--mut); text-decoration: underline; font-size: 13px; }
+body.az #modal .ck .ck-go { min-height: 52px; border-radius: 14px; font-size: 16px; }
+@media (max-width: 899.98px) {
+  body.az #modal .ck:has(.ck-items) > .ck-go, body.az #modal .ck:has(.ck-items) .ck-choice > .ck-go { position: sticky; bottom: 8px; z-index: 5; box-shadow: 0 6px 20px rgba(0,0,0,.18) !important; }
+  body.az #modal .ck:has(.ck-items) .ck-choice { display: contents; }
+}
+
+/* Selector Mis pedidos / Rastrear */
+.az-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-width: 440px; margin: 0 auto 16px; padding: 4px; border-radius: 14px; background: var(--soft); grid-column: 1 / -1; width: 100%; }
+.az-switch a { padding: 11px 8px; border-radius: 11px; color: var(--mut); text-align: center; text-decoration: none; font-weight: 800; font-size: 14px; }
+.az-switch a.on { background: var(--ink); color: #fff; }
+
+/* Pedidos */
+body.az #compras > .wrap { max-width: 640px; margin: 0 auto; }
+body.az #compras #comprasTabs { gap: 18px; margin-bottom: 4px; border-bottom: 1px solid var(--ln); }
+body.az #compras #comprasTabs button { padding: 8px 0 10px !important; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none !important; color: var(--mut) !important; font-size: 13.5px; }
+body.az #compras #comprasTabs button.on { border-bottom-color: #8ccf00 !important; color: var(--ink) !important; }
+body.az #compras > .wrap > button { display: inline-flex !important; width: auto; margin: 6px 0 0 !important; padding: 8px 0 !important; border: 0 !important; background: none !important; color: var(--ink) !important; font-size: 13px; text-decoration: underline; }
+body.az #listaCompras { display: block; }
+body.az #listaCompras .order { margin: 0; padding: 16px 0; border: 0; border-bottom: 1px solid var(--ln); border-radius: 0; background: none; box-shadow: none; }
+body.az #listaCompras .order-top strong { font-size: 15px; } body.az #listaCompras .order-top small { color: var(--mut); }
+body.az #listaCompras .order-state { border-radius: 99px; padding: 5px 11px; font-size: 12px; }
+body.az #listaCompras .op-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 12px 0 4px; padding: 0; position: relative; }
+body.az #listaCompras .op-steps li { display: block; position: static; padding: 0; min-width: 0; border-top: 5px solid #ececf1; border-radius: 3px; }
+body.az #listaCompras .op-steps li::before, body.az #listaCompras .op-steps li::after, body.az #listaCompras .op-steps i { display: none !important; }
+body.az #listaCompras .op-steps li span { display: none; }
+body.az #listaCompras .op-steps li.done { border-color: #8ccf00; }
+body.az #listaCompras .op-steps li.now { border-color: var(--ink); }
+body.az #listaCompras .op-steps li.alert { border-color: #f59e0b; }
+body.az #listaCompras .op-steps li:is(.now, .alert) span { display: block; position: absolute; left: 0; top: 12px; font-size: 12.5px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+body.az #listaCompras .op-steps:has(.now, .alert) { padding-bottom: 20px; }
+body.az #listaCompras .order summary::after { font-size: 12.5px; color: var(--mut); }
+body.az #listaCompras .order .op-main { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: var(--lime); color: var(--ink); font-weight: 800; }
+body.az #listaCompras .order :is(.op-sec, .quote-link) { display: inline-block; width: auto; margin: 8px 16px 0 0; padding: 4px 0; border: 0; background: none; color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: underline; }
+body.az #listaCompras .order button.quote-link[data-show] { display: none; }
+body.az #listaCompras .order :is([data-hide], [data-cancel], .refund-btn) { color: var(--mut); font-weight: 500; }
+
+/* Rastreo */
+body.az #rastreo .pg-head, body.az #rastreo .trk-tip { display: none; }
+body.az #rastreo .wrap, body.az #estadoEnvio .wrap { display: block; max-width: 640px; margin: 0 auto; }
+body.az #rastreo .trk-card { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+body.az #rastreo .trk-card :is(input, select) { height: 50px; border: 1px solid var(--ln); border-radius: 12px; background: var(--soft); font-size: 16px; }
+body.az #rastreo .trk-card .action { min-height: 52px; border: 0; border-radius: 14px; background: var(--lime); color: var(--ink); box-shadow: none; font-weight: 800; }
+body.az #estadoEnvio { padding-bottom: 0; }
+body.az #estadoEnvio .wrap { padding-top: 0; padding-bottom: 0; background: none; border: 0; box-shadow: none; }
+body.az #estadoEnvio .tracking-title { margin: 0 0 10px; text-align: left; }
+body.az #estadoEnvio .tracking-title h2 { font-size: 17px; margin: 0; }
+body.az #estadoEnvio .tracking-title p { margin: 2px 0; font-size: 13px; color: var(--mut); }
+body.az #envioPasos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 0; padding: 0 0 16px; border: 0; border-bottom: 1px solid var(--ln); background: none; box-shadow: none; }
+body.az #envioPasos::before, body.az #envioPasos::after, body.az #envioPasos .step::before, body.az #envioPasos .step::after { display: none; }
+body.az #envioPasos .step { min-width: 0; padding: 8px 0 0; border: 0; border-top: 5px solid #ececf1; border-radius: 3px; background: none; box-shadow: none; text-align: center; font-size: 10.5px; color: var(--mut); overflow-wrap: anywhere; }
+body.az #envioPasos .step i { display: none; }
+body.az #envioPasos .step.done { border-color: #8ccf00; color: var(--ink); }
+body.az #modal .ck .fsb p { margin: 0 0 7px; }
+body.az #modal .ck .fsb .fsb-t { height: 5px; background: #ececf1; }
+body.az #modal .ck .fsb .fsb-t i { background: #8ccf00; }
+body.az #compras #comprasTabs button:not(.on) { border-bottom-color: transparent !important; }
+body.az #listaCompras .order { border-width: 0 0 1px !important; }
+body.az #listaCompras .order-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+body.az #listaCompras .order-top > div { flex: none; }
+body.az #listaCompras .order-state { min-width: 0; text-align: right; line-height: 1.3; }
+body.az #listaCompras .op-steps { width: 100%; box-sizing: border-box; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+body.az #estadoEnvio .tracking-title { border: 0 !important; padding: 0; }
+body.az #envioPasos .step { font-size: 10px; line-height: 1.25; overflow-wrap: normal; hyphens: manual; }
+@media (max-width: 479px) { body.az #envioPasos .step:not(:last-of-type) { font-size: 0; } body.az #envioPasos .step:last-of-type { font-size: 0; } }
+@media (max-width: 479px) { body.az #envioPasos { padding-bottom: 14px; } body.az #envioPasos::after { content: attr(data-now); display: block; position: static; grid-column: 1 / -1; margin-top: 8px; font-size: 13px; font-weight: 800; color: var(--ink); } }
+/* la clase .ok de index.html (palomita redonda) deformaba la etiqueta de estado */
+body.az #listaCompras .order-state.ok { display: inline-block; width: auto; height: auto; background: #eefbf3; }

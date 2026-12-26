@@ -551,11 +551,10 @@ function renderCart() {
       <div class="grand"><span>Total</span><strong>${money(t.total)}</strong></div>
     </div>
     ${cashOK() ? `<div class="ck-mode" role="group" aria-label="Cómo quieres tu pedido">
-      <button type="button" class="${t.pickup ? '' : 'on'}" data-mode="ship"><b>🚚 Envío a domicilio</b><small>Transferencia</small></button>
-      <button type="button" class="${t.pickup ? 'on' : ''}" data-mode="pickup"><b>💵 Recoger y pagar</b><small>Efectivo · Sin costo</small></button></div>` : ''}
+      <button type="button" class="${t.pickup ? '' : 'on'}" data-mode="ship"><b>Envío a domicilio</b><small>Transferencia</small></button>
+      <button type="button" class="${t.pickup ? 'on' : ''}" data-mode="pickup"><b>Recoger y pagar</b><small>Efectivo · Sin costo</small></button></div>` : ''}
     ${t.pickup ? pickupCard(cartLoc()) : `<div class="ck-rows">
-      <button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.truck}</span><span class="ck-rt"><strong>Envío</strong><small>${shipText}</small></span>${IC.chev}</button>
-      ${true ? `<button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.pin}</span><span class="ck-rt"><strong>Enviar a</strong><small>${addr ? esc(addr) : 'Agrega tu dirección de entrega'}</small></span>${IC.chev}</button>` : ''}
+      <button type="button" class="ck-row" data-go-ship><span class="ck-ico lg">${IC.pin}</span><span class="ck-rt"><strong>${addr ? 'Enviar a' : 'Agrega tu dirección'}</strong><small>${addr ? esc(addr) : 'Para calcular el costo de envío'}</small>${addr ? `<small>${shipText}</small>` : ''}</span>${IC.chev}</button>
     </div>`}
     <p class="guarantee">Compra protegida: si tu pedido no te llega, te devolvemos tu dinero.</p>
     ${logged ? `<button type="button" class="ck-go" data-go>${IC.lock}Finalizar compra · ${money(t.total)}</button>` : `<div class="ck-choice"><p>¿Cómo quieres comprar?</p>

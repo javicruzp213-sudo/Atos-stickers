@@ -186,14 +186,21 @@
     if (cat) setTimeout(() => [...document.querySelectorAll('[data-ctab]')].find(b => b.dataset.ctab === cat.dataset.cat)?.click(), 0);
   });
 
+  // Pedidos y rastreo juntos: un mismo selector arriba de las dos pantallas
+  const sw = on => `<nav class="az-switch" aria-label="Pedidos y rastreo"><a href="#compras"${on === 'compras' ? ' class="on"' : ''}>Mis pedidos</a><a href="#rastreo"${on === 'rastreo' ? ' class="on"' : ''}>Rastrear envío</a></nav>`;
+  const env = $('#estadoEnvio'), trk = $('#rastreo');
+  if (env && trk) { trk.after(env); trk.querySelector('#trackingResult').after(env); }
+  $('#compras .wrap')?.insertAdjacentHTML('afterbegin', sw('compras'));
+  $('#rastreo .wrap')?.insertAdjacentHTML('afterbegin', sw('rastreo'));
+
   // ---------- Cambio de pantalla ----------
-  const TITLES = { tiendas: 'Tiendas', catalogo: 'Buscar', compras: 'Mis pedidos', perfil: 'Perfil', rastreo: 'Rastrear envío', resenas: 'Reseñas', tienda: ' ' };
+  const TITLES = { tiendas: 'Tiendas', catalogo: 'Buscar', compras: 'Pedidos', perfil: 'Perfil', rastreo: 'Pedidos', resenas: 'Reseñas', tienda: ' ' };
   function onView() {
     const v = document.body.dataset.view || 'inicio';
     document.querySelectorAll('.az-home, .az-page, .az-store').forEach(el => el.classList.toggle('view-on', el.dataset.view === v));
     $('.az-title').textContent = TITLES[v] || '';
     document.body.classList.toggle('az-inner', v !== 'inicio');
-    document.querySelectorAll('.az-tabs [data-v], .az-links [data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === v || (v === 'tienda' && a.dataset.v === 'tiendas')));
+    document.querySelectorAll('.az-tabs [data-v], .az-links [data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === v || (v === 'tienda' && a.dataset.v === 'tiendas') || (v === 'rastreo' && a.dataset.v === 'compras')));
     drawer.hidden = true;
     renderStore();
     if (v === 'perfil') renderProfile();
