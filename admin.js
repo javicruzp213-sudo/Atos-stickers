@@ -32,6 +32,7 @@ import {
 import { firebaseConfig, defaults, money, esc } from './config.js';
 import { reference } from './compras.js';
 import { activatePush, pushGranted, syncPush } from './push-client.js';
+import { mountChat } from './chat-ui.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -128,6 +129,7 @@ onAuthStateChanged(auth, async user => {
   $('login').hidden = !!user;
   $('logout').hidden = !user;
   $('helpBtn').hidden = !user;
+  $('chatBtn').hidden = !user;
   if (user) {
     const name = user.displayName || user.email || 'A';
     $('logout').innerHTML = user.photoURL ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer">` : esc(name.trim()[0].toUpperCase());
@@ -149,6 +151,7 @@ onAuthStateChanged(auth, async user => {
     await load();
     $('panel').hidden = false; setTimeout(() => { if (typeof loadVendors === 'function') loadVendors(); }, 1500);
     showPushBar();
+    loadChats(); if (location.hash === '#chat') $('chatBtn').click();
   } catch (err) {
     fail(err);
   }
@@ -1337,3 +1340,37 @@ document.addEventListener('click', async e => {
   btn.onclick = async () => { if (!ev) return; ev.prompt(); await ev.userChoice.catch(() => {}); ev = null; box.hidden = true; };
   show();
 })();
+
+// ---- Mensajes con vendedores ----
+let stopChat = null;
+async function loadChats() {
+  if (!auth.currentUser || document.hidden) return;
+  try {
+    const { chats } = await vcall({ action: 'chatList' });
+    $('chatBadge').textContent = chats.reduce((n, c) => n + c.unread, 0) || '';
+    if ($('chats').hidden || !$('chView').hidden) return;
+    const have = new Set(chats.map(c => c.id));
+    const others = vendors.filter(v => v.status === 'aprobado' && !have.has(v.id)).map(v => ({ id: v.id, storeName: v.storeName, unread: 0, last: 'Sin mensajes. Toca para escribirle.' }));
+    $('chThreads').innerHTML = [...chats, ...others].map(c => `<button type="button" class="ch-thread" data-chat="${esc(c.id)}" data-name="${esc(c.storeName)}"><span><strong>${esc(c.storeName)}</strong><small>${esc(c.last)}</small></span><b>${c.unread || ''}</b></button>`).join('') || '<p class="muted">Aún no hay vendedores aprobados.</p>';
+  } catch (err) { console.warn('Mensajes:', err); if (!$('chats').hidden) $('chThreads').innerHTML = `<p class="warn">${esc(err.message)}</p>`; }
+}
+function chatList() {
+  stopChat?.(); stopChat = null;
+  $('chView').hidden = true; $('chThreads').hidden = false; $('chTitle').textContent = 'Mensajes de vendedores';
+  $('chPush').hidden = pushGranted() || !$('pushBar').hidden;
+  loadChats();
+}
+$('chatBtn').addEventListener('click', () => setTimeout(async () => { if (!vendors.length) { try { await loadVendors(); } catch {} } chatList(); }));
+$('chBack').onclick = chatList;
+$('chThreads').addEventListener('click', e => {
+  const b = e.target.closest('[data-chat]'); if (!b) return;
+  const id = b.dataset.chat;
+  $('chThreads').hidden = true; $('chView').hidden = false; $('chTitle').textContent = b.dataset.name;
+  stopChat?.();
+  stopChat = mountChat($('chbox'), { load: () => vcall({ action: 'chat', id }).then(r => { loadChats(); return r; }), send: text => vcall({ action: 'chatSend', id, text }), mine: 'a', empty: 'Aún no hay mensajes con esta tienda.' });
+});
+$('chPush').onclick = async () => {
+  try { await activatePush(pushExtra); $('chPush').hidden = true; }
+  catch (err) { $('chPush').textContent = err.message === 'sin permiso' ? 'Permite las notificaciones en tu navegador y vuelve a tocar' : 'No se pudo activar. En iPhone agrégalo a la pantalla de inicio.'; }
+};
+setInterval(loadChats, 30000);

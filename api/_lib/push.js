@@ -56,8 +56,8 @@ async function send(query, message) {
 module.exports = {
   keys, validSubscription, subscribe,
   // Cada aviso dice para quién es y trae su propio icono: un mismo celular puede recibir los tres tipos
-  toVendor: (uid, title, body) => send(c => c.where('vendor', '==', uid), { title: `Mi tienda · ${title}`, body, url: '/vendedor-panel.html', icon: '/icon-vendedor-192.png' }),
-  toAdmins: (title, body) => send(c => c.where('admin', '==', true), { title: `Admin · ${title}`, body, url: '/admin.html', icon: '/icon-admin-192.png' }),
+  toVendor: (uid, title, body, url = '/vendedor-panel.html') => send(c => c.where('vendor', '==', uid), { title: `Mi tienda · ${title}`, body, url, icon: '/icon-vendedor-192.png' }),
+  toAdmins: (title, body, url = '/admin.html') => send(c => c.where('admin', '==', true), { title: `Admin · ${title}`, body, url, icon: '/icon-admin-192.png' }),
   toCustomer: (orderId, title, body) => send(c => c.where('orders', 'array-contains', orderId), { title: `Tu compra · ${title}`, body, url: '/#compras' }),
   // Al cerrar sesión en el panel, ese dispositivo deja de recibir los avisos de la tienda
   async removeVendor(endpoint, uid) {

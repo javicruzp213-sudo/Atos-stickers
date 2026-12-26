@@ -9,6 +9,7 @@
 <title>ASTOZ · Panel</title>
 <link rel="manifest" href="./admin.webmanifest">
 <link rel="stylesheet" href="./auth.css">
+<link rel="stylesheet" href="./chat.css">
 <link rel="apple-touch-icon" href="/icon-admin-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -267,6 +268,14 @@
   #vendList .vkpi { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; grid-column:1/-1; }
   #vendList .vrank { grid-column:1/-1; }
   @media (min-width:700px) { header, main, nav { max-width:880px; } #vendList { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:10px; align-items:start; } #vendList .card { margin:0; } }
+  #chatBtn { position:relative; } #chatBadge { position:absolute; top:-3px; right:-3px; min-width:18px; padding:0 5px; border-radius:99px; background:#c5161d; color:#fff; font:700 11px/18px system-ui; font-style:normal; } #chatBadge:empty { display:none; }
+  .ch-thread { display:flex; justify-content:space-between; gap:10px; align-items:center; width:100%; margin:0 0 8px; padding:13px 14px; border:1px solid var(--line); border-radius:14px; background:#fff; color:var(--ink); text-align:left; font:inherit; }
+  .ch-thread span { min-width:0; } .ch-thread strong, .ch-thread small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .ch-thread small { color:var(--muted); font-weight:400; }
+  .ch-thread b { flex:none; min-width:22px; border-radius:99px; background:#c5161d; color:#fff; font-size:12px; text-align:center; } .ch-thread b:empty { display:none; }
+  #chats .ch { height:calc(100dvh - 370px); margin-top:8px; }
+  #chats button.ch-thread { background:#fff !important; color:var(--ink) !important; border:1px solid var(--line) !important; box-shadow:none !important; }
+  #chats .ch-form button { background:#0f172a !important; color:#fff !important; }
+  @media (max-width:460px) { header a.pill { display:none !important; } }
 </style>
 </head>
 <body>
@@ -275,6 +284,7 @@
   <img src="./logo-astoz.png" alt="" onerror="this.remove()">
   <div class="brand"><strong>ASTOZ</strong><span class="online" id="online">En línea</span></div>
   <a href="./" target="_blank" rel="noopener" class="btn alt pill">Ver tienda <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></a>
+  <button type="button" id="chatBtn" class="round" data-tab="chats" aria-label="Mensajes de vendedores" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><i id="chatBadge"></i></button>
   <button type="button" id="helpBtn" class="round" aria-label="Ayuda" hidden>?</button>
   <button type="button" id="logout" class="round avatar" aria-label="Salir" hidden></button>
 </header>
@@ -399,6 +409,12 @@
       <div id="vendList"></div>
           </section>
 
+    <section id="chats" hidden>
+      <h2 id="chTitle">Mensajes de vendedores</h2>
+      <button type="button" class="alt" id="chPush" hidden>Activar avisos de mensajes</button>
+      <div id="chThreads"></div>
+      <div id="chView" hidden><button type="button" class="alt" id="chBack">← Todas las conversaciones</button><div class="ch" id="chbox"></div></div>
+    </section>
     <section id="settings" hidden>
       <div id="installBox" class="card" hidden><img src="/icon-admin-192.png" alt="" width="44" height="44" style="border-radius:12px;flex:none"><div style="flex:1;min-width:0"><strong>Instala el panel como app</strong><br><small id="installTxt" class="muted"></small></div><button type="button" id="installBtn" hidden style="width:auto">Instalar</button></div>
       <h2>Ajustes</h2>

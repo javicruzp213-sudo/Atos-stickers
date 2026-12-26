@@ -1,0 +1,12 @@
+.ch { display: flex; flex-direction: column; height: calc(100dvh - 215px); min-height: 320px; }
+.ch-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 2px 10px; }
+.ch-msg { align-self: flex-start; max-width: 82%; padding: 9px 13px; border-radius: 16px 16px 16px 4px; background: #eef0f4; color: #0d0d10; }
+.ch-msg.me { align-self: flex-end; border-radius: 16px 16px 4px 16px; background: #0d0d10; color: #fff; }
+.ch-msg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.4; }
+.ch-msg small { display: block; margin-top: 3px; font-size: 11px; opacity: .65; text-align: right; }
+.ch-empty { margin: auto; text-align: center; color: #62626f; font-size: 14px; padding: 0 20px; }
+.ch-err { margin: 0; color: #b4232c; font-size: 13px; } .ch-err:empty { display: none; }
+.ch-form { display: flex; gap: 8px; align-items: flex-end; margin: 0; padding-top: 8px; }
+.ch-form textarea { flex: 1; min-width: 0; min-height: 46px; height: 46px; max-height: 120px; margin: 0; padding: 11px 13px; border: 1px solid #e3e3ea; border-radius: 14px; background: #fff; color: #0d0d10; font: inherit; font-size: 16px; resize: none; }
+.ch-form button { flex: none; width: auto; min-height: 46px; margin: 0; padding: 0 18px; border: 0; border-radius: 14px; background: #b6f500; color: #0d0d10; font: inherit; font-weight: 800; cursor: pointer; }
+.ch-form button:disabled { opacity: .55; }

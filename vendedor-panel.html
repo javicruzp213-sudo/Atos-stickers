@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="/auth.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/panel/az.css">
+<link rel="stylesheet" href="/chat.css">
 </head>
 <body>
 <div id="boot" class="ax" data-th="vendedor" role="status" aria-label="Cargando"><div class="ax-wrap"><div class="ax-ava"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 21c.4-4.6 3.8-7.2 8.2-7.2s7.8 2.6 8.2 7.2z"/></svg></div><h1 class="ax-h">ASTOZ Vendedores</h1><p class="ax-s"><span class="spin"></span> Cargando tu panel…</p></div></div>
@@ -66,6 +67,7 @@
   <section id="tab-money" hidden><div id="mlist"></div></section>
   <section id="tab-ship" hidden><div id="slist"></div></section>
   <section id="tab-config" hidden><div id="clist"></div></section>
+  <section id="tab-chat" hidden><p class="note" id="chHint" hidden>Activa los avisos para enterarte cuando te contesten.<button type="button" id="chGo">Activar</button></p><div class="ch" id="chbox"></div></section>
   </main>
 <nav id="tabs" hidden><img src="/tema/logo.webp" alt=""><button data-t="home" type="button" data-ic="home">Inicio</button><button data-t="products" type="button" data-ic="box">Productos</button><button data-t="orders" type="button" data-ic="bag">Pedidos</button><button data-t="money" type="button" data-ic="money">Ganancias</button><button data-t="ship" type="button" data-ic="truck">Mi envío</button></nav>
 <script type="module" src="./vpanel.js"></script>

@@ -3,6 +3,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, sendPasswordResetEmail, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, money, esc } from './config.js';
+import { mountChat } from './chat-ui.js';
 
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
@@ -36,8 +37,8 @@ const IC = {
 };
 const I = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 document.querySelectorAll('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', I(e.dataset.ic)));
-const TABS = ['home', 'products', 'orders', 'money', 'ship', 'config'];
-const TITLES = { products: 'Productos', orders: 'Pedidos', money: 'Ganancias', ship: 'Mi envío', config: 'Configuración' };
+const TABS = ['home', 'products', 'orders', 'money', 'ship', 'config', 'chat'];
+const TITLES = { products: 'Productos', orders: 'Pedidos', money: 'Ganancias', ship: 'Mi envío', config: 'Configuración', chat: 'Desarrollador' };
 const WA = t => 'https://wa.me/529841343905?text=' + encodeURIComponent(t);
 const sold = o => !o.pickup || o.status === 'entregado'; // el efectivo cuenta como venta hasta que se cobra
 const thumb = o => { const p = products.find(x => x.name === o.items[0]?.name); return `<span class="th">${p?.image ? `<img src="${esc(p.image)}" alt="">` : I('box')}</span>`; };
@@ -55,7 +56,7 @@ function trend(list, f, at = o => o.createdAt) {
 function balance(icon) {
   const net = total(orders, o => o.net), paid = total(me.payouts || [], p => p.amount), pend = Math.max(0, net - paid);
   return `<div class="bal">${I(icon)}<div><span>Saldo pendiente por depositar</span><b>${money(pend)} <small>MXN</small></b></div>${pend > 0.009
-    ? `<a class="lime" href="${WA(`Hola ASTOZ, soy la tienda ${me.storeName} y solicito el depósito de mi saldo pendiente: ${money(pend)}.`)}" target="_blank" rel="noopener">Solicitar depósito ${I('arrow')}</a>`
+    ? `<button class="lime" type="button" data-deposit="${esc(money(pend))}">Solicitar depósito ${I('arrow')}</button>`
     : '<i>Al corriente</i>'}</div>`;
 }
 
@@ -123,7 +124,7 @@ onAuthStateChanged(auth, async user => {
     const pal = await getDoc(doc(db, 'settings', 'colors')).catch(() => null);
     palette = pal?.exists() ? pal.data().list || [] : [];
     if (me.plan.locked) return planScreen();
-    $('tabs').hidden = false; planBar(); show('home');
+    $('tabs').hidden = false; planBar(); show('home'); if (location.hash === '#chat') show('chat'); else checkUnread();
   } catch (e) {
     $('box').hidden = false;
     $('box').innerHTML = `<h2>Panel no disponible</h2><p class="muted">${esc(e.message)}</p><p class="muted">Si ya te registraste, espera a que ASTOZ apruebe tu registro. Si no, <a href="/">regístrate como vendedor desde la tienda</a> (menú → Vende en ASTOZ).</p>`;
@@ -143,12 +144,35 @@ function show(t, push = true) {
   $('hello').textContent = 'Hola, ' + person().split(/\s+/)[0];
   $('pg').hidden = t !== 'home';
   scrollTo(0, 0); err();
-  ({ home: loadHome, products: loadProducts, orders: loadOrders, money: loadOrders, ship: loadProfile, config: drawConfig })[t]();
+  ({ home: loadHome, products: loadProducts, orders: loadOrders, money: loadOrders, ship: loadProfile, config: drawConfig, chat: openChat })[t]();
+  if (t !== 'chat') { stopChat?.(); stopChat = null; }
 }
 addEventListener('popstate', e => { if (e.state?.t && me && !me.plan?.locked) show(e.state.t, false); });
 $('tabs').onclick = e => { const t = e.target.closest('[data-t]')?.dataset.t; if (t) show(t); };
 $('back').onclick = () => show('home');
-$('av').onclick = $('bell').onclick = () => { if (me && !me.plan?.locked) show('config'); else signOut(auth); };
+$('av').onclick = () => { if (me && !me.plan?.locked) show('config'); else signOut(auth); };
+$('bell').onclick = () => { if (me && !me.plan?.locked) show(unread ? 'chat' : 'config'); };
+// ---- Chat con el desarrollador ----
+let stopChat = null, unread = 0, chatDraft = '';
+function setUnread(n) { unread = n; document.body.classList.toggle('unread', n > 0); }
+function openChat() {
+  stopChat?.();
+  setUnread(0);
+  stopChat = mountChat($('chbox'), { load: () => api({ action: 'chat' }), send: text => api({ action: 'chatSend', text }), mine: 'v', draft: chatDraft, empty: 'Cuéntale tu duda o problema al desarrollador. Aquí mismo te contesta.' });
+  chatDraft = '';
+  $('chHint').hidden = pushOK && Notification.permission === 'granted';
+}
+async function checkUnread() {
+  if (!me || me.plan?.locked || !auth.currentUser || document.hidden || shownTab === 'chat') return;
+  try { setUnread((await api({ action: 'chatUnread' })).unread); if (shownTab === 'config') $('chatN').textContent = unread || ''; } catch {}
+}
+setInterval(checkUnread, 30000);
+$('chGo').onclick = () => show('config');
+document.addEventListener('click', e => {
+  const d = e.target.closest('[data-deposit]'); if (!d) return;
+  chatDraft = `Solicito el depósito de mi saldo pendiente: ${d.dataset.deposit}.`;
+  show('chat');
+});
 
 
 // ---- Inicio: resumen del negocio ----
@@ -438,7 +462,7 @@ function drawConfig() {
   const row = (ic, label, attrs, tag = 'a', cls = '') => `<${tag} class="cr ${cls}" ${attrs}>${I(ic)}<span>${label}</span>${I('go')}</${tag}>`;
   $('clist').innerHTML = `<div class="me"><i>${esc(initials())}</i><span><strong>${esc(person())}</strong><small>${esc(curUser?.email || '')}</small></span></div>
     <div id="pushCard" class="install" hidden></div>
-    <div class="rows">${row('store', 'Ver mi tienda', `href="/#tienda/${encodeURIComponent(me.storeName)}" target="_blank" rel="noopener"`)}${row('card', 'Cuota mensual y pagos', 'type="button" data-plan', 'button')}${row('truck', 'Dirección de envío', 'type="button" data-ship-go', 'button')}${row('doc', 'Términos y condiciones', 'href="/terminos.html" target="_blank" rel="noopener"')}${row('lock', 'Aviso de privacidad', 'href="/privacidad.html" target="_blank" rel="noopener"')}${row('help', 'Soporte y ayuda', `href="${WA('Hola ASTOZ, soy vendedor y necesito ayuda')}" target="_blank" rel="noopener"`)}${row('info', 'Ayuda del desarrollador', `href="${WA(`Hola, necesito ayuda del desarrollador con el panel de vendedor. Tienda: ${me.storeName}. Mi problema es: `)}" target="_blank" rel="noopener"`)}${row('out', 'Cerrar sesión', 'type="button" data-out', 'button', 'red')}</div>
+    <div class="rows">${row('store', 'Ver mi tienda', `href="/#tienda/${encodeURIComponent(me.storeName)}" target="_blank" rel="noopener"`)}${row('card', 'Cuota mensual y pagos', 'type="button" data-plan', 'button')}${row('truck', 'Dirección de envío', 'type="button" data-ship-go', 'button')}${row('doc', 'Términos y condiciones', 'href="/terminos.html" target="_blank" rel="noopener"')}${row('lock', 'Aviso de privacidad', 'href="/privacidad.html" target="_blank" rel="noopener"')}${row('help', `Chat con el desarrollador <b class="badge" id="chatN">${unread || ''}</b>`, 'type="button" data-chat', 'button')}${row('out', 'Cerrar sesión', 'type="button" data-out', 'button', 'red')}</div>
     <div id="installCard" class="install" hidden></div>
     <div class="promo"><img src="/tema/logo.webp" alt="ASTOZ"><span>Vende más. Crece más.</span></div>`;
   pushCard(); installCard();
@@ -447,6 +471,7 @@ $('clist').onclick = e => {
   if (e.target.closest('[data-plan]')) planScreen(true);
   if (e.target.closest('[data-ship-go]')) show('ship');
   if (e.target.closest('[data-out]')) logout();
+  if (e.target.closest('[data-chat]')) show('chat');
 };
 
 // ---- Cuota mensual por usar la plataforma ----

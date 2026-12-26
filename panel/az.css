@@ -188,3 +188,10 @@ body:has(#login:not([hidden])) #err:not(:empty) { position: fixed; left: 12px; r
 .chart svg { max-width: 520px; margin: 0 auto; }
 .ax[data-th="vendedor"] { background: radial-gradient(55% 48% at 10% 18%, rgba(182,245,0,.2), transparent 70%), linear-gradient(160deg, #0d0d10, #17171c); }
 .boxsel { margin-bottom: 4px; font-size: 16px; }
+
+/* chat */
+.badge { display: inline-block; min-width: 20px; margin-left: 6px; padding: 1px 6px; border-radius: 99px; background: #c5161d; color: #fff; font-size: 12px; text-align: center; } .badge:empty { display: none; }
+body.unread #av, body.unread #bell { position: relative; } body.unread #av::after, body.unread #bell::after { content: ''; position: absolute; top: 2px; right: 2px; width: 11px; height: 11px; border-radius: 50%; background: #e5252a; border: 2px solid #fff; }
+#chHint button { margin-left: auto; flex: none; border: 0; border-radius: 10px; background: #0d0d10; color: #fff; padding: 8px 12px; font-weight: 800; font-size: 13px; }
+#chHint:not([hidden]) + .ch { height: calc(100dvh - 290px); }
+@media (min-width: 900px) { #tab-chat { max-width: 720px; } .ch { height: calc(100dvh - 130px); } }

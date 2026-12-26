@@ -186,6 +186,7 @@ https://astoz.online/vendedor-panel.html`);
     return { ok: true };
   }
   if (b.action === 'stats' || b.action === 'export') return finance(b, col);
+  if (b.action === 'chatList') return { chats: await require('./chat').list() };
   if (b.action === 'payouts') {
     const snap = await db().collection('vendorDocs').where('status', '==', 'registrado').get();
     let list = snap.docs.filter(d => d.data().kind === 'payout').map(d => ({ id: d.id, ...d.data() }));
@@ -196,6 +197,8 @@ https://astoz.online/vendedor-panel.html`);
   if (!/^[A-Za-z0-9]{10,40}$/.test(id)) throw fail(400, 'Vendedor inválido');
   const ref = col.doc(id), snap = await ref.get();
   if (!snap.exists) throw fail(404, 'No existe ese registro');
+  if (b.action === 'chat') return require('./chat').open(id, 'a');
+  if (b.action === 'chatSend') return require('./chat').send(id, 'a', b.text, snap.data().storeName);
   if (b.action === 'view') {
     const key = keyBuf();
     if (!key) throw fail(503, 'Falta VENDOR_KEY en Vercel');
@@ -365,6 +368,9 @@ async function panel(b) {
     return s;
   };
   const plan = planOf(vendor);
+  if (b.action === 'chat') return require('./chat').open(uid, 'v');
+  if (b.action === 'chatSend') return require('./chat').send(uid, 'v', b.text, vendor.storeName);
+  if (b.action === 'chatUnread') return { unread: await require('./chat').unread(uid) };
   if (b.action === 'me') { remind(vref, vendor).catch(() => {}); return { storeName: vendor.storeName, commission, plan, cash: !!vendor.cashPickup, hasLoc: !!vendor.pickup }; }
   if (b.action === 'plan') {
     const st = (await db().doc('settings/store').get()).data() || {};
