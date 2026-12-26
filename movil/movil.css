@@ -94,7 +94,7 @@
 
   /* Don Pulpo navideño */
   .navidad .ai-launcher { background: none !important; border: 0 !important; box-shadow: none !important; width: 74px; height: auto; padding: 0; flex-direction: column; gap: 0; }
-  .navidad .ai-launcher img { content: url(pulpo-navidad.png); width: 70px !important; height: auto !important; border: 0 !important; border-radius: 0 !important; background: none !important; }
+  .navidad .ai-launcher img { content: url(pulpo-navidad.webp); width: 70px !important; height: auto !important; border: 0 !important; border-radius: 0 !important; background: none !important; }
   .navidad .ai-launcher span { display: block !important; background: #fff; color: #17151f; font-size: 10.5px; font-weight: 800; border-radius: 6px; padding: 1px 6px; box-shadow: 0 2px 6px rgba(0,0,0,.14); }
   body[data-view="compras"] .ai-launcher, body[data-view="catalogo"] .totop { display: none !important; }
 
@@ -108,7 +108,7 @@
   #catalogo .cat-side { position: relative; }
   #catalogo .cs-h { display: none; }
   #catCount { position: absolute; left: 0; top: -22px; font-size: 13.5px; color: #66636f; }
-  .m-banner { margin: 12px 0; min-height: 76px; border-radius: 12px; padding: 16px; color: #fff; background: url(coleccion.png) right center / auto 100% no-repeat, #17151f; font-family: "Plus Jakarta Sans", Inter, sans-serif; }
+  .m-banner { margin: 12px 0; min-height: 76px; border-radius: 12px; padding: 16px; color: #fff; background: url(coleccion.webp) right center / auto 100% no-repeat, #17151f; font-family: "Plus Jakarta Sans", Inter, sans-serif; }
   .m-banner b { display: block; font-size: 16px; } .m-banner span { font-size: 12px; color: #c4b5fd; }
   #catalogo .cat-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 0 0 14px; }
   #catalogo .cat-bar select { width: 100%; min-width: 0; height: 42px; border-radius: 10px; border: 1px solid #dddae8; background-color: #fff; }
@@ -123,7 +123,7 @@
   /* --- Carrito --- */
   .modal-bg.cart-mode { top: 92px; background: #f4f3f8; }
   .cart-mode .ck:has(.ck-items) { position: relative; padding-bottom: 150px; font-family: "Plus Jakarta Sans", Inter, sans-serif; }
-  .navidad .cart-mode .ck:has(.ck-items)::before { content: ""; position: absolute; right: 24px; top: -14px; width: 66px; height: 70px; background: url(pulpo-navidad.png) center / contain no-repeat; pointer-events: none; }
+  .navidad .cart-mode .ck:has(.ck-items)::before { content: ""; position: absolute; right: 24px; top: -14px; width: 66px; height: 70px; background: url(pulpo-navidad.webp) center / contain no-repeat; pointer-events: none; }
   .ck-clear { color: #4b4857 !important; }
   .fsb { display: grid; grid-template-columns: 38px 1fr; column-gap: 12px; align-items: center; }
   .fsb::before { content: ""; grid-row: span 2; width: 38px; height: 38px; background: url(caja.jpg) center / contain no-repeat; mix-blend-mode: multiply; }
@@ -134,7 +134,7 @@
   .ck:has(.ck-items) .ck-rows { gap: 0; background: #fff; border: 1px solid #e8e6ef; border-radius: 16px; padding: 0 0; }
   .ck:has(.ck-items) .ck-row { box-shadow: none; background: none; border-radius: 0; }
   .ck:has(.ck-items) .ck-row + .ck-row { border-top: 1px solid #eceaf5; }
-  .cart-mode .ck:has(.ck-items) .guarantee { background: url(luces.png) right center / auto 100% no-repeat, #17151f; color: #fff; text-align: left; }
+  .cart-mode .ck:has(.ck-items) .guarantee { background: url(luces.webp) right center / auto 100% no-repeat, #17151f; color: #fff; text-align: left; }
   .cart-mode .ck .guarantee::before { content: ""; border-radius: 0; background: #22c55e; -webkit-mask: url(i-shield.png) center / contain no-repeat; mask: url(i-shield.png) center / contain no-repeat; }
   .ck:has(.ck-items) > .ck-sum, .ck:has(.ck-items) > .ck-more, .ck:has(.ck-items) > .ck-go, .ck-choice > p, .ck-choice > .ck-go { display: none !important; }
   .ck-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 22px rgba(23,21,31,.12); padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); }
@@ -147,14 +147,14 @@
   /* --- Mis compras --- */
   #compras .pg-head { position: relative; font-family: "Plus Jakarta Sans", Inter, sans-serif; }
   .navidad #compras .pg-head { padding-right: 90px; }
-  .navidad #compras .pg-head::after { content: ""; position: absolute; right: 0; top: 10px; width: 82px; height: 86px; background: url(pulpo-navidad.png) center / contain no-repeat; }
+  .navidad #compras .pg-head::after { content: ""; position: absolute; right: 0; top: 10px; width: 82px; height: 86px; background: url(pulpo-navidad.webp) center / contain no-repeat; }
   #compras .orders-tabs { display: flex; gap: 9px; overflow-x: auto; scrollbar-width: none; margin-bottom: 14px; }
   #compras .orders-tabs button { flex: none; border-radius: 999px; border: 1px solid #dddae8; background: #fff; color: #17151f; padding: 10px 15px; font-size: 13px; }
   #compras .orders-tabs button.on { background: #6d28d9; border-color: #6d28d9; color: #fff; }
   #compras .wrap > button { display: flex !important; align-items: center; justify-content: center; gap: 9px; background: #ebe4fd !important; color: #6d28d9 !important; border: 1px solid #cdbdf8 !important; font-size: 13.5px !important; }
   #compras .wrap > button::before { content: ""; flex: none; width: 19px; height: 19px; background: currentColor; -webkit-mask: url(i-bell.png) center / contain no-repeat; mask: url(i-bell.png) center / contain no-repeat; }
   .m-help { display: flex !important; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; padding: 18px 14px; border-radius: 12px; color: #fff; font-size: 13.5px; font-weight: 700; background: #17151f; }
-  .navidad .m-help { background: url(luces.png) right center / auto 100% no-repeat, #17151f; }
+  .navidad .m-help { background: url(luces.webp) right center / auto 100% no-repeat, #17151f; }
   .m-help a { flex: none; background: #fff; color: #17151f; border-radius: 999px; padding: 9px 16px; font-size: 12.5px; }
 }
 @media (max-width: 899px) {
