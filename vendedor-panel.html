@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Mi panel de vendedor · ASTOZ</title>
-<meta name="theme-color" content="#1a1033">
+<meta name="theme-color" content="#0d0d10">
 <meta name="application-name" content="ASTOZ Vendedor">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,121 +15,13 @@
 <link rel="apple-touch-icon" href="/icon-vendedor-192.png">
 <link rel="icon" type="image/png" href="/icon-vendedor-192.png">
 <link rel="stylesheet" href="/auth.css">
-<style>
-  :root { --v: #6d28d9; --v2: #4c1d95; --ink: #0e0a24; --ink2: #1b1442; --line: #e6e8f0; --bg: #f3f4f8; --tx: #101828; --mu: #667085; --ok: #047857; --warn: #b45309; --r: 16px; }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--tx); -webkit-font-smoothing: antialiased; }
-  header { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: var(--ink); color: #fff; }
-  .av { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, #7c3aed, #a855f7); display: grid; place-items: center; font-weight: 800; font-size: 17px; flex: none; }
-  header .sp { flex: 1; min-width: 0; }
-  header h1 { margin: 0; font-size: 15.5px; line-height: 1.2; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  header small { color: #a79ed1; display: block; font-size: 11.5px; font-weight: 500; }
-  header button { border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06); color: #e9e4ff; border-radius: 10px; padding: 7px 12px; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
-  main { max-width: 720px; margin: 0 auto; padding: 18px 16px calc(96px + env(safe-area-inset-bottom)); }
-  .pg { margin: 0 0 16px; } .pg h2 { margin: 0; font-size: 24px; letter-spacing: -.02em; line-height: 1.2; } .pg p { margin: 3px 0 0; color: var(--mu); font-size: 13.5px; }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, 1fr); max-width: 720px; margin: 0 auto; background: rgba(255,255,255,.97); backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
-  nav button { position: relative; display: grid; justify-items: center; gap: 3px; border: 0; background: none; padding: 7px 2px 6px; font: inherit; font-size: 11px; font-weight: 600; color: #7b7f93; cursor: pointer; border-radius: 12px; }
-  nav button svg { width: 22px; height: 22px; } nav button.on { color: var(--v); }
-  nav button.on::before { content: ''; position: absolute; top: -7px; left: 28%; right: 28%; height: 3px; border-radius: 0 0 4px 4px; background: var(--v); }
-  .card { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 16px; margin-bottom: 12px; overflow-wrap: anywhere; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
-  .card h2 { margin: 0 0 6px; font-size: 17px; }
-  .muted { color: var(--mu); font-size: 13px; }
-  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
-  .pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-  .ok { background: #e7f7ef; color: var(--ok); } .wait { background: #fff4dc; color: var(--warn); } .off { background: #eef0f5; color: #475467; }
-  button.main, a.main { display: block; width: 100%; padding: 13px 16px; border: 0; border-radius: 12px; background: var(--v); color: #fff; font: inherit; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; box-shadow: 0 1px 2px rgba(16,24,40,.12), 0 6px 16px rgba(109,40,217,.22); }
-  button.main:disabled { opacity: .6; box-shadow: none; }
-  button.alt, a.alt { display: inline-block; padding: 10px 14px; border: 1px solid #cfd3e2; border-radius: 12px; background: #fff; color: var(--tx); font: inherit; font-weight: 600; text-align: center; cursor: pointer; text-decoration: none; }
-  button.danger { padding: 10px 14px; border: 1px solid #f3c7c7; border-radius: 12px; background: #fff; color: #b91c1c; font: inherit; font-weight: 600; cursor: pointer; }
-  button.sm { padding: 8px 10px; font-size: 13px; border-radius: 10px; }
-  label { display: block; font-weight: 600; font-size: 13px; margin: 12px 0 4px; color: #344054; }
-  input, textarea, select { width: 100%; padding: 11px 12px; border: 1px solid #d5d8e4; border-radius: 12px; font: inherit; font-size: 16px; background: #fff; color: var(--tx); }
-  input:focus, textarea:focus { outline: 0; border-color: var(--v); box-shadow: 0 0 0 3px #e4d9fb; }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .acts { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; } .acts > * { flex: 1; }
-  .chk { display: flex; flex-wrap: wrap; gap: 8px; } .chk label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 600; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; } .chk input { width: auto; }
-  .bd { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; } .bd td { padding: 8px 0; border-bottom: 1px solid #eef0f5; } .bd tr:last-child td { border: 0; } .bd td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-  .pos { color: var(--ok); } .neg { color: #b91c1c; }
-  details summary { cursor: pointer; color: var(--v); font-weight: 600; font-size: 14px; margin-top: 10px; }
-  .empty { text-align: center; padding: 30px 12px; color: var(--mu); }
-  .legal { text-align: center; color: var(--mu); font-size: 12.5px; margin: 22px 0 0; line-height: 1.8; } .legal a { color: var(--mu); font-weight: 600; white-space: nowrap; } .legal .sep { opacity: .4; margin: 0 6px; }
-  /* Resumen y tarjetas */
-  .bal { background: linear-gradient(135deg, var(--ink) 0%, var(--ink2) 55%, #4c1d95 130%); color: #fff; border-radius: 20px; padding: 18px; margin-bottom: 14px; box-shadow: 0 10px 28px rgba(14,10,36,.22); }
-  .bal > span { display: block; color: #b9b0e6; font-size: 12.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-  .bal > b { display: block; margin: 4px 0 14px; font-size: 34px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
-  .bal-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.14); }
-  .bal-row small { display: block; color: #a79ed1; font-size: 11.5px; } .bal-row strong { display: block; font-size: 15px; margin-top: 1px; font-variant-numeric: tabular-nums; }
-  .kgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 6px; }
-  .kc { display: grid; gap: 2px; justify-items: start; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 13px; font: inherit; color: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
-  .kc i { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: #f1ecfd; color: var(--v); margin-bottom: 6px; } .kc i svg { width: 18px; height: 18px; }
-  .kc b { font-size: 22px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.15; } .kc span { font-size: 12.5px; color: var(--mu); font-weight: 600; }
-  .kc.hot { border-color: #f3dba0; background: #fffbf0; } .kc.hot i { background: #ffefc7; color: var(--warn); }
-  .sec { display: flex; align-items: center; justify-content: space-between; margin: 20px 2px 10px; } .sec h3 { margin: 0; font-size: 15px; } .sec button { border: 0; background: none; color: var(--v); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 4px 0; }
-  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .quick button, .quick a { display: grid; justify-items: center; gap: 6px; padding: 14px 6px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; color: var(--tx); font: inherit; font-size: 12.5px; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
-  .quick svg { width: 22px; height: 22px; color: var(--v); }
-  .ro { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; border-bottom: 1px solid #eef0f5; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; } .ro:last-child { border: 0; }
-  .ro > div { flex: 1; min-width: 0; } .ro strong { display: block; font-size: 14px; } .ro small { display: block; color: var(--mu); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ro .am { text-align: right; flex: none; font-variant-numeric: tabular-nums; font-weight: 700; } .ro .am .pill { margin-top: 3px; }
-  .list0 { padding: 0; overflow: hidden; }
-  .install { display: flex; gap: 12px; align-items: center; background: #fff; border: 1px dashed #c4b5fd; border-radius: var(--r); padding: 12px 14px; margin-bottom: 14px; }
-  .install img { width: 40px; height: 40px; border-radius: 11px; flex: none; } .install div { flex: 1; min-width: 0; font-size: 13px; color: var(--mu); } .install strong { display: block; font-size: 14.5px; color: var(--tx); }
-  .install button { flex: none; width: auto; padding: 9px 14px; border: 0; border-radius: 10px; background: var(--v); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-  body:not([data-t=home]) .plan-ok { display: none; }
-  .plan-ok { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 5px 11px; border-radius: 999px; background: #e7f7ef; color: var(--ok); font-size: 12px; font-weight: 700; } .plan-ok::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-  /* Pedidos */
-  .chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 12px; padding: 2px 16px; scrollbar-width: none; } .chips::-webkit-scrollbar { display: none; }
-  .chip { flex: none; padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #475467; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; } .chip b { margin-left: 4px; opacity: .7; }
-  .chip.on { background: var(--ink); border-color: var(--ink); color: #fff; }
-  .oc { border-left: 4px solid #d0d5dd; } .oc.wait { border-left-color: #f59e0b; background: #fff; color: inherit; } .oc.ok { border-left-color: #10b981; background: #fff; color: inherit; }
-  .oc-h { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
-  .oc-i { list-style: none; margin: 10px 0 8px; padding: 0; color: #344054; } .oc-i span { color: var(--mu); font-variant-numeric: tabular-nums; }
-  .oc-m { display: flex; justify-content: space-between; margin: 0 0 12px; padding-top: 8px; border-top: 1px solid #eef0f5; color: var(--mu); font-size: 13px; } .oc-m b { color: var(--tx); font-size: 15px; }
-  /* Productos */
-  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; } .kpis div { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; } .kpis strong { display: block; font-size: 20px; letter-spacing: -.02em; } .kpis span { font-size: 12px; color: var(--mu); font-weight: 600; }
-  .pgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-  .pc { background: #fff; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
-  .pi { position: relative; aspect-ratio: 1; background: #eef0f5; display: grid; place-items: center; } .pi img { width: 100%; height: 100%; object-fit: cover; } .pi .pn svg { width: 34px; height: 34px; color: #b6bbcd; } .pi .ps { position: absolute; left: 8px; top: 8px; }
-  .pb { padding: 10px 12px 12px; display: grid; gap: 2px; flex: 1; align-content: start; } .pb strong { font-size: 14px; line-height: 1.25; } .pp b { font-size: 16px; font-variant-numeric: tabular-nums; } .pp small, .pb > small { color: var(--mu); font-size: 12px; } .pp small { margin-left: 6px; } .pb > small.low { color: #b91c1c; font-weight: 700; }
-  .pa { display: flex; gap: 6px; margin-top: 8px; } .pa > * { flex: 1; }
-  #newP { margin-bottom: 12px; }
-  .item img { width: 76px; height: 76px; border-radius: 14px; object-fit: cover; background: #efecf7; flex: none; }
-  .item { display: flex; gap: 12px; align-items: center; }
-  .stat { display: grid; gap: 10px; margin-bottom: 14px; }
-  @media (min-width: 640px) { .pgrid { grid-template-columns: repeat(3, 1fr); } }
-  @media (min-width: 900px) {
-    body { padding-left: 232px; }
-    header { padding: 12px 28px; background: #fff; color: var(--tx); border-bottom: 1px solid var(--line); }
-    header small { color: var(--mu); } header button { border-color: #cfd3e2; background: #fff; color: var(--tx); }
-    main { max-width: 980px; padding: 26px 28px 40px; }
-    .pg h2 { font-size: 28px; }
-    nav { top: 0; bottom: 0; left: 0; right: auto; width: 232px; max-width: none; margin: 0; grid-template-columns: 1fr; align-content: start; gap: 4px; padding: 22px 12px 12px; background: var(--ink); border-top: 0; backdrop-filter: none; }
-    nav::before { content: 'ASTOZ · VENDEDORES'; display: block; padding: 4px 14px 20px; color: #fff; font-weight: 800; font-size: 12px; letter-spacing: .16em; }
-    nav button { grid-template-columns: 24px 1fr; justify-items: start; align-items: center; gap: 12px; padding: 12px 14px; font-size: 14.5px; text-align: left; color: #b9b3d9; }
-    nav button:hover { background: rgba(255,255,255,.06); } nav button.on { color: #fff; background: rgba(124,58,237,.38); } nav button.on::before { display: none; }
-    .kgrid { grid-template-columns: repeat(4, 1fr); }
-    .bal > b { font-size: 40px; }
-    .chips { margin: 0 0 12px; padding: 2px 0; }
-    .pgrid { grid-template-columns: repeat(4, 1fr); }
-  }
-  @media (display-mode: standalone) { #installCard { display: none !important; } }
-  [hidden] { display: none !important; }
-  #err { color: #b91c1c; margin: 8px 0; font-size: 14px; }
-  body:has(#login:not([hidden])) { padding-left: 0; background: #0b0630; }
-  body:has(#login:not([hidden])) header, body:has(#login:not([hidden])) .pg { display: none; }
-  body:has(#login:not([hidden])) main { max-width: none; padding: 0; }
-  body:has(#login:not([hidden])) #err:not(:empty) { position: fixed; left: 12px; right: 12px; top: 10px; z-index: 50; max-width: 460px; margin: 0 auto; padding: 12px 14px; border-radius: 12px; background: #fdecec; border: 1px solid #f1b4b4; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
-  #boot { position: fixed; inset: 0; z-index: 70; }
-  .spin { display: inline-block; width: 13px; height: 13px; margin-right: 6px; vertical-align: -2px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: sp .8s linear infinite; } @keyframes sp { to { transform: rotate(360deg); } }
-  body:has(#login:not([hidden])) #legal { display: none; }
-</style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="/panel/panel.css">
+<link rel="stylesheet" href="/panel/az.css">
 </head>
 <body>
 <div id="boot" class="ax" data-th="vendedor" role="status" aria-label="Cargando"><div class="ax-wrap"><div class="ax-ava"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 21c.4-4.6 3.8-7.2 8.2-7.2s7.8 2.6 8.2 7.2z"/></svg></div><h1 class="ax-h">ASTOZ Vendedores</h1><p class="ax-s"><span class="spin"></span> Cargando tu panel…</p></div></div>
 <script>setTimeout(function(){var b=document.getElementById('boot');if(b)b.hidden=true},9000)</script>
-<header><div class="av" id="av">A</div><div class="sp"><h1 id="store">ASTOZ Vendedores</h1><small>Panel de vendedor</small></div><button id="out" type="button" hidden>Salir</button></header>
+<header><button id="back" type="button" data-ic="arrow" aria-label="Volver al inicio"></button><div class="brand"><img src="/tema/logo.webp" alt="ASTOZ"><small>Panel de vendedor</small></div><h1 id="pgT"></h1><button id="bell" type="button" data-ic="bell" aria-label="Avisos y configuración"></button><button id="av" type="button" aria-label="Configuración">A</button></header>
 <main>
   <section id="login" class="ax" data-th="vendedor" hidden>
     <div class="ax-wrap">
@@ -150,12 +42,13 @@
     </div>
   </section>
   <p id="err" role="alert"></p>
-  <div class="pg" id="pg" hidden><h2 id="pgT"></h2><p id="pgS"></p></div>
+  <div id="pg" hidden><h2><span id="hello"></span> <span aria-hidden="true">👋</span></h2><p>Aquí tienes un resumen de tu tienda</p></div>
   <div id="planBar"></div>
   <section id="box" class="card" hidden></section>
   <section id="tab-home" hidden><div id="hlist"></div></section>
   <section id="tab-products" hidden>
-    <button id="newP" class="main" type="button" style="margin-bottom:12px">+ Agregar sticker</button>
+    <div class="tools"><label class="search" data-ic="search"><input id="pq" type="search" placeholder="Buscar stickers…" aria-label="Buscar stickers"></label><label class="sortb" data-ic="sort"><select id="psort" aria-label="Ordenar"><option value="new">Orden normal</option><option value="name">Nombre</option><option value="price">Precio</option><option value="stock">Menos existencias</option></select></label></div>
+    <button id="newP" class="lime" type="button" data-ic="plus">Agregar sticker</button>
     <form id="pForm" class="card" hidden>
       <input type="hidden" name="id">
       <label>Nombre del sticker</label><input name="name" required maxlength="80">
@@ -169,12 +62,12 @@
     </form>
     <div id="plist"></div>
   </section>
-  <section id="tab-orders" hidden><div id="olist"></div></section>
+  <section id="tab-orders" hidden><div class="tools"><label class="search" data-ic="search"><input id="oq" type="search" placeholder="Buscar pedido…" aria-label="Buscar pedido"></label></div><div id="olist"></div></section>
   <section id="tab-money" hidden><div id="mlist"></div></section>
   <section id="tab-ship" hidden><div id="slist"></div></section>
-  <p class="legal" id="legal"><a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a><span class="sep">·</span><a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a><span class="sep">·</span><a href="https://wa.me/529841343905?text=Hola%20ASTOZ%2C%20soy%20vendedor%20y%20necesito%20ayuda" target="_blank" rel="noopener">Ayuda</a></p>
-</main>
-<nav id="tabs" hidden><button data-t="home" type="button" class="on"><svg class="ic ic-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>Inicio</button><button data-t="products" type="button"><svg class="ic ic-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg>Productos</button><button data-t="orders" type="button"><svg class="ic ic-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Pedidos</button><button data-t="money" type="button"><svg class="ic ic-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Ganancias</button><button data-t="ship" type="button"><svg class="ic ic-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h11v10H2zM13 9h4.5L21 12.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Mi envío</button></nav>
+  <section id="tab-config" hidden><div id="clist"></div></section>
+  </main>
+<nav id="tabs" hidden><img src="/tema/logo.webp" alt=""><button data-t="home" type="button" data-ic="home">Inicio</button><button data-t="products" type="button" data-ic="box">Productos</button><button data-t="orders" type="button" data-ic="bag">Pedidos</button><button data-t="money" type="button" data-ic="money">Ganancias</button><button data-t="ship" type="button" data-ic="truck">Mi envío</button></nav>
 <script type="module" src="./vpanel.js"></script>
 </body>
 </html>

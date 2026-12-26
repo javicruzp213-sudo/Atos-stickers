@@ -6,8 +6,8 @@
   "scope": "/vendedor-panel",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1a1033",
-  "theme_color": "#1a1033",
+  "background_color": "#0d0d10",
+  "theme_color": "#0d0d10",
   "lang": "es-MX",
   "icons": [
     {
