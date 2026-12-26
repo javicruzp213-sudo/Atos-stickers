@@ -158,7 +158,7 @@
   .m-help a { flex: none; background: #fff; color: #17151f; border-radius: 999px; padding: 9px 16px; font-size: 12.5px; }
 }
 @media (max-width: 899px) {
-  #compras #comprasTabs { display: flex !important; flex-wrap: nowrap !important; }
+  #compras #comprasTabs { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto !important; }
   #compras #comprasTabs button { flex: 0 0 auto !important; width: auto !important; }
   #catalogo .cat-grid .cat-bar { display: flex !important; width: 100%; }
   #catalogo .cat-grid .cat-bar select { flex: 1 1 0 !important; width: 100% !important; max-width: none !important; }

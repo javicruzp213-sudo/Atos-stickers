@@ -1,0 +1,100 @@
+/* ASTOZ · el diseño nuevo en laptop y computadora (900px o más). En teléfono manda movil.css. */
+@media (min-width: 900px) {
+  body { background: #f4f3f8; font-family: "Plus Jakarta Sans", Inter, sans-serif; }
+
+  /* Encabezado claro */
+  header, .navidad header { background: #fff !important; border-bottom: 1px solid #e8e6ef; color: #17151f; }
+  .nv-lights, .nv-snow, .nv-toggle { display: none !important; }
+  header a.brand.logo { background: none !important; width: auto !important; height: auto !important; filter: none !important; display: flex !important; align-items: center; margin: 0; font: 800 30px/1 "Plus Jakarta Sans", Inter, sans-serif !important; font-style: normal !important; letter-spacing: -.6px; color: #17151f; text-indent: 0; }
+  header a.brand.logo > * { display: none !important; }
+  header a.brand.logo::before { content: "ASTOZ" !important; display: inline !important; position: static !important; }
+  header a.brand.logo::after { content: "." !important; display: inline !important; position: static !important; background: none !important; width: auto !important; height: auto !important; transform: none !important; color: #6d28d9; }
+  header .hd-search { background: #f4f3f8 !important; border: 1.5px solid #ddd9ea !important; color: #17151f; }
+  header .hd-search input { color: #17151f !important; }
+  header .hd-search svg { color: #66636f; }
+  header .iconbtn { color: #17151f !important; }
+  header .accountbtn { background: #ebe4fd !important; border-color: #cdbdf8 !important; color: #6d28d9 !important; }
+  header .vdiv, header .nav-divider { background: #e8e6ef !important; }
+
+  /* Portada */
+  .m-hero.m-only { display: grid; }
+  .home-top .hx, .home-top .tape, .home-top .perks, .home-top .quick { display: none !important; }
+
+  /* Categorías y productos */
+  #chips[hidden] { display: flex !important; }
+  #chips { gap: 8px; }
+  #chips .chip { background: #fff; border: 1px solid #dddae8; color: #17151f; border-radius: 999px; padding: 9px 18px; font-size: 14px; text-decoration: none; white-space: nowrap; }
+  #chips .chip.on { background: #6d28d9; border-color: #6d28d9; color: #fff; }
+  #chips .m-chip { display: inline-block; }
+
+  /* Personaliza y Vende */
+  #personaliza > .m-only { display: block; }
+  body[data-view="inicio"] #personaliza { display: none !important; }
+  #personaliza > .wrap, .cz-page, .sell-wrap .sellband { display: none !important; }
+  .m-pulpo { display: none !important; }
+  .m-tag { display: inline-block; justify-self: start; background: #ebe4fd; color: #6d28d9; border-radius: 8px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; letter-spacing: .2px; }
+  .m-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; background: #6d28d9; color: #fff; font: 700 15px "Plus Jakarta Sans", Inter, sans-serif; padding: 14px 24px; text-decoration: none; cursor: pointer; }
+  .m-wide { width: 100%; }
+  .m-dark { background: #17151f; color: #fff; border-radius: 20px; font-family: "Plus Jakarta Sans", Inter, sans-serif; box-shadow: 0 8px 22px rgba(23,21,31,.2); }
+  .m-dark > img { display: block; width: 100%; border-radius: 14px; }
+  .m-dark h2 { color: #fff; } .m-dark h2::before { display: none !important; }
+  .m-dark > p { color: #cbc8d6; }
+  .m-fin { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .m-fin button { height: 50px; border: 2px solid transparent; border-radius: 10px; color: #fff; font: 700 14px "Plus Jakarta Sans", Inter, sans-serif; text-shadow: 0 1px 4px #000; cursor: pointer; }
+  .m-fin [data-fin="Vinilo brillante"] { background: linear-gradient(135deg, #d9d9de 10%, #6c6b73 55%, #bdbcc4); }
+  .m-fin [data-fin="Vinilo mate"] { background: linear-gradient(135deg, #5b5964, #2c2a35); }
+  .m-fin [data-fin="Vinilo holográfico"] { background: linear-gradient(120deg, #f7b2e6, #9bd8ff 35%, #b9f5c9 60%, #ffe3a3 80%, #c9a8ff); }
+  .m-fin button[aria-pressed="true"] { border-color: #a78bfa; }
+  .m-upload { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; padding: 14px; border: 1.5px dashed #6f6b80; border-radius: 10px; background: #24222e; color: #fff; font: 600 14px "Plus Jakarta Sans", Inter, sans-serif; cursor: pointer; }
+  .m-upload .m-ico { display: inline-block; width: 18px; height: 18px; background: currentColor; -webkit-mask: url(i-photo.png) center / contain no-repeat; mask: url(i-photo.png) center / contain no-repeat; }
+  .m-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+  .m-steps li { display: flex; align-items: center; gap: 12px; background: #fff; color: #17151f; border-radius: 10px; padding: 11px 14px; font-size: 14px; }
+  .m-steps b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #ebe4fd; color: #6d28d9; font-size: 12px; }
+  .m-dark small { text-align: center; color: #cbc8d6; font-size: 12.5px; }
+
+  /* Don Pulpo navideño */
+  .navidad .ai-launcher { background: none !important; border: 0 !important; box-shadow: none !important; width: 84px; height: auto; padding: 0; flex-direction: column; gap: 0; }
+  .navidad .ai-launcher img { content: url(pulpo-navidad.webp); width: 80px !important; height: auto !important; border: 0 !important; border-radius: 0 !important; background: none !important; }
+
+  /* Catálogo */
+  .navidad #catalogo > .wrap::before { content: "Colección Navideña · Envío a todo México"; display: flex; align-items: center; min-height: 110px; margin-bottom: 22px; padding: 0 28px; border-radius: 18px; color: #fff; font-weight: 800; font-size: 22px; background: url(coleccion.webp) right center / auto 100% no-repeat, #17151f; }
+  .m-banner { display: none !important; }
+  #catalogo .gcard { border-radius: 16px; padding: 8px; background: #fff; }
+  #catalogo .gimg { position: relative; border-radius: 12px; overflow: hidden; }
+  .navidad #catalogo .gimg::before, .navidad #catalogo .gimg::after { content: ""; position: absolute; width: 40%; aspect-ratio: 97 / 76; background: url(rama.jpg) center / cover; mix-blend-mode: multiply; pointer-events: none; z-index: 1; }
+  .navidad #catalogo .gimg::before { left: 0; top: 0; transform: rotate(180deg); }
+  .navidad #catalogo .gimg::after { right: 0; bottom: 0; }
+  #catalogo .gimg .gtag, #catalogo .gimg .fav { z-index: 2; }
+
+  /* Carrito */
+  .fsb { display: grid; grid-template-columns: 38px 1fr; column-gap: 12px; align-items: center; }
+  .fsb::before { content: ""; grid-row: span 2; width: 38px; height: 38px; background: url(caja.jpg) center / contain no-repeat; mix-blend-mode: multiply; }
+  .cart-mode .ck:has(.ck-items) .guarantee { background: url(luces.webp) right center / auto 100% no-repeat, #17151f; color: #fff; text-align: left; }
+  .cart-mode .ck .guarantee::before { content: ""; border-radius: 0; background: #22c55e; -webkit-mask: url(i-shield.png) center / contain no-repeat; mask: url(i-shield.png) center / contain no-repeat; }
+
+  /* Mis compras */
+  #compras .pg-head { position: relative; }
+  .navidad #compras .pg-head::after { content: ""; position: absolute; right: 0; top: -12px; width: 110px; height: 116px; background: url(pulpo-navidad.webp) center / contain no-repeat; }
+  #compras .wrap > button { display: inline-flex !important; align-items: center; justify-content: center; gap: 9px; background: #ebe4fd !important; color: #6d28d9 !important; border: 1px solid #cdbdf8 !important; }
+  #compras .wrap > button::before { content: ""; flex: none; width: 19px; height: 19px; background: currentColor; -webkit-mask: url(i-bell.png) center / contain no-repeat; mask: url(i-bell.png) center / contain no-repeat; }
+  .m-help.m-only { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 18px; padding: 20px 22px; border-radius: 14px; color: #fff; font-size: 15px; font-weight: 700; background: #17151f; }
+  .navidad .m-help { background: url(luces.webp) right center / auto 100% no-repeat, #17151f; }
+  .m-help a { flex: none; background: #fff; color: #17151f; border-radius: 999px; padding: 10px 20px; font-size: 13.5px; margin-right: 0; }
+}
+
+/* ===== Portada, Personaliza y Vende en dos columnas (tablet y laptop) ===== */
+@media (min-width: 700px) {
+  .m-hero.m-only { display: grid; grid-template-columns: 5fr 7fr; grid-template-rows: 1fr auto auto auto auto 1fr; column-gap: 28px; width: min(1240px, calc(100% - 32px)); height: clamp(320px, 30vw, 420px); margin: 18px auto 6px; padding: 0; background: #fff; border: 1px solid #e8e6ef; border-radius: 22px; overflow: hidden; font-family: "Plus Jakarta Sans", Inter, sans-serif; }
+  .m-hero > * { grid-column: 1; justify-self: start; margin-left: 28px !important; }
+  .m-hero > .m-tag { grid-row: 2; }
+  .m-hero h2 { grid-row: 3; margin: 14px 0 10px; font-size: clamp(28px, 3.6vw, 46px); line-height: 1.12; letter-spacing: -1px; font-weight: 800; color: #17151f; }
+  .m-hero p { grid-row: 4; margin: 0; color: #55525f; font-size: 16px; }
+  .m-hero .m-photo { display: contents; }
+  .m-hero .m-photo img { grid-column: 2; grid-row: 1 / -1; width: 100%; height: 100%; min-height: 0; object-fit: cover; -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%); mask-image: linear-gradient(90deg, transparent, #000 18%); }
+  .m-hero .m-photo .m-btn { position: static; grid-column: 1; grid-row: 5; justify-self: start; margin: 18px 0 0 28px; }
+
+  #personaliza .m-dark, .sell-wrap > .m-dark.m-only { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; row-gap: 12px; align-content: center; width: min(1240px, calc(100% - 32px)); margin: 18px auto; padding: 28px; }
+  #personaliza .m-dark > *, .sell-wrap > .m-dark > * { grid-column: 2; margin: 0; }
+  #personaliza .m-dark > img, .sell-wrap > .m-dark > img { grid-column: 1; grid-row: 1 / span 6; height: 100%; min-height: 300px; object-fit: cover; }
+  #personaliza .m-dark h2, .sell-wrap > .m-dark h2 { margin: 0; font-size: 28px; line-height: 1.2; letter-spacing: -.6px; }
+}
