@@ -432,7 +432,8 @@ async function panel(b) {
     }).sort((a, z) => z.createdAt - a.createdAt);
     const pd = await db().collection('vendorDocs').where('status', '==', 'registrado').get().catch(() => ({ docs: [] }));
     const payouts = pd.docs.filter(d => d.data().kind === 'payout' && d.data().uid === uid).map(d => ({ amount: d.data().amount, reference: d.data().reference || '', at: d.data().createdAt })).sort((a, z) => z.at - a.at);
-    return { orders, commission, payouts };
+    const boxes = await require('../skydropx/_boxes').getBoxes();
+    return { orders, commission, payouts, boxes };
   }
   if (b.action === 'cashdone') {
     // El cliente llega al local, dice su codigo y el vendedor cobra en efectivo y entrega
@@ -535,9 +536,12 @@ async function panel(b) {
     });
     const mineItems = (o.items || []).filter(i => i.sellerId === uid), qty = mineItems.reduce((n, i) => n + i.qty, 0), amount = mineItems.reduce((n, i) => n + i.price * i.qty, 0);
     try {
+      // La caja sale de la misma lista con la que se cotizó al cliente; el vendedor puede elegir otra si empacó distinto
+      const { getBoxes, boxFor } = require('../skydropx/_boxes'), boxes = await getBoxes();
+      const box = boxes.find(x => x.name === b.box) || boxFor(boxes, qty) || boxes[boxes.length - 1];
       const r = await require('../skydropx/_buy').buyLabel({
         order: { name: o.name, phone: o.phone, address: o.address, email: o.email, carrier: o.carrier, total: amount },
-        box: { length: 23, width: 16, height: Math.min(12, 2 + Math.floor(qty / 20)), weight: Math.min(5, Math.max(0.3, 0.1 + qty * 0.02)) },
+        box,
         origin: vendor.origin
       });
       const rec = { carrier: r.carrier, tracking: r.trackingNumber, trackingUrl: r.trackingUrl, labelUrl: r.labelUrl, shipmentId: r.shipmentId, cost: r.cost, auto: true, at: Date.now() };

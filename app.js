@@ -11,6 +11,11 @@ const db = getFirestore(fbApp);
 initAccount(fbApp, db);
 const $ = id => document.getElementById(id);
 let products = [];
+// Catálogo ordenado: primero ASTOZ y luego cada tienda junta; dentro de ella por categoría y nombre
+const tidy = list => {
+  const key = p => [sellerName(p) === 'ASTOZ' ? '' : sellerName(p), (p.category || '').trim(), (p.name || '').trim()];
+  return [...list].sort((a, b) => { const x = key(a), y = key(b); return x.reduce((r, v, i) => r || v.localeCompare(y[i], 'es', { numeric: true, sensitivity: 'base' }), 0); });
+};
 let settings = { ...defaults };
 let colors = []; // colores que decide el admin
 const colorHex = n => colors.find(c => c.name === n)?.hex || '#999';
@@ -708,7 +713,7 @@ async function placeOrder(e) {
     const data = await res.json().catch(() => ({}));
     if (res.status === 409 || res.status === 422) {
       // Cambió stock, precio o envío: se recarga el catálogo y el carrito muestra lo vigente
-      try { const fresh = await getDocs(collection(db, 'products')); products = (await visibleOnly(fresh.docs.map(d => ({ id: d.id, ...d.data() })))); renderProducts(); } catch {}
+      try { const fresh = await getDocs(collection(db, 'products')); products = tidy(await visibleOnly(fresh.docs.map(d => ({ id: d.id, ...d.data() })))); renderProducts(); } catch {}
       quote = null;
       if (/cup[oó]n/i.test(data.error || '')) coupon = null;
       window.openCart();
@@ -829,13 +834,13 @@ initCompras(db, () => settings);
 const CACHE_KEY = 'astoz_cat_v1';
 try {
   const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-  if (c && Date.now() - c.at < 864e5 && Array.isArray(c.products) && c.products.length) { settings = { ...defaults, ...c.settings }; colors = c.colors || []; products = c.products; renderProducts(); }
+  if (c && Date.now() - c.at < 864e5 && Array.isArray(c.products) && c.products.length) { settings = { ...defaults, ...c.settings }; colors = c.colors || []; products = tidy(c.products); renderProducts(); }
 } catch {}
 try {
   const [list, config, palette] = await Promise.all([getDocs(collection(db, 'products')), getDoc(doc(db, 'settings', 'store')), getDoc(doc(db, 'settings', 'colors')).catch(() => null)]);
   colors = palette?.exists() ? (palette.data().list || []) : [];
   settings = { ...defaults, ...(config.exists() ? config.data() : {}) };
-  products = await visibleOnly(list.docs.map(d => ({ id: d.id, ...d.data() }))); // se ocultan los de vendedores sin aprobar o sin cuota al corriente
+  products = tidy(await visibleOnly(list.docs.map(d => ({ id: d.id, ...d.data() })))); // se ocultan los de vendedores sin aprobar o sin cuota al corriente
   // quita del carrito lo que ya no existe o se agotó (si no, el contador no coincide con el carrito)
   const valid = totals().lines;
   const before = cart.length;

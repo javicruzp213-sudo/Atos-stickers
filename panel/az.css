@@ -187,3 +187,4 @@ body:has(#login:not([hidden])) #err:not(:empty) { position: fixed; left: 12px; r
 .brand img, nav > img, .promo img { mix-blend-mode: lighten; }
 .chart svg { max-width: 520px; margin: 0 auto; }
 .ax[data-th="vendedor"] { background: radial-gradient(55% 48% at 10% 18%, rgba(182,245,0,.2), transparent 70%), linear-gradient(160deg, #0d0d10, #17171c); }
+.boxsel { margin-bottom: 4px; font-size: 16px; }

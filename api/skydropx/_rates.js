@@ -1,30 +1,10 @@
 const { skydropx } = require('./_client');
-
-// Los mismos paquetes iniciales de config.js, por si aún no se guardan en el panel
-const DEFAULTS = [
-  { name: 'Sobre', maxPieces: 20, length: 23, width: 16, height: 2, weight: 0.3 },
-  { name: 'Caja chica', maxPieces: 100, length: 25, width: 20, height: 10, weight: 1 }
-];
-const STORE = 'https://firestore.googleapis.com/v1/projects/atos-sticker/databases/(default)/documents/settings/store';
-
-async function getPackages() {
-  const res = await fetch(STORE);
-  if (res.status === 404) return DEFAULTS;
-  if (!res.ok) throw new Error('No se pudo leer la configuración: ' + res.status);
-  const values = (await res.json()).fields?.packages?.arrayValue?.values;
-  if (!values) return DEFAULTS;
-  const num = v => Number(v.integerValue ?? v.doubleValue);
-  return values.map(({ mapValue: { fields: f } }) => ({
-    name: f.name.stringValue, maxPieces: num(f.maxPieces),
-    length: num(f.length), width: num(f.width), height: num(f.height), weight: num(f.weight)
-  }));
-}
-
+const { getBoxes, boxFor } = require('./_boxes');
 
 // Cotiza el envío más barato para un destino y número de piezas (la usan la cotización y la creación del pedido)
 async function getRates({ zip_to, state, city, neighborhood, pieces }) {
   const env = process.env;
-  const box = (await getPackages()).sort((a, b) => a.maxPieces - b.maxPieces).find(b => pieces <= b.maxPieces);
+  const box = boxFor(await getBoxes(), pieces);
   if (!box) throw Object.assign(new Error('Pedido demasiado grande'), { code: 422 });
   const { length, width, height, weight } = box;
   let quote = await skydropx('/api/v1/quotations', {

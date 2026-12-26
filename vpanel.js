@@ -6,7 +6,7 @@ import { firebaseConfig, money, esc } from './config.js';
 
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
-let palette = [], products = [], me = null, orders = [];
+let palette = [], products = [], me = null, orders = [], boxes = [];
 const IC = {
   home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
   box: '<path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/>',
@@ -207,7 +207,7 @@ async function loadHome() {
   installCard();
   try {
     const [pr, od] = await Promise.all([api({ action: 'products' }), api({ action: 'orders' })]);
-    products = pr.products; orders = od.orders; me.payouts = od.payouts || [];
+    products = pr.products; orders = od.orders; boxes = od.boxes || []; me.payouts = od.payouts || [];
     const net = total(orders, o => o.net), gross = total(orders.filter(sold), o => o.amount), deps = me.payouts;
     const tile = (go, ic, label, val, tr) => `<button class="kc" data-go="${go}" type="button">${I(ic)}<span><span>${label}</span><b>${val}</b>${tr}</span></button>`;
     const recent = orders.slice(0, 4).map(o => { const st = ostat(o); return `<button class="ro" data-go="orders" type="button">${thumb(o)}<span class="ro-t"><strong>${esc(o.folio)}</strong><small>${when(o.createdAt)}</small></span><span class="pill ${st[1]}">${st[0]}</span>${I('go')}</button>`; }).join('');
@@ -300,6 +300,7 @@ function drawOrders() {
   if (!chips.some(c => c[0] === ofil)) ofil = 'all';
   const list = orders.filter(o => (ofil === 'all' || ostat(o)[2] === ofil) && (!q || [o.folio, o.name, ...o.items.map(i => i.name)].join(' ').toLowerCase().includes(q)));
   const open = new Set([...$('olist').querySelectorAll('details.oc[open]')].map(d => d.dataset.id));
+  const chosen = [...$('olist').querySelectorAll('[data-box]')].map(x => [x.dataset.box, x.value]);
   $('olist').innerHTML = (orders.length ? `<div class="chips">${chips.map(c => `<button type="button" class="chip${c[0] === ofil ? ' on' : ''}" data-f="${c[0]}">${c[1]} (${c[2]})</button>`).join('')}</div>` : '') + '<div class="rows">' + (list.map(o => {
     const st = ostat(o);
     return `<details class="oc" data-id="${esc(o.id)}"${open.has(o.id) ? ' open' : ''}><summary class="ro">${thumb(o)}<span class="ro-t"><strong>${esc(o.folio)}</strong><small>${when(o.createdAt)}</small></span><span class="ro-a"><b>${money(o.amount)}</b><span class="pill ${st[1]}">${st[0]}</span></span>${I('go')}</summary><div class="oc-b">
@@ -307,11 +308,18 @@ function drawOrders() {
     <p class="muted"><strong>${esc(o.name)}</strong> · ${esc(o.phone)}<br>${esc(o.address)}</p>
     ${o.pickup && o.status === 'entregado' ? `<p class="note">Cobrado en efectivo y entregado. Ese dinero es tuyo: ASTOZ no lo deposita.</p>` : o.pickup ? `<form data-cash="${esc(o.id)}"><p class="muted">El cliente recoge y paga en efectivo en tu local. Pídele su <strong>código de pedido</strong> (empieza con REF), escríbelo y cóbrale ${money(o.amount)}.</p><input name="code" required maxlength="14" placeholder="Código del cliente (REF…)" autocomplete="off" autocapitalize="characters" class="up"><button class="main" type="submit">Cobrar y entregar</button></form>` : o.ship ? `<p class="muted">${esc(o.ship.carrier)}${o.ship.tracking ? ' · ' + esc(o.ship.tracking) : ' · preparando guía…'}</p>
       <div class="acts">${o.ship.labelUrl ? `<a class="main" href="${esc(o.ship.labelUrl)}" target="_blank" rel="noopener">Descargar guía</a>` : ''}${o.ship.trackingUrl ? `<a class="alt" href="${esc(o.ship.trackingUrl)}" target="_blank" rel="noopener">Rastrear</a>` : ''}</div>`
-    : `<button class="main" data-guide="${esc(o.id)}" type="button">${o.buying ? 'Generando guía…' : 'Generar guía'}</button>
+    : `${boxSelect(o)}<button class="main" data-guide="${esc(o.id)}" type="button">${o.buying ? 'Generando guía…' : 'Generar guía'}</button>
       <details class="own"><summary>Ya tengo mi propia guía</summary><form data-ship="${esc(o.id)}"><label>Paquetería</label><input name="carrier" required maxlength="40" placeholder="Estafeta"><label>No. de guía</label><input name="tracking" required maxlength="40"><button class="alt" type="submit">Guardar guía</button></form></details>`}
     </div></details>`;
   }).join('') || '<div class="card empty">' + (orders.length ? 'No hay pedidos en esta vista.' : 'Aún no tienes pedidos pagados.<br>Cuando un cliente compre y ASTOZ confirme su pago, aparecen aquí.') + '</div>') + '</div>'
     + (cnt('sent') && ofil !== 'sent' ? `<button class="banner" type="button" data-f="sent">${I('truck')}<span><strong>Seguimiento de envíos</strong>Revisa la guía y el rastreo de tus pedidos enviados.</span>${I('go')}</button>` : '');
+  chosen.forEach(([id, v]) => { const x = $('olist').querySelector(`[data-box="${CSS.escape(id)}"]`); if (x) x.value = v; });
+}
+// Caja con la que se genera la guía: viene elegida la que corresponde a la cantidad de stickers
+function boxSelect(o) {
+  if (!boxes.length) return '';
+  const qty = o.items.reduce((n, i) => n + Number(i.qty), 0), def = boxes.find(b => qty <= b.maxPieces) || boxes[boxes.length - 1];
+  return `<label>Caja que vas a usar</label><select data-box="${esc(o.id)}" class="boxsel">${boxes.map(b => `<option value="${esc(b.name)}"${b === def ? ' selected' : ''}>${esc(b.name)} · ${b.length} × ${b.width} × ${b.height} cm · ${b.weight} kg</option>`).join('')}</select>`;
 }
 // Ventas por día de los últimos 7 días
 function chart() {
@@ -340,7 +348,7 @@ function drawMoney() {
 }
 async function loadOrders() {
   if (!$('olist').innerHTML) $('olist').innerHTML = $('mlist').innerHTML = '<p class="wait-msg"><span class="spin"></span> Cargando…</p>';
-  try { if (!products.length) products = (await api({ action: 'products' }).catch(() => ({ products: [] }))).products; const r = await api({ action: 'orders' }); orders = r.orders; me.commission = r.commission; me.payouts = r.payouts || []; } catch (e) { return err(e.message); }
+  try { if (!products.length) products = (await api({ action: 'products' }).catch(() => ({ products: [] }))).products; const r = await api({ action: 'orders' }); orders = r.orders; boxes = r.boxes || []; me.commission = r.commission; me.payouts = r.payouts || []; } catch (e) { return err(e.message); }
   const stuck = orders.filter(o => o.ship?.incomplete);
   if (stuck.length && !loadOrders.retry) { loadOrders.retry = 1; Promise.all(stuck.map(o => api({ action: 'refresh', orderId: o.id }).catch(() => {}))).then(() => { setTimeout(() => { loadOrders.retry = 0; }, 20000); loadOrders(); }); }
   drawOrders(); drawMoney();
@@ -364,9 +372,10 @@ $('olist').onsubmit = async e => {
 $('olist').onclick = async e => {
   const fc = e.target.closest('[data-f]'); if (fc) { ofil = fc.dataset.f; return drawOrders(); }
   const b = e.target.closest('[data-guide]'); if (!b) return;
-  if (!confirm('Se generará la guía con la paquetería más barata y su costo se descontará de tus ganancias. ¿Continuar?')) return;
+  const box = b.parentElement.querySelector('[data-box]')?.value;
+  if (!confirm(`Se generará la guía${box ? ` para la caja "${box}"` : ''} con la paquetería más barata y su costo se descontará de tus ganancias. ¿Continuar?`)) return;
   b.disabled = true; b.textContent = 'Generando guía…'; err();
-  try { await api({ action: 'guide', orderId: b.dataset.guide }); } catch (x) { err(x.message); }
+  try { await api({ action: 'guide', orderId: b.dataset.guide, box }); } catch (x) { err(x.message); }
   loadOrders();
 };
 async function loadProfile() {
