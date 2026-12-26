@@ -89,6 +89,7 @@ function toggleFav(id) {
   try { localStorage.setItem('atos_fav', JSON.stringify(favs)); } catch {}
   syncFavs();
 }
+window.toggleFav = id => toggleFav(id);
 function syncFavs() {
   document.querySelectorAll('[data-fav]').forEach(b => { const on = isFav(b.dataset.fav); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   $('favBtn')?.classList.toggle('has', favs.length > 0);
@@ -228,6 +229,7 @@ function renderProducts() {
   $('featuredMore').hidden = chip !== 'Todos' || products.length <= FEATURED;
   $('featuredMore').textContent = `Ver todo el catálogo (${products.length}) →`;
   window.filterProducts?.();
+  document.dispatchEvent(new Event('atos-data'));
 }
 
 const sameLine = (i, id, color) => i.id === id && (i.color || '') === (color || '');
@@ -563,10 +565,12 @@ function renderCart() {
   </div>`);
 }
 
+const stepsBar = n => `<ol class="az-steps">${['Envío', 'Datos', 'Confirmar'].map((t, i) => `<li data-n="${i + 1}" class="${i < n ? 'on' : ''}">${t}</li>`).join('')}</ol>`;
 function renderShipStep(t) {
   cartModal(`<div class="ck">
     <button type="button" class="ck-back" data-back>← Tu carrito</button>
-    <div class="ck-head"><div><h2>¿A dónde lo enviamos?</h2><span>Paso 1 de 2</span></div></div>
+    <div class="ck-head"><div><h2>Finalizar compra</h2><span>¿A dónde lo enviamos?</span></div></div>
+    ${stepsBar(1)}
     ${shippingForm()}
   </div>`);
   $('shipForm')?.addEventListener('submit', getShipping);
@@ -575,7 +579,8 @@ function renderShipStep(t) {
 function renderDataStep(t) {
   cartModal(`<div class="ck">
     <button type="button" class="ck-back" data-back>← Tu carrito</button>
-    <div class="ck-head"><div><h2>Tus datos</h2><span>Paso 2 de 2 · último paso</span></div></div>
+    <div class="ck-head"><div><h2>Finalizar compra</h2><span>Tus datos · último paso</span></div></div>
+    ${stepsBar(2)}
     <div class="ck-mini"><span>${t.pieces} ${t.pieces === 1 ? 'producto' : 'productos'}${t.discount ? ` · cupón −${Number(t.coupon.percent)}%` : ''}${t.pickup ? ' · recoges en el local' : t.free ? ' · envío gratis' : t.rate ? ` · envío ${money(t.shipping)}` : ''}</span><strong>${money(t.total)}</strong></div>
     <form id="orderForm">
       <div class="field"><label>Nombre completo</label><input name="name" required maxlength="80" autocomplete="name"></div>
