@@ -134,16 +134,32 @@ async function subscribePush() {
   if (!sub) { const { publicKey } = await (await fetch('/api/push')).json(), raw = atob(publicKey.replace(/-/g, '+').replace(/_/g, '/')); sub = await w.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) }); }
   await api({ action: 'pushsub', subscription: sub.toJSON() });
 }
+function pushReady(box) {
+  box.hidden = false;
+  box.innerHTML = '<div><strong>Avisos activados ✓</strong>En este dispositivo te avisaremos de cada pedido nuevo.</div><button id="testPush" type="button">Probar</button>';
+}
 function pushCard() {
   const box = $('pushCard'); if (!box) return;
-  if (pushOK && Notification.permission === 'granted') { subscribePush().catch(() => {}); return; } // ya activados: solo liga este celular a tu tienda
+  if (pushOK && Notification.permission === 'granted') { // ya activados: liga este dispositivo a tu tienda y deja probarlo
+    subscribePush().then(() => pushReady(box), () => { box.hidden = false; box.innerHTML = '<div><strong>Avisos sin conectar</strong>No se pudo registrar este dispositivo.</div><button id="doPush" type="button">Reintentar</button>'; });
+    return;
+  }
   box.hidden = false;
-  box.innerHTML = pushOK ? '<div><strong>Entérate al instante de cada pedido</strong>Activa los avisos y te llegan al celular cuando alguien compre.</div><button id="doPush" type="button">Activar</button>' : '<div><strong>Avisos de pedidos</strong>En iPhone: toca Compartir, “Agregar a pantalla de inicio” y abre el panel desde ahí para activarlos.</div>';
+  box.innerHTML = pushOK ? '<div><strong>Entérate al instante de cada pedido</strong>Activa los avisos y te llegan a este dispositivo cuando alguien compre.</div><button id="doPush" type="button">Activar</button>' : '<div><strong>Avisos de pedidos</strong>En iPhone: toca Compartir, “Agregar a pantalla de inicio” y abre el panel desde ahí para activarlos.</div>';
 }
+document.addEventListener('click', async e => {
+  if (e.target.id !== 'testPush') return;
+  const b = e.target, text = b.parentElement.querySelector('div'); b.disabled = true;
+  try {
+    const { sent } = await api({ action: 'pushtest' });
+    text.innerHTML = `<strong>Prueba enviada a ${Number(sent)} dispositivo${sent === 1 ? '' : 's'}</strong>Si no aparece aquí, revisa que las notificaciones del navegador estén permitidas en los ajustes del equipo.`;
+  } catch { text.innerHTML = '<strong>No se pudo enviar la prueba</strong>Revisa tu internet e inténtalo de nuevo.'; }
+  b.disabled = false;
+});
 document.addEventListener('click', async e => {
   if (e.target.id !== 'doPush') return;
   const b = e.target; b.disabled = true;
-  try { if (await Notification.requestPermission() !== 'granted') throw new Error('permiso'); await subscribePush(); $('pushCard').innerHTML = '<div><strong>Avisos activados ✓</strong>Te avisaremos de cada pedido nuevo en este celular.</div>'; }
+  try { if (await Notification.requestPermission() !== 'granted') throw new Error('permiso'); await subscribePush(); pushReady($('pushCard')); }
   catch (x) { b.disabled = false; $('pushCard').querySelector('div').insertAdjacentHTML('beforeend', '<br><span style="color:#b91c1c">' + (x.message === 'permiso' ? 'Permite las notificaciones en tu navegador y vuelve a tocar.' : 'No se pudo activar. Intenta de nuevo.') + '</span>'); }
 });
 async function loadHome() {
@@ -231,7 +247,7 @@ const mx = n => money(Math.abs(n));
 let ofil = 'all';
 function drawOrders() {
   const cnt = k => orders.filter(o => ostat(o)[2] === k).length;
-  const chips = [['all', 'Todos', orders.length], ['todo', 'Por enviar', cnt('todo')], ['sent', 'Enviados', cnt('sent')], ['pick', 'Recoge en local', cnt('pick')], ['done', 'Entregados', cnt('done')]].filter(c => c[0] === 'all' || c[2] || (innerWidth < 900 && (c[0] === 'todo' || c[0] === 'done')));
+  const chips = [['all', 'Todos', orders.length], ['todo', 'Por enviar', cnt('todo')], ['sent', 'Enviados', cnt('sent')], ['pick', 'Recoge en local', cnt('pick')], ['done', 'Entregados', cnt('done')]].filter(c => c[0] === 'all' || c[2] || c[0] === 'todo' || c[0] === 'done');
   if (!chips.some(c => c[0] === ofil)) ofil = 'all';
   const list = orders.filter(o => ofil === 'all' || ostat(o)[2] === ofil);
   $('olist').innerHTML = (orders.length ? `<div class="chips">${chips.map(c => `<button type="button" class="chip${c[0] === ofil ? ' on' : ''}" data-f="${c[0]}">${c[1]}<b>${c[2]}</b></button>`).join('')}</div>` : '') + (list.map(o => {

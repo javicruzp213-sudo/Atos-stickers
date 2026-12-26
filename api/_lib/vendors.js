@@ -465,11 +465,15 @@ async function panel(b) {
     return { ok: true };
   }
   if (b.action === 'pushsub') {
-    // Este celular recibirá los avisos de pedidos de la tienda
+    // Este dispositivo recibirá los avisos de pedidos de la tienda
     const push = require('./push');
     if (!push.validSubscription(b.subscription || {})) throw fail(400, 'Suscripción no válida');
     await push.subscribe(b.subscription, { vendor: uid, orderIds: [] });
     return { ok: true };
+  }
+  if (b.action === 'pushtest') {
+    // Aviso de prueba a todos los dispositivos de la tienda que activaron avisos
+    return { sent: await require('./push').toVendor(uid, '🔔 Aviso de prueba', 'Este dispositivo sí recibe los avisos de tu tienda.') };
   }
   if (b.action === 'pickup') {
     // Local donde los clientes recogen y pagan en efectivo (se publica para el mapa de la tienda)
