@@ -59,6 +59,7 @@ module.exports = {
   toVendor: (uid, title, body, url = '/vendedor-panel.html') => send(c => c.where('vendor', '==', uid), { title: `Mi tienda · ${title}`, body, url, icon: '/icon-vendedor-192.png' }),
   toAdmins: (title, body, url = '/admin.html') => send(c => c.where('admin', '==', true), { title: `Admin · ${title}`, body, url, icon: '/icon-admin-192.png' }),
   toCustomer: (orderId, title, body) => send(c => c.where('orders', 'array-contains', orderId), { title: `Tu compra · ${title}`, body, url: '/#compras' }),
+  toFollowers: (store, title, body) => send(c => c.where('follows', 'array-contains', store), { title: `Tiendas que sigues · ${title}`, body, url: `/#tienda/${encodeURIComponent(store)}`, icon: '/logo-astoz.png' }),
   // Al cerrar sesión en el panel, ese dispositivo deja de recibir los avisos de la tienda
   async removeVendor(endpoint, uid) {
     const ref = db().collection('pushSubs').doc(crypto.createHash('sha256').update(String(endpoint || '')).digest('hex'));

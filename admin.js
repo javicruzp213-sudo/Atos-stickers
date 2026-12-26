@@ -606,6 +606,10 @@ async function compress(file) {
   throw new Error('La imagen es demasiado pesada');
 }
 
+// Aviso a los seguidores de la tienda (no detiene el guardado si falla)
+const announce = async id => {
+  try { await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` }, body: JSON.stringify({ announce: id }) }); } catch (e) { console.warn('Seguidores:', e); }
+};
 $('productForm').onsubmit = async e => {
   e.preventDefault();
   const f = e.target.elements;
@@ -631,6 +635,7 @@ $('productForm').onsubmit = async e => {
       ...(old?.sellerId && { sellerId: old.sellerId }), ...(old?.pending && { pending: true }),
       image: f.file.files[0] ? await compress(f.file.files[0]) : old?.image || ''
     });
+    if (!old) announce(ref.id);
     e.target.reset();
     f.id.value = '';
     await load();
@@ -1319,7 +1324,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('click', async e => {
   const id = e.target.closest('[data-approve]')?.dataset.approve;
   if (!id) return;
-  try { await updateDoc(doc(db, 'products', id), { pending: false }); await load(); } catch (err) { fail(err); }
+  try { await updateDoc(doc(db, 'products', id), { pending: false }); announce(id); await load(); } catch (err) { fail(err); }
 });
 
 async function loadPayments(n) {

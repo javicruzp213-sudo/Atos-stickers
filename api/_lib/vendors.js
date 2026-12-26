@@ -431,6 +431,8 @@ async function panel(b) {
       data.pending = !!o.pending || newCat || name !== o.name || data.details !== (o.details || '') || data.image !== (o.image || '');
       if (data.pending) await review();
       await old.ref.set(data);
+      const follows = require('./follows');
+      await (!o.pending ? follows.seen(old.id) : data.pending ? null : follows.announce(old.id))?.catch(e => console.warn('Seguidores:', e.message));
       return { id: old.id, pending: data.pending };
     }
     if (!photoOk(b.image)) throw fail(400, 'Sube la foto del sticker.');
@@ -439,6 +441,7 @@ async function panel(b) {
     data.category = (await categories()).find(c => c.toLowerCase() === data.category.toLowerCase()) || data.category;
     await review();
     const ref = col.doc(); await ref.set(data);
+    if (!data.pending) await require('./follows').announce(ref.id).catch(e => console.warn('Seguidores:', e.message));
     return { id: ref.id, pending: data.pending };
   }
   if (b.action === 'delete') { await (await mine(b.id)).ref.delete(); return { ok: true }; }
@@ -463,7 +466,8 @@ async function panel(b) {
     const pd = await db().collection('vendorDocs').where('status', '==', 'registrado').get().catch(() => ({ docs: [] }));
     const payouts = pd.docs.filter(d => d.data().kind === 'payout' && d.data().uid === uid).map(d => ({ amount: d.data().amount, reference: d.data().reference || '', at: d.data().createdAt })).sort((a, z) => z.at - a.at);
     const boxes = await require('../skydropx/_boxes').getBoxes();
-    return { orders, commission, payouts, boxes };
+    const followers = await require('./follows').count(vendor.storeName).catch(() => null);
+    return { orders, commission, payouts, boxes, followers };
   }
   if (b.action === 'cashdone') {
     // El cliente llega al local, dice su codigo y el vendedor cobra en efectivo y entrega

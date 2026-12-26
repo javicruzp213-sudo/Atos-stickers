@@ -249,7 +249,7 @@ function renderHome() {
     const tile = (go, ic, label, val, tr) => `<button class="kc" data-go="${go}" type="button">${I(ic)}<span><span>${label}</span><b>${val}</b>${tr}</span></button>`;
     const recent = orders.slice(0, 4).map(o => { const st = ostat(o); return `<button class="ro" data-go="orders" type="button">${thumb(o)}<span class="ro-t"><strong>${esc(o.folio)}</strong><small>${when(o.createdAt)}</small></span><span class="pill ${st[1]}">${st[0]}</span>${I('go')}</button>`; }).join('');
     const needLoc = me.cash && !me.hasLoc ? `<div class="card warn"><strong>Falta la ubicación de tu local</strong><p class="muted">Tu tienda acepta pagos en efectivo, pero tus clientes no verán esa opción hasta que registres dónde recogen.</p><button class="main" data-go="ship" type="button">Configurar mi local</button></div>` : '';
-    $('kg').innerHTML = `${balance('wallet')}${needLoc}
+    $('kg').innerHTML = `${balance('wallet')}${needLoc}${me.followers == null ? '' : `<p class="note">${I('star')}<span><b>${me.followers} ${me.followers === 1 ? 'seguidor' : 'seguidores'}</b><br>Si activaron avisos, les llega uno cuando publicas un sticker.</span></p>`}
       <div class="kgrid">${tile('money', 'cart', 'Ventas', money(gross), trend(orders.filter(sold), o => o.amount))}${tile('orders', 'box', 'Pedidos', orders.length, trend(orders, () => 1))}${tile('money', 'chart', 'Depósitos', deps.length, trend(deps, () => 1, p => p.at))}${tile('money', 'star', 'Ganancias', money(net), trend(orders, o => o.net))}</div>
       <div class="sec"><h3>${I('chart')}Pedidos recientes <span class="live">En vivo</span></h3>${orders.length ? `<button data-go="orders" type="button">Ver todos ${I('arrow')}</button>` : ''}</div>
       <div class="rows">${recent || '<div class="card empty">Aún no tienes pedidos pagados.</div>'}</div>`;
@@ -480,7 +480,7 @@ async function loadProfile() {
 // Stickers: Firestore avisa al momento. Pedidos y saldo: se consultan cada 30 s con el panel a la vista (cada 2 min si nadie lo toca, para no gastar consultas).
 let stopProducts = null, liveT = null, busy = false, ordersSig = '', lastTouch = Date.now(), lastPoll = 0;
 ['pointerdown', 'keydown', 'scroll'].forEach(ev => addEventListener(ev, () => { lastTouch = Date.now(); }, { passive: true }));
-function setOrders(r) { me.commission = r.commission; orders = r.orders; boxes = r.boxes || []; me.payouts = r.payouts || []; ordersSig = JSON.stringify(r); }
+function setOrders(r) { me.followers = r.followers; me.commission = r.commission; orders = r.orders; boxes = r.boxes || []; me.payouts = r.payouts || []; ordersSig = JSON.stringify(r); }
 function stopLive() { stopProducts?.(); stopProducts = null; clearInterval(liveT); liveT = null; ordersSig = ''; }
 function startLive(uid) {
   stopLive();

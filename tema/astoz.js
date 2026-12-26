@@ -16,6 +16,9 @@
   let follow = [];
   try { follow = JSON.parse(localStorage.getItem('astoz_siguiendo') || '[]').filter(x => typeof x === 'string'); } catch {}
   const follows = n => follow.includes(n);
+  const tellFollow = (n, on, ask) => import('/push-client.js').then(m => m.followStore(n, on, ask)).catch(e => console.warn('Seguir:', e));
+  // Las tiendas que ya seguía antes se registran una vez
+  try { if (follow.length && !localStorage.getItem('astoz_siguiendo_ok')) { follow.slice(0, 20).forEach(n => tellFollow(n, true, false)); localStorage.setItem('astoz_siguiendo_ok', '1'); } } catch {}
   const followBtn = (n, cls = '') => `<button type="button" class="seguir ${cls}${follows(n) ? ' on' : ''}" data-follow="${esc(n)}">${follows(n) ? 'Siguiendo' : 'Seguir'}</button>`;
 
   const stores = () => {
@@ -165,6 +168,7 @@
       const n = f.dataset.follow;
       follow = follows(n) ? follow.filter(x => x !== n) : [...follow, n];
       try { localStorage.setItem('astoz_siguiendo', JSON.stringify(follow)); } catch {}
+      tellFollow(n, follows(n), true);
       document.querySelectorAll('[data-follow]').forEach(b => { if (b.dataset.follow === n) { b.classList.toggle('on', follows(n)); b.textContent = follows(n) ? 'Siguiendo' : 'Seguir'; } });
       if (storeTab === 'mias') renderStoreList();
       return;

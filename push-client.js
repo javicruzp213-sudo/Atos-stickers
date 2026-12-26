@@ -13,7 +13,7 @@ const post = body => {
 
 export const tellAdmin = (event, orderId) => { post({ event, orderId }).catch(() => {}); };
 
-async function register(extra) {
+async function subscription_() {
   const worker = await navigator.serviceWorker.register('/sw.js');
   await navigator.serviceWorker.ready;
   let subscription = await worker.pushManager.getSubscription();
@@ -22,6 +22,11 @@ async function register(extra) {
     const raw = atob(publicKey.replace(/-/g, '+').replace(/_/g, '/'));
     subscription = await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)) });
   }
+  return subscription;
+}
+
+async function register(extra) {
+  const subscription = await subscription_();
   const res = await post({ ...extra, subscription: subscription.toJSON() });
   if (!res.ok) throw new Error('No se pudo guardar');
 }
@@ -59,4 +64,16 @@ export function pushButton(before, label, getExtra) {
       button.textContent = err.message === 'sin permiso' ? 'Permite las notificaciones en tu navegador y vuelve a tocar' : 'No se pudo activar. Toca para reintentar';
     }
   };
+}
+
+// Seguir o dejar de seguir una tienda. El permiso se pide en el mismo toque del botón.
+export async function followStore(store, on, ask) {
+  let device = '';
+  try { device = localStorage.getItem('astoz_device') || crypto.randomUUID(); localStorage.setItem('astoz_device', device); } catch { return; }
+  let subscription;
+  try {
+    if (supported && ask && on && Notification.permission === 'default') await Notification.requestPermission();
+    if (supported && Notification.permission === 'granted') subscription = (await subscription_()).toJSON();
+  } catch (err) { console.warn('Push:', err); }
+  await post({ follow: { store, device, on, subscription } });
 }
