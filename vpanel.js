@@ -427,11 +427,18 @@ async function loadProfile() {
 }
 
 // ---- Configuración ----
+async function logout() {
+  try { // primero se desliga este dispositivo de los avisos de la tienda
+    const w = pushOK && await navigator.serviceWorker.getRegistration(), sub = w && await w.pushManager.getSubscription();
+    if (sub) await api({ action: 'pushoff', endpoint: sub.endpoint });
+  } catch (e) { console.warn('Avisos:', e); }
+  signOut(auth);
+}
 function drawConfig() {
   const row = (ic, label, attrs, tag = 'a', cls = '') => `<${tag} class="cr ${cls}" ${attrs}>${I(ic)}<span>${label}</span>${I('go')}</${tag}>`;
   $('clist').innerHTML = `<div class="me"><i>${esc(initials())}</i><span><strong>${esc(person())}</strong><small>${esc(curUser?.email || '')}</small></span></div>
     <div id="pushCard" class="install" hidden></div>
-    <div class="rows">${row('store', 'Ver mi tienda', `href="/#tienda/${encodeURIComponent(me.storeName)}" target="_blank" rel="noopener"`)}${row('card', 'Cuota mensual y pagos', 'type="button" data-plan', 'button')}${row('truck', 'Dirección de envío', 'type="button" data-ship-go', 'button')}${row('doc', 'Términos y condiciones', 'href="/terminos.html" target="_blank" rel="noopener"')}${row('lock', 'Aviso de privacidad', 'href="/privacidad.html" target="_blank" rel="noopener"')}${row('help', 'Soporte y ayuda', `href="${WA('Hola ASTOZ, soy vendedor y necesito ayuda')}" target="_blank" rel="noopener"`)}${row('out', 'Cerrar sesión', 'type="button" data-out', 'button', 'red')}</div>
+    <div class="rows">${row('store', 'Ver mi tienda', `href="/#tienda/${encodeURIComponent(me.storeName)}" target="_blank" rel="noopener"`)}${row('card', 'Cuota mensual y pagos', 'type="button" data-plan', 'button')}${row('truck', 'Dirección de envío', 'type="button" data-ship-go', 'button')}${row('doc', 'Términos y condiciones', 'href="/terminos.html" target="_blank" rel="noopener"')}${row('lock', 'Aviso de privacidad', 'href="/privacidad.html" target="_blank" rel="noopener"')}${row('help', 'Soporte y ayuda', `href="${WA('Hola ASTOZ, soy vendedor y necesito ayuda')}" target="_blank" rel="noopener"`)}${row('info', 'Ayuda del desarrollador', `href="${WA(`Hola, necesito ayuda del desarrollador con el panel de vendedor. Tienda: ${me.storeName}. Mi problema es: `)}" target="_blank" rel="noopener"`)}${row('out', 'Cerrar sesión', 'type="button" data-out', 'button', 'red')}</div>
     <div id="installCard" class="install" hidden></div>
     <div class="promo"><img src="/tema/logo.webp" alt="ASTOZ"><span>Vende más. Crece más.</span></div>`;
   pushCard(); installCard();
@@ -439,7 +446,7 @@ function drawConfig() {
 $('clist').onclick = e => {
   if (e.target.closest('[data-plan]')) planScreen(true);
   if (e.target.closest('[data-ship-go]')) show('ship');
-  if (e.target.closest('[data-out]')) signOut(auth);
+  if (e.target.closest('[data-out]')) logout();
 };
 
 // ---- Cuota mensual por usar la plataforma ----

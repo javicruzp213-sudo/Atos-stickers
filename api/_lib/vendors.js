@@ -472,6 +472,7 @@ async function panel(b) {
     await push.subscribe(b.subscription, { vendor: uid, orderIds: [] });
     return { ok: true };
   }
+  if (b.action === 'pushoff') { await require('./push').removeVendor(b.endpoint, uid); return { ok: true }; }
   if (b.action === 'pushtest') {
     // Aviso de prueba a todos los dispositivos de la tienda que activaron avisos
     return { sent: await require('./push').toVendor(uid, '🔔 Aviso de prueba', 'Este dispositivo sí recibe los avisos de tu tienda.') };
