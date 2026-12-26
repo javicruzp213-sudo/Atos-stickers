@@ -404,18 +404,30 @@ async function panel(b) {
       stock = Object.values(colorStock).reduce((n, v) => n + v, 0);
     }
     const data = { name, details: String(b.details || '').trim().slice(0, 500), price, wholesalePrice: wholesale, stock, colorStock, colors, available: b.available !== false, category: String(b.category || '').trim().slice(0, 40), seller: vendor.storeName, sellerId: uid };
+    // La IA aprueba lo apto, rechaza lo sexual y deja en revisión lo dudoso
+    const review = async () => {
+      const verdict = await require('./moderate')(data);
+      if (verdict === 'adulto') {
+        await require('./push').toAdmins('🚫 Sticker rechazado', `${vendor.storeName}: ${name}`).catch(e => console.warn('Push:', e.message));
+        throw fail(422, 'No se puede publicar: la imagen o el texto tienen contenido sexual (+18). Si crees que es un error, escríbenos por el chat.');
+      }
+      data.pending = verdict !== 'apto';
+    };
     if (b.id) {
       const old = await mine(b.id), o = old.data();
       if (photoOk(b.image)) data.image = b.image; else data.image = o.image || '';
-      data.pending = !!o.pending || name !== o.name || (photoOk(b.image) && b.image !== o.image); // cambiar nombre o foto vuelve a revisión
+      // cambiar nombre, descripción o foto vuelve a revisión
+      data.pending = !!o.pending || name !== o.name || data.details !== (o.details || '') || data.image !== (o.image || '');
+      if (data.pending) await review();
       await old.ref.set(data);
       return { id: old.id, pending: data.pending };
     }
     if (!photoOk(b.image)) throw fail(400, 'Sube la foto del sticker.');
     if ((await col.where('sellerId', '==', uid).get()).size >= 200) throw fail(409, 'Llegaste al límite de productos.');
-    data.image = b.image; data.pending = true;
+    data.image = b.image;
+    await review();
     const ref = col.doc(); await ref.set(data);
-    return { id: ref.id, pending: true };
+    return { id: ref.id, pending: data.pending };
   }
   if (b.action === 'delete') { await (await mine(b.id)).ref.delete(); return { ok: true }; }
   if (b.action === 'orders') {

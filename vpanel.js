@@ -309,10 +309,12 @@ $('pForm').onsubmit = async e => {
   try {
     const colors = [...$('colorChecks').querySelectorAll('input:checked')].map(i => i.value), colorStock = {};
     $('stockBox').querySelectorAll('[data-cs]').forEach(i => { colorStock[i.dataset.cs] = Number(i.value) || 0; });
-    await api({ action: 'save', id: f.id.value || undefined, name: f.name.value, details: f.details.value, price: f.price.value, wholesalePrice: f.wholesalePrice.value, available: f.available.checked, colors, colorStock: colors.length ? colorStock : null, stock: f.stock?.value, image: f.file.files[0] ? await shrink(f.file.files[0]) : undefined });
-    e.target.hidden = true; loadProducts();
-  } catch (x) { err(x.message); }
-  btn.disabled = false;
+    btn.textContent = 'Revisando…';
+    const saved = await api({ action: 'save', id: f.id.value || undefined, name: f.name.value, details: f.details.value, price: f.price.value, wholesalePrice: f.wholesalePrice.value, available: f.available.checked, colors, colorStock: colors.length ? colorStock : null, stock: f.stock?.value, image: f.file.files[0] ? await shrink(f.file.files[0]) : undefined });
+    e.target.hidden = true; await loadProducts();
+    alert(saved.pending ? 'Sticker guardado. Quedó en revisión de ASTOZ.' : 'Sticker guardado y publicado en la tienda.');
+  } catch (x) { err(x.message); alert(x.message); }
+  btn.disabled = false; btn.textContent = 'Guardar';
 };
 
 // ---- Pedidos y ganancias ----
