@@ -3,6 +3,7 @@
 const crypto = require('crypto');
 const { db, FieldValue, isAdmin, userFromToken } = require('./admin');
 const sendMail = require('./mail');
+const otp = require('./otp');
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 const keyBuf = () => {
@@ -376,6 +377,11 @@ async function panel(b) {
   if (!user) throw fail(401, 'Entra con tu correo y contraseña.');
   const vref = db().doc(`vendors/${user.uid}`), vs = (await ensureException(user)) || await vref.get();
   if (!vs.exists || vs.data().status !== 'aprobado') throw fail(403, 'Tu registro todavía no está aprobado.');
+  // Código por correo: se pide una vez por cada inicio de sesión
+  if (b.action === 'codeStatus') return { required: !(await otp.verified(user.uid, b.idToken)) };
+  if (b.action === 'codeSend') return otp.send(user);
+  if (b.action === 'codeCheck') return otp.check(user.uid, b.idToken, b.code);
+  if (!(await otp.verified(user.uid, b.idToken))) throw fail(403, 'Confirma el código que enviamos a tu correo. Vuelve a abrir el panel.');
   const vendor = vs.data(), uid = user.uid, commission = 0; // ASTOZ ya no cobra comisión: la renta mensual cubre el uso de la plataforma
   const col = db().collection('products');
   const mine = async id => {

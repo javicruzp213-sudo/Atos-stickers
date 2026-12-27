@@ -38,7 +38,6 @@ const IC = {
 const I = n => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]}</svg>`;
 document.querySelectorAll('[data-ic]').forEach(e => e.insertAdjacentHTML('afterbegin', I(e.dataset.ic)));
 const TABS = ['home', 'products', 'orders', 'money', 'ship', 'config', 'chat'];
-const TITLES = { products: 'Productos', orders: 'Pedidos', money: 'Ganancias', ship: 'Mi envío', config: 'Configuración', chat: 'Desarrollador' };
 const WA = t => 'https://wa.me/529841343905?text=' + encodeURIComponent(t);
 const sold = o => !o.pickup || o.status === 'entregado'; // el efectivo cuenta como venta hasta que se cobra
 const thumb = o => { const p = products.find(x => x.name === o.items[0]?.name); return `<span class="th">${p?.image ? `<img src="${esc(p.image)}" alt="">` : I('box')}</span>`; };
@@ -53,17 +52,17 @@ function trend(list, f, at = o => o.createdAt) {
   const p = Math.round((a - b) / b * 100);
   return `<em class="${p < 0 ? 'down' : ''}">${p < 0 ? '↘' : '↗'} ${p > 0 ? '+' : ''}${p}%</em>`;
 }
-function balance(icon) {
-  // Mismo cálculo que el saldo: pedidos pagados en línea (el efectivo lo cobra el vendedor) menos lo ya depositado
-  const online = orders.filter(o => !o.pickup);
+// Saldo: siempre es el total pendiente; el periodo elegido solo cambia el desglose de ventas, envíos y guías
+function balance(list) {
+  const online = list.filter(o => !o.pickup);
   const sales = total(online, o => o.amount), ship = total(online, o => o.shipPaid || 0), guides = total(online, o => o.guideCost || 0), fees = total(online, o => o.fee || 0);
-  const hold = total(online, o => o.shipHold || 0), asked = me.deposit;
-  const net = total(orders, o => o.net), paid = total(me.payouts || [], p => p.amount), diff = Math.round((net - paid) * 100) / 100, pend = Math.max(0, diff);
+  const hold = total(orders.filter(o => !o.pickup), o => o.shipHold || 0), asked = me.deposit;
+  const diff = Math.round((total(orders, o => o.net) - total(me.payouts || [], p => p.amount)) * 100) / 100, pend = Math.max(0, diff);
+  const paid = total(me.payouts || [], p => p.amount);
   const line = (label, n, sign) => `<li><span>${label}</span><b>${sign}${money(n)}</b></li>`;
-  return `<div class="bal">${I(icon)}<div><span>Total a depositarte</span><b>${money(pend)} <small>MXN</small></b></div>
-    <ul class="desg">${line('Ventas en línea', sales, '')}${line('Envío de tus pedidos enviados', ship, '+')}${line('Costo de guías', guides, '−')}${fees ? line('Comisión', fees, '−') : ''}${line('Ya depositado', paid, '−')}</ul>${hold > 0.009 ? `<p>Envío por confirmar: ${money(hold)}. Se suma cuando envíes esos pedidos, menos el costo de la guía.</p>` : ''}${asked ? `<p>✅ Solicitud enviada el ${new Date(asked.at).toLocaleDateString('es-MX')} por ${money(asked.amount)}. Te avisamos cuando se deposite.</p>` : ''}${diff < 0 ? `<p>Hay ${money(-diff)} que se descontarán de tus próximas ventas.</p>` : ''}${pend > 0.009
-    ? (asked && Math.abs(asked.amount - pend) < 0.01 ? '' : `<button class="lime" type="button" data-deposit="${esc(money(pend))}">${asked ? 'Actualizar solicitud' : 'Solicitar depósito'} ${I('arrow')}</button>`)
-    : '<i>Al corriente</i>'}</div>`;
+  return `<div class="bal"><div class="hero"><p>Total a depositarte</p><b>${money(pend)}</b>${pend > 0.009 ? '' : '<span>Al corriente</span>'}</div>
+    <div class="card"><ul class="desg">${line('Ventas en línea', sales, '')}${line('Envíos de pedidos enviados', ship, '+')}${line('Costo de guías', guides, '−')}${fees ? line('Comisión', fees, '−') : ''}${line('Ya depositado', paid, '−')}</ul>${hold > 0.009 ? `<p class="hi">Envío por confirmar: ${money(hold)} menos la guía</p>` : ''}${asked ? `<p class="hi">Solicitud enviada el ${new Date(asked.at).toLocaleDateString('es-MX')} por ${money(asked.amount)}</p>` : ''}${diff < 0 ? `<p class="hi">Hay ${money(-diff)} que se descontarán de tus próximas ventas.</p>` : ''}</div>
+    ${pend > 0.009 && !(asked && Math.abs(asked.amount - pend) < 0.01) ? `<button class="lime" type="button" data-deposit="${esc(money(pend))}">${asked ? 'Actualizar solicitud' : 'Solicitar depósito'}</button>` : ''}</div>`;
 }
 
 async function api(body) {
@@ -109,7 +108,7 @@ onAuthStateChanged(auth, async user => {
   stopLive();
   curUser = user;
   if (!user) $('boot').hidden = true;
-  $('login').hidden = !!user; $('tabs').hidden = true; $('box').hidden = true; $('pg').hidden = true; document.body.classList.toggle('in', !!user); delete document.body.dataset.t;
+  $('login').hidden = !!user; $('gate').hidden = true; clearInterval(codeT); $('tabs').hidden = true; $('box').hidden = true; $('sheet').hidden = true; document.body.classList.toggle('in', !!user); delete document.body.dataset.t;
   TABS.forEach(t => { $('tab-' + t).hidden = true; });
   if (!user) return;
   try {
@@ -117,27 +116,80 @@ onAuthStateChanged(auth, async user => {
     const st = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'vendorStatus', idToken: await user.getIdToken() }) }).then(r => r.ok ? r.json() : { _fail: 1 }).catch(() => ({ _fail: 1 }));
     if (stale()) return;
     if (st._fail) { $('box').hidden = false; $('box').innerHTML = '<h2>No pudimos revisar tu estado</h2><p class="muted">Revisa tu conexión e intenta de nuevo.</p><button class="main" type="button" onclick="location.reload()">Reintentar</button>'; return; }
+    if (st.status === null) return notVendor(user);
     if (st.status !== 'aprobado') {
       if (st.status === 'revision') watchApproval(user, my);
       $('box').hidden = false;
-      $('box').innerHTML = st.status === 'revision' ? `<h2>Registro en revisión</h2><span class="pill wait">En revisión</span><p class="muted">Recibimos tu registro como <strong>${esc(st.storeName)}</strong>. Estamos revisando tus datos y documentos. Vuelve a entrar más tarde; también te avisaremos por correo.</p>`
-        : st.status === 'rechazado' ? `<h2>Registro no aprobado</h2><span class="pill off">Rechazado</span><p class="muted">${esc(st.reason || 'Revisa tus datos.')}</p><a class="main" href="/vender.html">Corregir y volver a enviar</a>`
-        : `<h2>Esta cuenta no es de vendedor</h2><p class="muted">Entraste con <strong>${esc(user.email || 'tu cuenta')}</strong>, que no tiene registro de vendedor. Si te registraste con otro correo, entra con esa cuenta.</p><button class="main" type="button" id="switchAcc">Entrar con otra cuenta</button><a class="alt" href="/vender.html" style="display:block;margin-top:10px">Registrarme como vendedor con esta cuenta</a>`;
-      $('switchAcc')?.addEventListener('click', () => signOut(auth));
+      $('box').innerHTML = (st.status === 'revision' ? `<h2>Registro en revisión</h2><span class="pill wait">En revisión</span><p class="muted">Recibimos tu registro como <strong>${esc(st.storeName)}</strong>. Estamos revisando tus datos y documentos. También te avisaremos por correo.</p>`
+        : `<h2>Registro no aprobado</h2><span class="pill off">Rechazado</span><p class="muted">${esc(st.reason || 'Revisa tus datos.')}</p><a class="lime" href="/vender.html">Corregir y volver a enviar</a>`) + '<button class="line" type="button" id="switchAcc">Entrar con otra cuenta</button>';
+      $('switchAcc').onclick = () => signOut(auth);
       return;
     }
-    me = await api({ action: 'me' });
+    if ((await api({ action: 'codeStatus' })).required) { if (!stale()) codeScreen(user); return; }
     if (stale()) return;
+    await enter(user, my);
+  } catch (e) {
+    $('box').hidden = false;
+    $('box').innerHTML = `<h2>Panel no disponible</h2><p class="muted">${esc(e.message)}</p><button class="lime" type="button" onclick="location.reload()">Reintentar</button>`;
+  } finally { $('boot').hidden = true; }
+});
+
+async function enter(user, my) {
+    me = await api({ action: 'me' });
+    if (my !== gen) return;
     $('av').textContent = initials();
     const pal = await getDoc(doc(db, 'settings', 'colors')).catch(() => null);
     palette = pal?.exists() ? pal.data().list || [] : [];
     if (me.plan.locked) return planScreen();
     $('tabs').hidden = false; planBar(); show('home'); startLive(user.uid); if (location.hash === '#chat') show('chat'); else checkUnread();
-  } catch (e) {
-    $('box').hidden = false;
-    $('box').innerHTML = `<h2>Panel no disponible</h2><p class="muted">${esc(e.message)}</p><p class="muted">Si ya te registraste, espera a que ASTOZ apruebe tu registro. Si no, <a href="/">regístrate como vendedor desde la tienda</a> (menú → Vende en ASTOZ).</p>`;
-  } finally { $('boot').hidden = true; }
-});
+}
+
+// ---- Entrada: cuenta sin registro y código por correo ----
+let codeT = null;
+const LOGO = '<img class="logo" src="/tema/logo.webp" alt="ASTOZ">';
+function notVendor(user) {
+  const g = $('gate'); g.hidden = false; g.className = 'scr center';
+  g.innerHTML = `${LOGO}<div class="mid"><h1>Este correo no tiene<br>cuenta de vendedor</h1><p class="sub">${esc(user.email || '')}</p><button class="lime" type="button" id="other">Usar otro correo</button><a class="txt" href="/vender.html">Crear cuenta de vendedor</a></div>`;
+  $('other').onclick = () => signOut(auth);
+}
+function codeScreen(user) {
+  const g = $('gate'); g.hidden = false; g.className = 'scr';
+  g.innerHTML = `${LOGO}<h1>Confirma que eres tú</h1><p class="sub">Escribe el código de 6 dígitos<br>que enviamos a ${esc(user.email || 'tu correo')}</p>
+    <form id="cf6" novalidate><label class="code"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Código de 6 dígitos">${'<i></i>'.repeat(6)}</label>
+    <p class="sub" id="exp">Enviando código…</p><p class="cerr" id="cerr" role="alert"></p><button class="lime" type="submit" id="val">Validar</button></form>
+    <p class="foot">¿No te llegó?<button type="button" id="resend">Reenviar código</button></p>
+    <p class="legal">Nunca compartas este código con nadie<br><button type="button" id="other">Usar otro correo</button></p>`;
+  const input = $('code'), cells = [...g.querySelectorAll('.code i')];
+  const paint = () => { input.value = input.value.replace(/\D/g, '').slice(0, 6); cells.forEach((c, i) => { c.textContent = input.value[i] || ''; c.classList.toggle('on', i === Math.min(input.value.length, 5) && document.activeElement === input); }); };
+  input.oninput = () => { $('cerr').textContent = ''; paint(); if (input.value.length === 6) $('cf6').requestSubmit(); };
+  input.onfocus = input.onblur = paint;
+  const send = async () => {
+    $('resend').disabled = true; $('cerr').textContent = '';
+    try {
+      const { expiresAt } = await api({ action: 'codeSend' });
+      clearInterval(codeT);
+      const tick = () => { const s = Math.max(0, Math.round((expiresAt - Date.now()) / 1000)); if (!$('exp')) return clearInterval(codeT); $('exp').textContent = s ? `El código vence en ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : 'El código venció. Pide uno nuevo.'; };
+      tick(); codeT = setInterval(tick, 1000);
+    } catch (e) { $('exp').textContent = ''; $('cerr').textContent = e.message; }
+    setTimeout(() => { if ($('resend')) $('resend').disabled = false; }, 60000);
+  };
+  let checking = false;
+  $('cf6').onsubmit = async e => {
+    e.preventDefault(); if (checking) return;
+    if (input.value.length !== 6) return ($('cerr').textContent = 'Escribe los 6 dígitos.');
+    checking = true; $('val').disabled = true;
+    try {
+      await api({ action: 'codeCheck', code: input.value });
+      clearInterval(codeT); g.hidden = true; $('boot').hidden = false;
+      await enter(user, gen).catch(x => { $('box').hidden = false; $('box').innerHTML = `<h2>Panel no disponible</h2><p class="muted">${esc(x.message)}</p><button class="lime" type="button" onclick="location.reload()">Reintentar</button>`; });
+      $('boot').hidden = true;
+    } catch (x) { $('cerr').textContent = x.message; input.value = ''; paint(); input.focus(); }
+    checking = false; if ($('val')) $('val').disabled = false;
+  };
+  $('resend').onclick = send;
+  $('other').onclick = () => signOut(auth);
+  send(); input.focus(); paint();
+}
 
 let shownTab = null;
 const person = () => (curUser?.displayName || me?.storeName || 'A').trim();
@@ -148,18 +200,16 @@ function show(t, push = true) {
   TABS.forEach(x => { $('tab-' + x).hidden = x !== t; });
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   document.body.dataset.t = t;
-  $('pgT').textContent = TITLES[t] || '';
-  $('hello').textContent = 'Hola, ' + person().split(/\s+/)[0];
-  $('pg').hidden = t !== 'home';
-  scrollTo(0, 0); err();
+  if (t === 'products') closeForm();
+  if (t === 'money') histView = false;
+  scrollTo(0, 0); err(); $('sheet').hidden = true;
   ({ home: loadHome, products: loadProducts, orders: loadOrders, money: loadOrders, ship: loadProfile, config: drawConfig, chat: openChat })[t]();
   if (t !== 'chat') { stopChat?.(); stopChat = null; }
 }
 addEventListener('popstate', e => { if (e.state?.t && me && !me.plan?.locked) show(e.state.t, false); });
 $('tabs').onclick = e => { const t = e.target.closest('[data-t]')?.dataset.t; if (t) show(t); };
-$('back').onclick = () => show('home');
+$('logoH').onclick = () => { if (me && !me.plan?.locked) show('home'); };
 $('av').onclick = () => { if (me && !me.plan?.locked) show('config'); else signOut(auth); };
-$('bell').onclick = () => { if (me && !me.plan?.locked) show(unread ? 'chat' : 'config'); };
 // ---- Chat con el desarrollador ----
 let stopChat = null, unread = 0, chatDraft = '';
 function setUnread(n) { unread = n; document.body.classList.toggle('unread', n > 0); }
@@ -212,7 +262,7 @@ async function subscribePush() {
 }
 function pushReady(box) {
   box.hidden = false;
-  box.innerHTML = '<div><strong>Avisos activados ✓</strong>En este dispositivo te avisaremos de cada pedido nuevo.</div><button id="testPush" type="button">Probar</button>';
+  box.innerHTML = '<div><strong>Avisos activados</strong>Te avisamos de cada pedido nuevo</div><button id="testPush" type="button">Probar</button>';
 }
 function pushCard() {
   const box = $('pushCard'); if (!box) return;
@@ -239,47 +289,56 @@ document.addEventListener('click', async e => {
   catch (x) { b.disabled = false; $('pushCard').querySelector('div').insertAdjacentHTML('beforeend', '<br><span style="color:#b91c1c">' + (x.message === 'permiso' ? 'Permite las notificaciones en tu navegador y vuelve a tocar.' : 'No se pudo activar. Intenta de nuevo.') + '</span>'); }
 });
 async function loadHome() {
-  if (!$('kg')) $('hlist').innerHTML = `<div id="kg"><p class="wait-msg"><span class="spin"></span> Cargando tu resumen…</p></div><div id="installCard" class="install" hidden></div>`;
-  installCard();
+  if (!$('kg')) $('hlist').innerHTML = '<div id="kg"><p class="wait-msg"><span class="spin"></span> Cargando tu resumen…</p></div>';
   try {
     const [pr, od] = await Promise.all([api({ action: 'products' }), api({ action: 'orders' })]);
     products = pr.products; setOrders(od);
     renderHome();
   } catch (e) { err(e.message); $('hlist').innerHTML = ''; }
 }
+const owed = () => Math.max(0, Math.round((total(orders, o => o.net) - total(me.payouts || [], p => p.amount)) * 100) / 100);
 function renderHome() {
   if (!$('kg')) return;
-    const net = total(orders, o => o.net), gross = total(orders.filter(sold), o => o.amount), deps = me.payouts;
-    const tile = (go, ic, label, val, tr) => `<button class="kc" data-go="${go}" type="button">${I(ic)}<span><span>${label}</span><b>${val}</b>${tr}</span></button>`;
-    const recent = orders.slice(0, 4).map(o => { const st = ostat(o); return `<button class="ro" data-go="orders" type="button">${thumb(o)}<span class="ro-t"><strong>${esc(o.folio)}</strong><small>${when(o.createdAt)}</small></span><span class="pill ${st[1]}">${st[0]}</span>${I('go')}</button>`; }).join('');
-    const needLoc = me.cash && !me.hasLoc ? `<div class="card warn"><strong>Falta la ubicación de tu local</strong><p class="muted">Tu tienda acepta pagos en efectivo, pero tus clientes no verán esa opción hasta que registres dónde recogen.</p><button class="main" data-go="ship" type="button">Configurar mi local</button></div>` : '';
-    $('kg').innerHTML = `${balance('wallet')}${needLoc}${me.followers == null ? '' : `<p class="note">${I('star')}<span><b>${me.followers} ${me.followers === 1 ? 'seguidor' : 'seguidores'}</b><br>Si activaron avisos, les llega uno cuando publicas un sticker.</span></p>`}
-      <div class="kgrid">${tile('money', 'cart', 'Ventas', money(gross), trend(orders.filter(sold), o => o.amount))}${tile('orders', 'box', 'Pedidos', orders.length, trend(orders, () => 1))}${tile('money', 'chart', 'Depósitos', deps.length, trend(deps, () => 1, p => p.at))}${tile('money', 'star', 'Ganancias', money(net), trend(orders, o => o.net))}</div>
-      <div class="sec"><h3>${I('chart')}Pedidos recientes <span class="live">En vivo</span></h3>${orders.length ? `<button data-go="orders" type="button">Ver todos ${I('arrow')}</button>` : ''}</div>
-      <div class="rows">${recent || '<div class="card empty">Aún no tienes pedidos pagados.</div>'}</div>`;
+  const gross = total(orders.filter(sold), o => o.amount), pend = owed(), paid = total(me.payouts || [], p => p.amount);
+  const state = pend > 0.009 ? `<button type="button" data-go="money">Por depositarte: ${money(pend)} ›</button>` : paid > 0 ? '<span>Ya depositado en tu cuenta</span>' : gross > 0 ? '<span>Al corriente</span>' : '<span>Aún sin ventas</span>';
+  const card = (o, label) => {
+    const pieces = o.items.reduce((n, i) => n + Number(i.qty), 0);
+    return `<div class="card todo">${thumb(o)}<div><strong>${esc(o.items[0]?.name || o.folio)}${o.items.length > 1 ? ` y ${o.items.length - 1} más` : ''}</strong><small>${pieces} ${pieces === 1 ? 'pieza' : 'piezas'} · ${new Date(o.createdAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</small></div><button class="lime" type="button" data-open="${esc(o.id)}">${label}</button></div>`;
+  };
+  const group = (title, key, label) => { const list = orders.filter(o => ostat(o)[2] === key); return list.length ? `<h3 class="grp">${title}</h3>${list.slice(0, 3).map(o => card(o, label)).join('')}${list.length > 3 ? `<button class="txt" type="button" data-go="orders">Ver los ${list.length}</button>` : ''}` : ''; };
+  const needLoc = me.cash && !me.hasLoc ? '<div class="card warn"><strong>Falta la ubicación de tu local</strong><p class="muted">Tus clientes no verán el pago en efectivo hasta que la registres.</p><button class="line" data-go="ship" type="button">Configurar mi local</button></div>' : '';
+  $('kg').innerHTML = `<div class="hero"><p>Vendido</p><b>${money(gross)}</b>${state}</div>${needLoc}
+    ${group('Por enviar', 'todo', 'Generar guía')}${group('Por cobrar', 'pick', 'Cobrar y entregar')}
+    <button class="line add" type="button" data-new>+ &nbsp;Agregar sticker</button>`;
 }
-$('hlist').onclick = e => { const t = e.target.closest('[data-go]')?.dataset.go; if (t) show(t); };
+function openOrder(id) {
+  ofil = 'all'; $('oq').value = ''; show('orders'); drawOrders();
+  const d = $('olist').querySelector(`details.oc[data-id="${CSS.escape(id)}"]`);
+  if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); }
+}
+$('hlist').onclick = e => {
+  const o = e.target.closest('[data-open]'); if (o) return openOrder(o.dataset.open);
+  if (e.target.closest('[data-new]')) { show('products'); return openForm(null); }
+  const t = e.target.closest('[data-go]')?.dataset.go; if (t) show(t);
+};
 
 
 // ---- Productos ----
 const pstate = p => p.pending ? ['En revisión', 'wait', 'pend'] : p.available === false ? ['Oculto', 'off', 'off'] : ['Activo', 'ok', 'live'];
-let pfil = 'all', pcat = '';
+let pfil = 'all', psort = 'name';
 function drawProducts() {
-  const q = $('pq').value.trim().toLowerCase(), sort = $('psort').value, cnt = k => products.filter(p => pstate(p)[2] === k).length;
+  const q = $('pq').value.trim().toLowerCase(), cnt = k => products.filter(p => pstate(p)[2] === k).length;
   const tabs = [['all', 'Todos', products.length], ['live', 'Activos', cnt('live')], ['pend', 'En revisión', cnt('pend')], ['off', 'Ocultos', cnt('off')]].filter(t => t[0] !== 'off' || t[2]);
   if (!tabs.some(t => t[0] === pfil)) pfil = 'all';
   const stockOf = p => Number(p.stock) || 0;
-  const cats = [...new Set(products.map(p => p.category).filter(Boolean))].sort((a, z) => a.localeCompare(z, 'es'));
-  if (!cats.includes(pcat)) pcat = '';
-  const list = products.filter(p => (pfil === 'all' || pstate(p)[2] === pfil) && [p.name, p.category].join(' ').toLowerCase().includes(q) && (!pcat || (p.category || '') === pcat));
-  if (sort === 'stock') list.sort((a, z) => stockOf(a) - stockOf(z));
-  if (sort === 'price') list.sort((a, z) => z.price - a.price);
-  if (sort === 'name') list.sort((a, z) => a.name.localeCompare(z.name, 'es'));
-  $('plist').innerHTML = `<div class="utabs">${tabs.map(t => `<button type="button" class="${t[0] === pfil ? 'on' : ''}" data-pf="${t[0]}">${t[1]} (${t[2]})</button>`).join('')}</div>
-    ${cats.length ? `<div class="chips cats">${['', ...cats].map(c => `<button type="button" class="chip${c === pcat ? ' on' : ''}" data-pc="${esc(c)}">${c ? esc(c) : 'Todas las categorías'}</button>`).join('')}</div>` : ''}
-    <div class="rows">${list.map(p => { const st = pstate(p), n = stockOf(p); return `<div class="pc"><span class="th">${p.image ? `<img src="${esc(p.image)}" alt="">` : I('box')}</span>
-      <div class="pb"><strong>${esc(p.name)}</strong>${p.category ? `<i class="cat">${esc(p.category)}</i>` : ''}<span>${money(p.price)}${p.wholesalePrice ? ` · mayoreo ${money(p.wholesalePrice)}` : ''}</span><small><em class="dot ${st[1]}">${st[0]}</em><em class="${n <= 3 ? 'low' : ''}">${n ? `Quedan ${n}` : 'Agotado'}</em></small></div>
-      <details class="menu"><summary aria-label="Opciones de ${esc(p.name)}">${I('dots')}</summary><div><button data-edit="${esc(p.id)}" type="button">Editar</button><button data-stock="${esc(p.id)}" type="button">Reponer</button><button class="red" data-del="${esc(p.id)}" type="button">Eliminar</button></div></details></div>`; }).join('')
+  const list = products.filter(p => (pfil === 'all' || pstate(p)[2] === pfil) && [p.name, p.category].join(' ').toLowerCase().includes(q));
+  if (psort === 'stock') list.sort((a, z) => stockOf(a) - stockOf(z));
+  if (psort === 'price') list.sort((a, z) => z.price - a.price);
+  if (psort === 'name') list.sort((a, z) => a.name.localeCompare(z.name, 'es'));
+  $('plist').innerHTML = `<div class="chips">${tabs.map(t => `<button type="button" class="chip${t[0] === pfil ? ' on' : ''}" data-pf="${t[0]}">${t[1]} (${t[2]})</button>`).join('')}</div>
+    <div class="rows">${list.map(p => { const st = pstate(p), n = stockOf(p); return `<div class="card pc"><span class="th">${p.image ? `<img src="${esc(p.image)}" alt="">` : I('box')}</span>
+      <div class="pb"><strong>${esc(p.name)}</strong><small>${p.category ? esc(p.category) + ' · ' : ''}<span class="${n <= 3 ? 'low' : ''}">${n ? `Quedan ${n}` : 'Agotado'}</span></small><em class="${st[1]}">${st[0]}</em></div>
+      <div class="pr"><b>${money(p.price)}</b><details class="menu"><summary aria-label="Opciones de ${esc(p.name)}">${I('dots')}</summary><div><button data-edit="${esc(p.id)}" type="button">Editar</button><button data-stock="${esc(p.id)}" type="button">Reponer</button><button class="red" data-del="${esc(p.id)}" type="button">Eliminar</button></div></details></div></div>`; }).join('')
     || `<div class="card empty">${products.length ? 'No hay stickers en esta vista.' : 'Todavía no tienes stickers.<br>Toca “Agregar sticker” para subir el primero.'}</div>`}</div>`;
 }
 async function loadProducts() {
@@ -287,24 +346,30 @@ async function loadProducts() {
   try { products = (await api({ action: 'products' })).products; } catch (e) { return err(e.message); }
   drawProducts();
 }
-$('pq').oninput = $('psort').onchange = () => drawProducts();
+$('pq').oninput = () => drawProducts();
+$('sortBtn').onclick = () => { $('sheet').hidden = false; };
+$('sheet').onclick = e => { if (e.target === $('sheet') || e.target.name === 'psort') { if (e.target.name === 'psort') { psort = e.target.value; drawProducts(); } $('sheet').hidden = true; } };
+function formView(on) { $('pForm').hidden = !on; $('pTtl').hidden = !on; ['ptools', 'newP', 'plist'].forEach(id => { $(id).hidden = on; }); }
+function closeForm() { formView(false); }
 document.addEventListener('click', e => { document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
 function renderStock(sel = [], cs = {}, stock = '') {
   const colors = [...$('colorChecks').querySelectorAll('input:checked')].map(i => i.value);
   $('stockBox').innerHTML = colors.length
     ? `<label>Piezas por color</label><div class="row">${colors.map(c => `<div><small>${esc(c)}</small><input type="number" min="0" data-cs="${esc(c)}" value="${Number(cs[c]) || 0}"></div>`).join('')}</div>`
-    : `<label>Piezas en stock</label><input name="stock" type="number" min="0" required value="${esc(stock)}">`;
+    : `<label>Piezas en stock</label><input name="stock" type="number" min="0" required placeholder="0" value="${esc(stock)}">`;
 }
 function openForm(p) {
-  const f = $('pForm'); f.reset(); f.hidden = false;
+  const f = $('pForm'); f.reset(); formView(true);
+  $('pTtl').textContent = p ? 'Editar sticker' : 'Nuevo sticker'; $('fileT').innerHTML = p?.image ? 'Cambiar foto del sticker' : '+ &nbsp;Subir foto del sticker';
   f.elements.id.value = p?.id || '';
   ['name', 'details', 'price', 'wholesalePrice', 'category'].forEach(k => { f.elements[k].value = p?.[k] || ''; });
   drawCatSug();
   f.elements.available.checked = p ? p.available !== false : true;
   $('colorChecks').innerHTML = palette.map(c => `<label><input type="checkbox" value="${esc(c.name)}" ${p?.colors?.includes(c.name) ? 'checked' : ''}> <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${esc(c.hex)};border:1px solid #0004"></span> ${esc(c.name)}</label>`).join('') || '<span class="muted">El administrador aún no define colores.</span>';
   renderStock(p?.colors, p?.colorStock || {}, p?.stock ?? '');
-  f.scrollIntoView({ behavior: 'smooth' });
+  scrollTo(0, 0);
 }
+$('pForm').elements.file.onchange = e => { $('fileT').textContent = e.target.files[0]?.name || '+ Subir foto del sticker'; };
 function drawCatSug() {
   const cur = $('pForm').elements.category.value.trim().toLowerCase();
   const all = [...new Set([...(me.categories || []), ...products.map(p => p.category).filter(Boolean)])];
@@ -313,11 +378,10 @@ function drawCatSug() {
 $('catSug').onclick = e => { const c = e.target.closest('[data-cat]')?.dataset.cat; if (c) { $('pForm').elements.category.value = c; drawCatSug(); } };
 $('pForm').elements.category.oninput = drawCatSug;
 $('newP').onclick = () => openForm(null);
-$('cancelP').onclick = () => { $('pForm').hidden = true; };
+$('cancelP').onclick = closeForm;
 $('colorChecks').onchange = () => renderStock();
 $('plist').onclick = async e => {
   const f = e.target.closest('[data-pf]'); if (f) { pfil = f.dataset.pf; return drawProducts(); }
-  const pc = e.target.closest('[data-pc]'); if (pc) { pcat = pc.dataset.pc; return drawProducts(); }
   const ed = e.target.closest('[data-edit]')?.dataset.edit, del = e.target.closest('[data-del]')?.dataset.del, re = e.target.closest('[data-stock]')?.dataset.stock;
   if (ed || re) e.target.closest('details').open = false;
   if (ed) openForm(products.find(p => p.id === ed));
@@ -339,7 +403,7 @@ $('pForm').onsubmit = async e => {
     $('stockBox').querySelectorAll('[data-cs]').forEach(i => { colorStock[i.dataset.cs] = Number(i.value) || 0; });
     btn.textContent = 'Revisando…';
     const saved = await api({ action: 'save', id: f.id.value || undefined, name: f.name.value, details: f.details.value, category: f.category.value, price: f.price.value, wholesalePrice: f.wholesalePrice.value, available: f.available.checked, colors, colorStock: colors.length ? colorStock : null, stock: f.stock?.value, image: f.file.files[0] ? await shrink(f.file.files[0]) : undefined });
-    e.target.hidden = true; await loadProducts();
+    closeForm(); await loadProducts();
     alert(saved.pending ? 'Sticker guardado. Quedó en revisión de ASTOZ.' : 'Sticker guardado y publicado en la tienda.');
   } catch (x) { err(x.message); alert(x.message); }
   btn.disabled = false; btn.textContent = 'Guardar';
@@ -347,7 +411,7 @@ $('pForm').onsubmit = async e => {
 
 // ---- Pedidos y ganancias ----
 const mx = n => money(Math.abs(n));
-let ofil = 'all', range = '30', allDeps = false;
+let ofil = 'all', range = '30';
 function drawOrders() {
   const cnt = k => orders.filter(o => ostat(o)[2] === k).length, q = $('oq').value.trim().toLowerCase();
   const chips = [['all', 'Todos', orders.length], ['todo', 'Por enviar', cnt('todo')], ['sent', 'Enviados', cnt('sent')], ['pick', 'Por cobrar', cnt('pick')], ['done', 'Entregados', cnt('done')]].filter(c => c[0] === 'all' || c[2] || c[0] === 'todo' || c[0] === 'done');
@@ -357,9 +421,9 @@ function drawOrders() {
   const chosen = [...$('olist').querySelectorAll('[data-box]')].map(x => [x.dataset.box, x.value]);
   $('olist').innerHTML = (orders.length ? `<div class="chips">${chips.map(c => `<button type="button" class="chip${c[0] === ofil ? ' on' : ''}" data-f="${c[0]}">${c[1]} (${c[2]})</button>`).join('')}</div>` : '') + '<div class="rows">' + (list.map(o => {
     const st = ostat(o);
-    return `<details class="oc" data-id="${esc(o.id)}"${open.has(o.id) ? ' open' : ''}><summary class="ro">${thumb(o)}<span class="ro-t"><strong>${esc(o.folio)}</strong><small>${when(o.createdAt)}</small></span><span class="ro-a"><b>${money(o.amount)}</b><span class="pill ${st[1]}">${st[0]}</span></span>${I('go')}</summary><div class="oc-b">
+    return `<details class="card oc" data-id="${esc(o.id)}"${open.has(o.id) ? ' open' : ''}><summary class="ro">${thumb(o)}<span class="ro-t"><strong>${esc(o.folio)}</strong><small>${when(o.createdAt)}</small></span><span class="ro-a"><b>${money(o.amount)}</b><span class="pill ${st[1]}">${st[0]}</span></span>${I('go')}</summary><div class="oc-b">
     <ul>${o.items.map(i => `<li><b>${Number(i.qty)}×</b> ${esc(i.name)}${i.color ? ' (' + esc(i.color) + ')' : ''}</li>`).join('')}</ul>
-    <p class="muted"><strong>${esc(o.name)}</strong> · ${esc(o.phone)}<br>${esc(o.address)}</p>
+    <div class="to"><small>${o.pickup ? 'Cliente' : 'Enviar a'}</small><strong>${esc(o.name)}</strong><span>${esc(o.address)}<br>${esc(o.phone)}</span></div>
     ${o.pickup && o.status === 'entregado' ? `<p class="note">Cobrado en efectivo y entregado. Ese dinero es tuyo: ASTOZ no lo deposita.</p>` : o.pickup ? `<form data-cash="${esc(o.id)}"><p class="muted">El cliente recoge y paga en efectivo en tu local. Pídele su <strong>código de pedido</strong> (empieza con REF), escríbelo y cóbrale ${money(o.amount)}.</p><input name="code" required maxlength="14" placeholder="Código del cliente (REF…)" autocomplete="off" autocapitalize="characters" class="up"><button class="main" type="submit">Cobrar y entregar</button></form>` : o.ship ? `<p class="muted">${esc(o.ship.carrier)}${o.ship.tracking ? ' · ' + esc(o.ship.tracking) : ' · preparando guía…'}</p>
       <div class="acts">${o.ship.labelUrl ? `<a class="main" href="${esc(o.ship.labelUrl)}" target="_blank" rel="noopener">Descargar guía</a>` : ''}${o.ship.trackingUrl ? `<a class="alt" href="${esc(o.ship.trackingUrl)}" target="_blank" rel="noopener">Rastrear</a>` : ''}</div>`
     : `${boxSelect(o)}<button class="main" data-guide="${esc(o.id)}" type="button">${o.buying ? 'Generando guía…' : 'Generar guía'}</button>
@@ -379,26 +443,32 @@ function boxSelect(o) {
 function chart() {
   const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 6 + i); return d; });
   const v = days.map(d => total(orders.filter(o => sold(o) && new Date(o.createdAt).toDateString() === d.toDateString()), o => o.amount));
-  const max = Math.max(...v);
-  if (!max) return '<div class="card empty">Sin ventas en los últimos 7 días.</div>';
-  const x = i => 20 + i * 60, y = n => 118 - n / max * 90, pts = v.map((n, i) => `${x(i)},${y(n)}`).join(' ');
-  return `<figure class="card chart"><figcaption>Ventas de los últimos 7 días</figcaption><svg viewBox="0 0 400 145" role="img" aria-label="${days.map((d, i) => `${d.getDate()}: ${money(v[i])}`).join(', ')}">
-    <path class="grid" d="M20 28H380M20 73H380M20 118H380"/><polygon points="20,118 ${pts} 380,118"/><polyline points="${pts}"/>
-    ${v.map((n, i) => `<circle cx="${x(i)}" cy="${y(n)}" r="4.5"><title>${money(n)}</title></circle>${n === max ? `<text class="val" x="${Math.min(360, Math.max(40, x(i)))}" y="${y(n) - 11}">${money(n)}</text>` : ''}<text x="${x(i)}" y="139">${days[i].getDate()} ${days[i].toLocaleDateString('es-MX', { month: 'short' }).replace('.', '')}</text>`).join('')}</svg></figure>`;
+  const max = Math.max(...v, 1), x = i => 20 + i * 60, y = n => 112 - n / max * 94, pts = v.map((n, i) => `${x(i)},${y(n)}`).join(' ');
+  return `<figure class="card chart"><figcaption>Ventas de los últimos 7 días</figcaption><svg viewBox="0 0 400 140" role="img" aria-label="${days.map((d, i) => `${d.getDate()}: ${money(v[i])}`).join(', ')}">
+    <polyline points="${pts}"/>${v.map((n, i) => `<circle cx="${x(i)}" cy="${y(n)}" r="5"><title>${money(n)}</title></circle><text x="${x(i)}" y="135">${days[i].getDate()} ${days[i].toLocaleDateString('es-MX', { month: 'short' }).replace('.', '')}</text>`).join('')}</svg></figure>`;
 }
+let histView = false;
+const depRows = list => list.map(p => `<div class="card dep"><span><strong>${p.reference ? 'Ref. ' + esc(p.reference) : 'Depósito'}</strong><small>${new Date(p.at).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}</small></span><b>${money(p.amount)}</b></div>`).join('') || '<div class="card empty">Aún no hay depósitos.</div>';
 function drawMoney() {
   const month = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime(), from = range === '30' ? Date.now() - 30 * DAY : range === 'mes' ? month : 0;
-  const rs = orders.filter(o => o.createdAt >= from), gross = total(rs.filter(sold), o => o.amount), cash = total(rs.filter(o => o.pickup && sold(o)), o => o.amount), deps = me.payouts || [];
-  const tile = (ic, label, val) => `<div class="st">${I(ic)}<span>${label}</span><b>${val}</b></div>`;
-  $('mlist').innerHTML = `<div class="chips">${[['30', 'Últimos 30 días'], ['mes', 'Este mes'], ['todo', 'Todo']].map(c => `<button type="button" class="chip${c[0] === range ? ' on' : ''}" data-r="${c[0]}">${c[1]}</button>`).join('')}</div>
-    ${balance('chart')}
-    <div class="stats">${tile('cart', 'Ventas', money(gross))}${tile('truck', 'Envíos cobrados', money(total(rs, o => o.shipPaid)))}${tile('wallet', 'Costo de guías', money(total(rs, o => o.guideCost)))}</div>
+  const rs = orders.filter(o => o.createdAt >= from), deps = me.payouts || [];
+  if (histView) {
+    const tile = (label, n) => `<div class="card st"><span>${label}</span><b>${money(n).replace(/\.00$/, '')}</b></div>`;
+    $('mlist').innerHTML = `<h1 class="ttl">Historial</h1>
+      <div class="stats">${tile('Ventas', total(orders.filter(sold), o => o.amount))}${tile('Envíos', total(orders, o => o.shipPaid || 0))}${tile('Guías', total(orders, o => o.guideCost || 0))}</div>
+      ${chart()}<h3 class="grp">Depósitos realizados</h3><div class="rows">${depRows(deps)}</div>
+      ${orders.length ? `<h3 class="grp">Por pedido</h3><div class="rows">${orders.map(o => `<details class="card mrow"><summary><span><strong>${esc(o.folio)}</strong><small>${o.pickup ? 'Efectivo · lo cobras tú' : 'Te corresponde'}</small></span><b>${money(o.pickup ? o.amount : o.net)}</b></summary><table class="bd"><tr><td>Venta</td><td>${money(o.amount)}</td></tr><tr><td>Envío cobrado</td><td>+${mx(o.shipPaid)}</td></tr><tr><td>Guía</td><td>${o.ship?.auto ? '−' + mx(o.guideCost) : '$0.00'}</td></tr></table></details>`).join('')}</div>` : ''}
+      <p class="fine">Solo pedidos con pago confirmado.<br>ASTOZ te deposita a tu CLABE.</p>
+      <button class="txt" type="button" data-hist>‹ Volver a Ganancias</button>`;
+    return;
+  }
+  const cash = total(rs.filter(o => o.pickup && sold(o)), o => o.amount);
+  $('mlist').innerHTML = `<h1 class="ttl">Ganancias</h1><div class="chips">${[['30', 'Últimos 30 días'], ['mes', 'Este mes'], ['todo', 'Todo']].map(c => `<button type="button" class="chip${c[0] === range ? ' on' : ''}" data-r="${c[0]}">${c[1]}</button>`).join('')}</div>
+    ${balance(rs)}
     ${cash ? `<p class="note">En efectivo cobraste tú ${money(cash)}. Ese dinero ya es tuyo.</p>` : ''}
     ${chart()}
-    <div class="sec"><h3>Depósitos realizados</h3>${deps.length > 3 ? `<button type="button" data-deps>${allDeps ? 'Ver menos' : 'Ver historial'} ${I('arrow')}</button>` : ''}</div>
-    <div class="rows">${(allDeps ? deps : deps.slice(0, 3)).map(p => `<div class="dep">${I('check')}<span><strong>${p.reference ? 'Ref. ' + esc(p.reference) : 'Depósito'}</strong><small>${new Date(p.at).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' })}</small></span><b>${money(p.amount)}</b></div>`).join('') || '<div class="card empty">Aún no hay depósitos.</div>'}</div>
-    ${rs.length ? `<div class="sec"><h3>Por pedido</h3></div><div class="rows">${rs.map(o => `<details class="mrow"><summary><span><strong>${esc(o.folio)}</strong><small>${o.pickup ? 'Efectivo · lo cobras tú' : 'Te corresponde'}</small></span><b>${money(o.pickup ? o.amount : o.net)}</b></summary><table class="bd"><tr><td>Venta</td><td>${money(o.amount)}</td></tr><tr><td>Envío cobrado</td><td>+${mx(o.shipPaid)}</td></tr><tr><td>Guía</td><td>${o.ship?.auto ? '−' + mx(o.guideCost) : '$0.00'}</td></tr></table></details>`).join('')}</div>` : ''}
-    <p class="muted fine">Solo pedidos con pago confirmado. ASTOZ te deposita a tu CLABE.</p>`;
+    <h3 class="grp">Depósitos realizados</h3><div class="rows">${depRows(deps.slice(0, 3))}</div>
+    <button class="line" type="button" data-hist>Ver historial</button>`;
 }
 async function loadOrders() {
   if (!$('olist').innerHTML) $('olist').innerHTML = $('mlist').innerHTML = '<p class="wait-msg"><span class="spin"></span> Cargando…</p>';
@@ -410,7 +480,7 @@ async function loadOrders() {
 $('oq').oninput = () => drawOrders();
 $('mlist').onclick = e => {
   const r = e.target.closest('[data-r]'); if (r) { range = r.dataset.r; return drawMoney(); }
-  if (e.target.closest('[data-deps]')) { allDeps = !allDeps; drawMoney(); }
+  if (e.target.closest('[data-hist]')) { histView = !histView; drawMoney(); scrollTo(0, 0); }
 };
 $('olist').onsubmit = async e => {
   e.preventDefault();
@@ -437,35 +507,43 @@ async function loadProfile() {
   const f = (n, l, ph = '', t = 'text', wide = '') => `<div class="fl ${wide}"><label>${l}</label><input name="${n}" type="${t}" value="${esc(o[n] || '')}" placeholder="${esc(ph)}" required></div>`;
   // Local para pagos en efectivo (solo si el admin activó el efectivo en esta tienda)
   let pk = null; if (me.cash) { try { pk = (await api({ action: 'pickup' })).pickup || {}; } catch { pk = {}; } }
-  const cfHtml = pk ? `<form id="cf" class="card"><h3>Tu local para efectivo</h3><p class="muted">Aquí recogen y pagan tus clientes en efectivo. Verán esta dirección y el mapa al hacer su pedido.</p>
+  const cfHtml = pk ? `<p class="lead">Aquí recogen y pagan tus clientes en efectivo.</p><form id="cf" class="card">
     <label>Dirección del local</label><textarea name="address" required maxlength="150" rows="2" placeholder="Calle, número, colonia y referencias">${esc(pk.a || '')}</textarea>
     <label>Horario (opcional)</label><input name="hours" maxlength="80" value="${esc(pk.h || '')}" placeholder="Lun a Sáb, 10:00 a 18:00">
-    <label>WhatsApp para que te avisen (opcional)</label><input name="whatsapp" type="tel" inputmode="numeric" maxlength="14" value="${esc(pk.w || '')}" placeholder="10 dígitos">
-    <label>Ubicación en el mapa</label><input name="coords" required value="${pk.lat != null ? esc(pk.lat + ', ' + pk.lng) : ''}" placeholder="20.6779450, -87.1270970">
-    <div class="acts"><button class="alt" type="button" id="geo">📍 Usar mi ubicación actual</button></div>
-    <p class="muted" style="margin:8px 0 0">Estando en tu local, toca el botón. O en Google Maps mantén presionado tu local y copia las coordenadas.</p><div id="cmap"></div>
-    <button class="main" type="submit" style="margin-top:14px">Guardar local</button></form>` : '';
+    <label>WhatsApp (opcional)</label><input name="whatsapp" type="tel" inputmode="numeric" maxlength="14" value="${esc(pk.w || '')}" placeholder="Tu número">
+    <label>Ubicación en el mapa</label><input name="coords" required value="${pk.lat != null ? esc(pk.lat + ', ' + pk.lng) : ''}" placeholder="Latitud, longitud">
+    <button class="line" type="button" id="geo">Usar mi ubicación actual</button>
+    <p class="fine">Toca el botón estando en tu local.</p><button class="lime" type="submit">Ver en el mapa</button></form>` : '';
   const full = o.street && o.zip;
   const seg = pk ? '<div class="seg"><button type="button" data-seg="pf">Remitente</button><button type="button" data-seg="cf">Local efectivo</button></div>' : '';
-  const sum = full ? `<h3>Dirección de remitente</h3><div class="addr">${I('pin')}<span><strong>${esc(o.name)}</strong>${esc(o.street)}, ${esc(o.neighborhood)}<br>${esc(o.city)}, ${esc(o.state)} · C.P. ${esc(o.zip)}</span><button type="button" id="editO">Editar</button></div><p class="note">${I('check')}Esta dirección se usa como remitente en tus guías de envío.</p>` : '';
-  $('slist').innerHTML = `${seg}<div class="sg" data-s="pf">${sum}<form id="pf" class="card"${full ? ' hidden' : ''}><h3>Desde dónde envías</h3><p class="muted">Esta dirección es el remitente de tus guías. Los clientes la verán en la etiqueta.</p>
-    ${f('name', 'Nombre del remitente', 'Tu tienda o tu nombre', 'text', 'wide')}${f('phone', 'Teléfono (10 dígitos)', '5512345678', 'tel')}${f('zip', 'Código postal', '86400')}
-    ${f('state', 'Estado')}${f('city', 'Ciudad o municipio')}${f('neighborhood', 'Colonia')}${f('street', 'Calle y número', 'Av. Juárez 123', 'text', 'wide')}
-    <button class="dark" type="submit">Guardar cambios</button></form></div>
-    ${pk ? `<div class="sg" data-s="cf" hidden>${cfHtml}<p class="note blue">${I('info')}Entrega local y cobro en efectivo en tu zona.</p></div>` : ''}`;
+  const sum = full ? `<h3 class="grp">Dirección de remitente</h3><div class="card addr"><strong>${esc(o.name)}</strong><span>${esc(o.street)}, ${esc(o.neighborhood)}<br>${esc(o.city)}, ${esc(o.state)} · C.P. ${esc(o.zip)}</span><button type="button" id="editO">Editar dirección</button></div>` : `<div class="card empty">Aún no registras tu dirección de remitente.<br><button type="button" class="lime" id="editO">Agregar dirección</button></div>`;
+  $('slist').innerHTML = `<div id="vList"><h1 class="ttl">Mi envío</h1>${seg}<div class="sg" data-s="pf">${sum}<p class="fine">Esta dirección sale en tus guías de envío.</p></div>${pk ? `<div class="sg" data-s="cf" hidden>${cfHtml}</div>` : ''}</div>
+    <div id="vEdit" hidden><h1 class="ttl">Editar envío</h1><p class="lead">Tus clientes verán estos datos en la etiqueta.</p><form id="pf" class="card">
+    ${f('name', 'Nombre del remitente', 'Nombre completo', 'text', 'wide')}${f('phone', 'Teléfono', '10 dígitos', 'tel')}${f('zip', 'Código postal', '00000')}
+    ${f('state', 'Estado', 'Estado')}${f('city', 'Ciudad o municipio', 'Ciudad')}${f('neighborhood', 'Colonia', 'Colonia', 'text', 'wide')}${f('street', 'Calle y número', 'Calle y número', 'text', 'wide')}
+    <button class="lime" type="submit">Guardar cambios</button><button class="line" type="button" id="cancelO">Cancelar</button></form></div>
+    ${pk ? '<div id="vMap" hidden><h1 class="ttl">Tu local</h1><p class="lead">Revisa que el pin esté en tu local.</p><div id="cmap"></div><button class="lime" type="button" id="saveLoc">Guardar local</button><button class="line" type="button" id="backLoc">Corregir datos</button><p class="fine">Entrega local y cobro en efectivo en tu zona.</p></div>' : ''}`;
+  const view = k => { ['vList', 'vEdit', 'vMap'].forEach(id => { if ($(id)) $(id).hidden = id !== k; }); scrollTo(0, 0); };
   const pickSeg = k => { $('slist').querySelectorAll('.sg').forEach(d => { d.hidden = d.dataset.s !== k; }); $('slist').querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.seg === k)); };
   pickSeg('pf');
   $('slist').querySelectorAll('.seg button').forEach(b => { b.onclick = () => pickSeg(b.dataset.seg); });
-  $('editO')?.addEventListener('click', () => { $('pf').hidden = false; $('pf').scrollIntoView({ behavior: 'smooth' }); });
+  $('editO').onclick = () => view('vEdit');
+  $('cancelO').onclick = () => view('vList');
   if (pk) {
     const parseC = v => { const m = String(v).match(/(-?\d{1,3}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)/); return m ? [Number(m[1]), Number(m[2])] : null; };
-    const cm = () => { const c = parseC($('cf').elements.coords.value); $('cmap').innerHTML = c ? `<iframe title="Mapa" style="width:100%;height:190px;border:0;border-radius:12px;margin-top:10px" loading="lazy" src="https://maps.google.com/maps?q=${c[0]},${c[1]}&z=17&output=embed"></iframe>` : ''; };
-    $('cf').elements.coords.oninput = cm; cm();
-    $('geo').onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { $('cf').elements.coords.value = p.coords.latitude.toFixed(6) + ', ' + p.coords.longitude.toFixed(6); cm(); }, x => err(x.code === 1 ? 'Permite el acceso a la ubicación (en el candado junto a la dirección del navegador, o en los permisos de la app) y vuelve a tocar. O pega las coordenadas desde Google Maps.' : 'No pudimos obtener tu ubicación. Verifica que el GPS esté encendido y vuelve a intentar, o pega las coordenadas desde Google Maps.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }) : err('Tu navegador no permite usar la ubicación. Pega las coordenadas.');
-    $('cf').onsubmit = async e => {
-      e.preventDefault(); err(); const f = e.target.elements, c = parseC(f.coords.value);
+    const review = () => {
+      err(); if (!$('cf').reportValidity()) return;
+      const c = parseC($('cf').elements.coords.value);
       if (!c) return err('Las coordenadas no se entienden. Ejemplo: 20.677945, -87.127097');
-      try { await api({ action: 'pickup', save: true, address: f.address.value, hours: f.hours.value, whatsapp: f.whatsapp.value, lat: c[0], lng: c[1] }); me.hasLoc = true; alert('Local guardado. Tus clientes ya pueden pagar en efectivo y verán este mapa.'); } catch (x) { err(x.message); }
+      $('cmap').innerHTML = `<iframe title="Mapa de tu local" loading="lazy" src="https://maps.google.com/maps?q=${c[0]},${c[1]}&z=17&output=embed"></iframe>`;
+      view('vMap');
+    };
+    $('geo').onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { $('cf').elements.coords.value = p.coords.latitude.toFixed(6) + ', ' + p.coords.longitude.toFixed(6); if ($('cf').elements.address.value.trim()) review(); else $('cf').elements.address.focus(); }, x => err(x.code === 1 ? 'Permite el acceso a la ubicación en los permisos del navegador y vuelve a tocar. O pega las coordenadas desde Google Maps.' : 'No pudimos obtener tu ubicación. Enciende el GPS o pega las coordenadas desde Google Maps.'), { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }) : err('Tu navegador no permite usar la ubicación. Pega las coordenadas.');
+    $('cf').onsubmit = e => { e.preventDefault(); review(); };
+    $('backLoc').onclick = () => view('vList') || pickSeg('cf');
+    $('saveLoc').onclick = async () => {
+      err(); const f = $('cf').elements, c = parseC(f.coords.value);
+      try { await api({ action: 'pickup', save: true, address: f.address.value, hours: f.hours.value, whatsapp: f.whatsapp.value, lat: c[0], lng: c[1] }); me.hasLoc = true; alert('Local guardado. Tus clientes ya pueden pagar en efectivo y verán este mapa.'); view('vList'); pickSeg('cf'); } catch (x) { err(x.message); }
     };
   }
   const zip = $('pf').elements.zip;
@@ -531,12 +609,14 @@ async function logout() {
   signOut(auth);
 }
 function drawConfig() {
-  const row = (ic, label, attrs, tag = 'a', cls = '') => `<${tag} class="cr ${cls}" ${attrs}>${I(ic)}<span>${label}</span>${I('go')}</${tag}>`;
-  $('clist').innerHTML = `<div class="me"><i>${esc(initials())}</i><span><strong>${esc(person())}</strong><small>${esc(curUser?.email || '')}</small></span></div>
-    <div id="pushCard" class="install" hidden></div>
-    <div class="rows">${row('store', 'Ver mi tienda', `href="/#tienda/${encodeURIComponent(me.storeName)}" target="_blank" rel="noopener"`)}${row('card', 'Cuota mensual y pagos', 'type="button" data-plan', 'button')}${row('truck', 'Dirección de envío', 'type="button" data-ship-go', 'button')}${row('doc', 'Términos y condiciones', 'href="/terminos.html" target="_blank" rel="noopener"')}${row('lock', 'Aviso de privacidad', 'href="/privacidad.html" target="_blank" rel="noopener"')}${row('help', `Chat con el desarrollador <b class="badge" id="chatN">${unread || ''}</b>`, 'type="button" data-chat', 'button')}${row('out', 'Cerrar sesión', 'type="button" data-out', 'button', 'red')}</div>
-    <div id="installCard" class="install" hidden></div>
-    <div class="promo"><img src="/tema/logo.webp" alt="ASTOZ"><span>Vende más. Crece más.</span></div>`;
+  const row = (label, attrs, tag = 'a', cls = '') => `<${tag} class="cr ${cls}" ${attrs}><span>${label}</span>${I('go')}</${tag}>`;
+  const p = me.plan;
+  $('clist').innerHTML = `<h1 class="ttl">Configuración</h1>${p.state === 'activa' ? `<p class="plan-ok">Cuota al corriente hasta el ${dt(p.paidUntil)}</p>` : ''}
+    <div class="card me"><i>${esc(initials())}</i><span><strong>${esc(person())}</strong><small>${esc(curUser?.email || '')}</small></span></div>
+    <div id="pushCard" class="card install" hidden></div>
+    <div id="installCard" class="card install" hidden></div>
+    ${me.followers == null ? '' : `<p class="note"><b>${me.followers} ${me.followers === 1 ? 'seguidor' : 'seguidores'}</b> en tu tienda</p>`}
+    <div class="card list">${row('Ver mi tienda', `href="/#tienda/${encodeURIComponent(me.storeName)}" target="_blank" rel="noopener"`)}${row('Cuota mensual y pagos', 'type="button" data-plan', 'button')}${row('Dirección de envío', 'type="button" data-ship-go', 'button')}${row('Términos y condiciones', 'href="/terminos.html" target="_blank" rel="noopener"')}${row('Aviso de privacidad', 'href="/privacidad.html" target="_blank" rel="noopener"')}${row(`Chat con el desarrollador <b class="badge" id="chatN">${unread || ''}</b>`, 'type="button" data-chat', 'button')}${row('Cerrar sesión', 'type="button" data-out', 'button', 'red')}</div>`;
   pushCard(); installCard();
 }
 $('clist').onclick = e => {
@@ -551,11 +631,10 @@ const dt = ms => new Date(ms).toLocaleDateString('es-MX', { day: 'numeric', mont
 function planBar() {
   const p = me.plan; $('planBar').innerHTML = '';
   if (p.state === 'por_vencer') $('planBar').innerHTML = `<div class="card" style="background:#fef3c7;border-color:#f6d98a"><strong>Tu cuota mensual vence ${p.daysLeft <= 1 ? 'mañana o hoy' : 'en ' + p.daysLeft + ' días'}</strong><p class="muted" style="margin:4px 0 10px">Paga $${p.amount} antes del ${dt(p.paidUntil)} para que tu cuenta siga abierta.</p><button class="main" type="button" id="payNow">${p.proofPending ? 'Ver mi comprobante' : 'Pagar ahora'}</button></div>`;
-  else if (p.state === 'activa') $('planBar').innerHTML = `<p class="plan-ok">Cuota al corriente hasta el ${dt(p.paidUntil)}</p>`;
   $('payNow')?.addEventListener('click', () => planScreen(true));
 }
 async function planScreen(fromActive) {
-  err(); $('tabs').hidden = true; $('pg').hidden = true; TABS.forEach(t => { $('tab-' + t).hidden = true; }); delete document.body.dataset.t; $('planBar').innerHTML = '';
+  err(); $('tabs').hidden = true; TABS.forEach(t => { $('tab-' + t).hidden = true; }); delete document.body.dataset.t; $('planBar').innerHTML = '';
   const box = $('box'); box.hidden = false;
   let r; try { r = await api({ action: 'plan' }); } catch (e) { box.innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
   const pl = r.plan, back = fromActive ? '<button class="alt" type="button" id="backPanel" style="margin-top:10px;width:100%">Volver a mi panel</button>' : '';
