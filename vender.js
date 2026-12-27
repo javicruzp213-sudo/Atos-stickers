@@ -1,7 +1,7 @@
 // Página de registro de vendedores: login, datos, verificación facial guiada con cámara e INE.
 // Todo viaja por HTTPS y el servidor lo guarda cifrado.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, createUserWithEmailAndPassword, sendEmailVerification, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { firebaseConfig, esc } from './config.js';
 
 const auth = getAuth(initializeApp(firebaseConfig));
@@ -11,6 +11,7 @@ const clabeOk = c => { if (!/^\d{18}$/.test(c)) return false; const w = [3, 7, 1
 let user = null;
 
 async function call(body) {
+  if (!auth.currentUser) throw new Error('Tu sesión se cerró. Vuelve a entrar para continuar.');
   const send = async force => fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, idToken: await auth.currentUser.getIdToken(force) }) });
   let res = await send(false);
   if (res.status === 401) res = await send(true).catch(() => res); // token caducado: se renueva y se reintenta una vez
@@ -204,6 +205,22 @@ function review(st) {
   show(`<div class="card"><h2>Registro en revisión</h2><p class="okb" style="margin:8px 0">⏳ Estamos revisando tu registro como <strong>${esc(st.storeName)}</strong></p><p class="muted">Te avisamos por correo cuando esté aprobado.</p><a class="go" href="${PANEL}" style="margin-top:14px">Ir a mi panel</a></div>`);
 }
 
+// Si la sesión se cierra a medio registro, se vuelve a entrar aquí mismo sin perder lo capturado
+function relogin() {
+  $('err').innerHTML = `<div class="err">Tu sesión se cerró. Vuelve a entrar para enviar; tus datos siguen aquí.</div>
+    <button type="button" class="alt" id="reG" style="margin-top:10px">Entrar con Google</button>
+    <input type="email" id="reE" placeholder="Correo" autocomplete="email" value="${esc(D.email || '')}" style="margin-top:10px">
+    <input type="password" id="reP" placeholder="Contraseña" autocomplete="current-password" style="margin-top:8px">
+    <button type="button" class="alt" id="reM" style="margin-top:8px">Entrar con correo</button><p class="muted" id="reX" role="alert"></p>`;
+  const enter = async fn => {
+    try { await fn(); user = auth.currentUser; fresh(); $('err').innerHTML = '<div class="okb">Listo. Toca "Enviar registro".</div>'; }
+    catch (e) { if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) $('reX').textContent = 'No se pudo entrar. Revisa tus datos.'; }
+  };
+  $('reG').onclick = () => { const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' }); enter(() => signInWithPopup(auth, prov)); };
+  $('reM').onclick = () => enter(() => signInWithEmailAndPassword(auth, $('reE').value.trim(), $('reP').value));
+  $('reG').scrollIntoView({ block: 'center' });
+}
+
 // ---- Registro por pasos ----
 const TITLES = ['Tu tienda', 'Tus datos', 'Verificación facial', 'Tu INE', 'Confirmar'];
 const frame = (n, inner, next = 'Continuar') => show(`<div class="card"><div class="prog">${TITLES.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>
@@ -214,6 +231,7 @@ function save() { const f = $('f'); if (f) for (const el of f.elements) if (el.n
 const tf = (n, l, extra = '') => `<label>${l}</label><input name="${n}" value="${esc(D.f[n] || '')}" ${extra}>`;
 
 function step(n, push = true) {
+  if (user?.email) D.email = user.email;
   if (push && n > current) history.pushState({ s: n }, '');
   current = n;
   if (n > 1) stopCam();
@@ -251,13 +269,14 @@ function step(n, push = true) {
       <label class="consent" style="margin-top:14px"><input type="checkbox" id="consent"> Acepto los <a href="/terminos.html" target="_blank" rel="noopener">términos y condiciones</a>, el <a href="/privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a> y que ASTOZ trate mis datos personales sensibles (identificación y verificación facial) para validar mi registro y depositarme mis ventas.</label>`, 'Enviar registro');
     $('next').onclick = async () => {
       if (!$('consent').checked) return errBox('Debes aceptar los términos y el aviso de privacidad.');
+      if (!auth.currentUser) return relogin();
       const btn = $('next'); btn.disabled = true; btn.textContent = 'Enviando…';
       try {
         const faceData = D.shots.selfie ? D.shots : { selfie: D.selfieOnly };
         await call({ kind: 'vendorSubmit', storeName: f.storeName.trim(), fullName: f.fullName.trim(), birth: f.birth, curp: f.curp, clabe: f.clabe, ...faceData, ...D.ine, consent: true });
         stopCam(); D.shots = {}; D.ine = {}; D.selfieOnly = null;
         current = -1; show(`<div class="card"><h2>¡Registro enviado!</h2><p class="okb" style="margin:8px 0">⏳ Tu registro está en revisión</p><p class="muted">Te avisaremos por correo cuando esté aprobado.</p><a class="go" href="${PANEL}" style="margin-top:14px">Ir a mi panel</a></div>`);
-      } catch (ex) { btn.disabled = false; btn.textContent = 'Enviar registro'; errBox(ex.message); }
+      } catch (ex) { btn.disabled = false; btn.textContent = 'Enviar registro'; if (!auth.currentUser) return relogin(); errBox(ex.message); }
     };
   }
   if (n > 1) $('prev').onclick = () => { save(); history.back(); };

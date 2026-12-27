@@ -23,7 +23,7 @@ $('lform').onsubmit = async e => { e.preventDefault(); try { await signInWithEma
 $('out').onclick = () => signOut(auth);
 let started = false;
 onAuthStateChanged(auth, async u => {
-  if (u && !OK.includes((u.email || '').toLowerCase())) { await signOut(auth); msg('Esa cuenta no está autorizada.', 'lmsg'); return; }
+  if (u && !OK.includes((u.email || '').toLowerCase())) { $('login').hidden = false; $('app').hidden = true; started = false; msg('Esa cuenta no está autorizada.', 'lmsg'); return; }
   $('login').hidden = !!u; $('app').hidden = !u;
   if (u && !started) { started = true; buildNav(); go('resumen'); } if (!u) started = false;
 });

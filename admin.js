@@ -139,7 +139,8 @@ onAuthStateChanged(auth, async user => {
   try {
     const userEmail = (user.email || '').toLowerCase();
     if (!CORREOS_AUTORIZADOS.includes(userEmail)) {
-      await signOut(auth);
+      // Sin signOut: la sesión es compartida con la tienda y el registro de vendedor en otras pestañas
+      $('login').hidden = false; $('logout').hidden = true; $('helpBtn').hidden = true; $('chatBtn').hidden = true;
       $('msg').textContent = `Acceso denegado: ${user.email} no está autorizado en ASTOZ.`;
       return;
     }
