@@ -180,6 +180,7 @@ nav button .ic { width: 26px; height: 26px; } nav button.on { color: var(--lime)
 .code i.on { border: 2px solid var(--lime); }
 .cerr { margin: 10px 0 0; color: #ff6b5e; font-size: 14px; min-height: 20px; }
 #cf6 .lime { margin-top: 14px; }
+#cf6 #npw { margin-top: 16px; margin-bottom: 0; }
 .center .mid { margin: auto 0; padding-bottom: 14vh; } .center .mid .lime { margin-top: 44px; }
 
 #boot { position: fixed; inset: 0; z-index: 70; max-width: none; justify-content: center; background: var(--bg); padding: 20px; }
