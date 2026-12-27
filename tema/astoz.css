@@ -320,3 +320,45 @@ body.az #products.by-rows { display: block !important; }
 @media (hover: hover) and (min-width: 700px) { .crow-w.more .crow-b { display: block; } }
 @media (min-width: 700px) { .crow-s { grid-auto-columns: 210px; } }
 #products.by-rows .crow:not(:has(.gcard:not([hidden]):not([style*="display: none"]))) { display: none; }
+
+/* ===== Pulida: un solo estilo negro + lima en toda la tienda ===== */
+body.az { --purple: #0d0d10; --purple2: #0d0d10; --purple-soft: rgba(13,13,16,.08); --vio: #0d0d10; }
+body.az .az-cart em { background: var(--lime); color: var(--ink); }
+
+/* Tarjetas iguales y compactas en inicio, catálogo y tienda */
+body.az .az-card, body.az .gcard { padding: 7px 7px 11px; border: 1px solid #ececf1; border-radius: 18px; background: #fff; box-shadow: 0 6px 18px rgba(13,13,16,.07); }
+body.az .az-card .img, body.az .gcard .gimg { border-radius: 13px; background: var(--soft); }
+body.az .gcard .gbody { display: flex; flex-direction: column; gap: 2px; padding: 0 3px; margin: 0; }
+body.az .gcard h3 { min-height: 0; margin: 8px 0 0; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; font-weight: 700; }
+body.az .gcard .gprice { margin: 0; font-size: 17px; font-weight: 800; }
+body.az .gcard .gship, body.az .gcard .gseller, body.az .gcard .gmay { margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; line-height: 1.6; }
+body.az .gcard .gship { color: var(--mut); } body.az .gcard .gcash { padding: 0; background: none; color: #3f7d00; font-weight: 800; }
+body.az .gcard .gtag { top: 7px; left: 7px; padding: 3px 8px; border-radius: 99px; background: var(--ink); color: var(--lime); font-size: 10px; font-weight: 800; }
+.az-card .img > img, .gcard .gimg img { transition: transform .25s ease; }
+@media (hover: hover) { .az-card:hover .img > img, .gcard:hover .gimg img { transform: scale(1.05); } }
+
+/* Pestañas y filtros en píldoras */
+body.az #catTabs { gap: 8px; border: 0; }
+body.az #catTabs .ctab { flex: none; min-height: 38px; padding: 8px 16px; border: 1px solid #e4e4ea; border-radius: 99px; background: #fff; color: var(--ink); font-weight: 700; }
+body.az #catTabs .ctab.on { background: var(--ink); border-color: var(--ink); color: var(--lime); }
+body.az .cat-bar select { border-radius: 99px; min-height: 40px; }
+
+/* Categorías del inicio: píldoras, para no repetir las filas de abajo */
+.az-cats { display: flex; gap: 8px; }
+.az-cats a { flex: none; flex-direction: row; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 99px; background: #fff; border: 1px solid #e4e4ea; font-size: 13px; }
+.az-cats span { width: 30px; height: 30px; }
+.crow-h h3 { font-size: 17px; }
+.crow-h a { padding: 5px 11px; border-radius: 99px; background: var(--soft); font-size: 12px; }
+
+/* Producto, seguimiento y botones */
+body.az .stepper { border-color: #e4e4ea; background: var(--soft); } body.az .stepper button { background: #fff; color: var(--ink); }
+body.az .pd-by, body.az .pd-by :is(a, button, b), body.az .pd-box strong, body.az .pd-box b { color: var(--ink); }
+body.az .order-bar { border-color: #ececf1; box-shadow: 0 8px 22px rgba(13,13,16,.09); }
+body.az .order-bar::before { background: var(--lime); }
+body.az .order-bar-steps i.on { background: var(--lime); border-color: var(--lime); box-shadow: 0 3px 10px rgba(140,195,0,.4); color: var(--ink); }
+.az-card:active, .gcard:active, .az-custom:active { transform: scale(.98); }
+body.az .ai-launcher { transform: scale(.82); transform-origin: bottom right; }
+body.az .ob-ico { background: var(--ink); color: var(--lime); } body.az .ob-chip { background: var(--lime); color: var(--ink); }
+body.az .ob-steps span.done::before, body.az .ob-steps span.now::before { background: #8cc300; }
+body.az .ob-steps .done i { background: var(--lime); border-color: var(--lime); } body.az .ob-steps .done i::after { border-color: var(--ink); }
+body.az .ob-steps .now i { border-color: var(--ink); box-shadow: 0 0 0 4px rgba(182,245,0,.55); }
