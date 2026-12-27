@@ -45,21 +45,30 @@ const SECS = 4, wait = ms => new Promise(r => setTimeout(r, ms));
 let stream = null, cancelled = false;
 const stopCam = () => { cancelled = true; stream?.getTracks().forEach(t => t.stop()); stream = null; };
 
-// Sonidos de captura y de verificación terminada (generados por el navegador, sin archivos)
+// Sonidos y voz de la verificación, como en las apps de banco (generados por el navegador, sin archivos)
 let audio = null;
-function tone(freq, at, len, vol = .25) {
+function tone(freq, at, len, vol = .3) {
   if (!audio) return;
   const t = audio.currentTime + at, o = audio.createOscillator(), g = audio.createGain();
   o.type = 'sine'; o.frequency.value = freq;
-  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.setValueAtTime(vol, t + len * .6); g.gain.exponentialRampToValueAtTime(.0001, t + len);
   o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len + .02);
 }
-const sndShot = () => { tone(1319, 0, .09); tone(1976, .08, .22); navigator.vibrate?.(60); };
-const sndDone = () => { [1047, 1319, 1568].forEach((f, i) => tone(f, i * .11, .25)); tone(2093, .33, .55, .28); navigator.vibrate?.([70, 60, 140]); };
+const sndTick = () => tone(880, 0, .07, .18);            // bip de la cuenta regresiva
+const sndShot = () => { tone(1568, 0, .12); tone(2093, .13, .22); navigator.vibrate?.(60); }; // ti-rin: foto tomada
+const sndDone = () => { tone(1047, 0, .14); tone(1319, .14, .14); tone(1568, .28, .14); tone(2093, .42, .5); navigator.vibrate?.([70, 60, 140]); };
+function speak(text) {
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'es-MX'; u.rate = 1.05;
+    speechSynthesis.speak(u);
+  } catch {} // sin voz en este navegador: quedan los sonidos y el texto
+}
 
 async function runFace() {
   // el audio solo se puede activar desde el toque del botón
   try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
+  speak('Verificación facial. Centra tu cara en el óvalo.');
   const box = $('faceBox'); D.shots = {}; cancelled = false;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
@@ -78,8 +87,8 @@ async function runFace() {
   for (let n = 4; n > 0 && !cancelled; n--) { $('cnt').textContent = n; await wait(1000); }
   for (let i = 0; i < STEPS.length && !cancelled; i++) {
     const s = STEPS[i]; dots[i].className = 'on'; arr(s.a, s.side); $('cam').classList.remove('shot');
-    say(s.t, 'Mantén la posición hasta la foto');
-    for (let n = SECS; n > 0 && !cancelled; n--) { $('cnt').textContent = n; await wait(1000); }
+    say(s.t, 'Mantén la posición hasta la foto'); speak(s.t.toLowerCase());
+    for (let n = SECS; n > 0 && !cancelled; n--) { $('cnt').textContent = n; if (n < SECS) sndTick(); await wait(1000); }
     if (cancelled) return;
     const c = document.createElement('canvas'), k = Math.min(1, 800 / Math.max(v.videoWidth, v.videoHeight));
     c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
@@ -88,8 +97,8 @@ async function runFace() {
   }
   stopCam();
   if (Object.keys(D.shots).length < 5) return;
-  sndDone();
-  box.innerHTML = `<div class="okb">✓ Verificación facial completa</div><div class="thumbs">${['selfie', 'selfieR', 'selfieL', 'selfieU', 'selfieD'].map(k => `<img src="${D.shots[k]}" alt="">`).join('')}</div><button type="button" class="alt" id="redo" style="margin-top:8px">Repetir verificación</button>`;
+  sndDone(); speak('Verificación completa.');
+  box.innerHTML = `<div class="okb">✓ Verificación facial completa</div><p class="muted" style="margin-top:8px">Por seguridad, tus fotos no se muestran en pantalla.</p><button type="button" class="alt" id="redo" style="margin-top:8px">Repetir verificación</button>`;
   $('redo').onclick = runFace;
 }
 
@@ -194,7 +203,7 @@ function step(n) {
   }
   if (n === 3) {
     const done = D.shots.selfie || D.selfieOnly;
-    frame(3, `<div id="faceBox">${done ? `<div class="okb">✓ Verificación facial completa</div>${D.shots.selfie ? `<div class="thumbs">${['selfie', 'selfieR', 'selfieL', 'selfieU', 'selfieD'].map(k => `<img src="${D.shots[k]}" alt="">`).join('')}</div>` : ''}<button type="button" class="alt" id="faceGo" style="margin-top:8px">Repetir</button>` : `<p class="muted">Tomaremos 5 fotos de tu cara con la cámara: al frente, a la derecha, a la izquierda, arriba y abajo. Tendrás unos segundos en cada una. No grabamos video.</p><button type="button" class="go" id="faceGo">Abrir cámara y comenzar</button>`}</div>`);
+    frame(3, `<div id="faceBox">${done ? `<div class="okb">✓ Verificación facial completa</div><button type="button" class="alt" id="faceGo" style="margin-top:8px">Repetir</button>` : `<p class="muted">Tomaremos 5 fotos de tu cara con la cámara: al frente, a la derecha, a la izquierda, arriba y abajo. Tendrás unos segundos en cada una. No grabamos video.</p><button type="button" class="go" id="faceGo">Abrir cámara y comenzar</button>`}</div>`);
     $('faceGo').onclick = async () => { await runFace(); if (D.shots.selfie) step(3); };
     $('next').onclick = () => { if (!done) return errBox('Falta la verificación facial.'); step(4); };
   }
