@@ -116,7 +116,7 @@ onAuthStateChanged(auth, async user => {
       if (st.status === 'revision') watchApproval(user, my);
       $('box').hidden = false;
       $('box').innerHTML = (st.status === 'revision' ? `<h2>Registro en revisión</h2><span class="pill wait">En revisión</span><p class="muted">Recibimos tu registro como <strong>${esc(st.storeName)}</strong>. Estamos revisando tus datos y documentos. También te avisaremos por correo.</p>`
-        : `<h2>Registro no aprobado</h2><span class="pill off">Rechazado</span><p class="muted">${esc(st.reason || 'Revisa tus datos.')}</p><a class="lime" href="/vender.html">Corregir y volver a enviar</a>`) + '<button class="line" type="button" id="switchAcc">Entrar con otra cuenta</button>';
+        : `<h2>Registro no aprobado</h2><span class="pill off">Rechazado</span><p class="muted">${esc(st.reason || 'Revisa tus datos.')}</p><a class="lime" href="/vender.html#registro">Corregir y volver a enviar</a>`) + '<button class="line" type="button" id="switchAcc">Entrar con otra cuenta</button>';
       $('switchAcc').onclick = () => signOut(auth);
       return;
     }
@@ -143,7 +143,7 @@ let codeT = null;
 const LOGO = '<img class="logo" src="/tema/logo.webp" alt="ASTOZ">';
 function notVendor(user) {
   const g = $('gate'); g.hidden = false; g.className = 'scr center';
-  g.innerHTML = `${LOGO}<div class="mid"><h1>Este correo no tiene<br>cuenta de vendedor</h1><p class="sub">${esc(user.email || '')}</p><button class="lime" type="button" id="other">Usar otro correo</button><a class="txt" href="/vender.html">Crear cuenta de vendedor</a></div>`;
+  g.innerHTML = `${LOGO}<div class="mid"><h1>Este correo no tiene<br>cuenta de vendedor</h1><p class="sub">${esc(user.email || '')}</p><button class="lime" type="button" id="other">Usar otro correo</button><a class="txt" href="/vender.html#registro">Crear cuenta de vendedor</a></div>`;
   $('other').onclick = () => signOut(auth);
 }
 function lockScreen(user) {

@@ -1,7 +1,7 @@
 // Página de registro de vendedores: login, datos, verificación facial guiada con cámara e INE.
 // Todo viaja por HTTPS y el servidor lo guarda cifrado.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, createUserWithEmailAndPassword, sendEmailVerification, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { firebaseConfig, esc } from './config.js';
 
 const auth = getAuth(initializeApp(firebaseConfig));
@@ -105,58 +105,77 @@ async function runFace() {
 
 // ---- Estado y navegación ----
 const D = { shots: {}, ine: {}, f: {} }; // datos del registro (se conservan al cambiar de paso)
+const PANEL = '/vendedor-panel.html';
+// Tras iniciar sesión aquí no se vuelve a pedir la huella al llegar al panel
+const fresh = () => { try { sessionStorage.setItem('astoz_abierto', '1'); } catch {} };
+let current = 0; // paso visible: 0 crear cuenta, 1 a 5 registro, -1 fuera del registro
 const show = html => { $('land').hidden = true; $('flow').hidden = false; $('flow').innerHTML = html; window.scrollTo({ top: 0 }); };
-const home = () => { stopCam(); $('flow').hidden = true; $('land').hidden = false; window.scrollTo({ top: 0 }); };
+const home = () => { current = -1; stopCam(); $('flow').hidden = true; $('land').hidden = false; window.scrollTo({ top: 0 }); };
 const errBox = m => { $('err').innerHTML = m ? `<div class="err">${esc(m)}</div>` : ''; };
 let ready; const authReady = new Promise(r => { ready = r; });
 onAuthStateChanged(auth, u => { user = u; $('hdrOut').hidden = !u; ready(); });
 $('hdrOutBtn').onclick = async () => { stopCam(); await signOut(auth); location.href = '/vender.html'; };
 const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
-getRedirectResult(auth).then(r => { if (r?.user) go(); }).catch(() => {});
-document.querySelectorAll('[data-go]').forEach(b => { b.onclick = async () => { await Promise.race([authReady, new Promise(r => setTimeout(r, 3000))]); user = auth.currentUser || user; user ? go(b.dataset.go) : account(b.dataset.go); }; });
+getRedirectResult(auth).then(r => { if (r?.user) { fresh(); go(); } }).catch(() => {});
+document.querySelectorAll('[data-go]').forEach(b => { b.onclick = async () => {
+  if (b.dataset.go === 'login') return location.assign(PANEL); // hay un solo inicio de sesión: el del panel
+  await Promise.race([authReady, new Promise(r => setTimeout(r, 3000))]); user = auth.currentUser || user; user ? go(b.dataset.go) : account();
+}; });
+// Al abrir la página: cada quien llega directo a donde va
+(async () => {
+  const want = location.hash; if (want) history.replaceState(null, '', location.pathname);
+  if (want) show('<div class="card"><p class="muted">Cargando…</p></div>');
+  await Promise.race([authReady, new Promise(r => setTimeout(r, 4000))]); user = auth.currentUser || user;
+  if (!user) { if (want === '#crear' || want === '#registro') account(); else if (want) home(); return; }
+  if (want === '#registro' || want === '#crear') return go(want === '#crear' ? 'signup' : undefined);
+  const st = await call({ kind: 'vendorStatus' }).catch(() => null);
+  if (st?.status === 'aprobado' || st?.status === 'rechazado') location.replace(PANEL);
+  else if (st?.status === 'revision') review(st);
+})();
+// El botón "atrás" del teléfono regresa un paso, no saca del registro
+addEventListener('popstate', e => {
+  if (current < 0) { if (e.state) history.back(); return; }
+  const n = e.state?.s;
+  if (n >= 1 && n < current) { save(); step(n, false); } else if (n === undefined) home();
+});
 
 // ---- Paso 0: cuenta (primero crear cuenta o entrar) ----
-function account(mode = 'signup') {
-  const signup = mode === 'signup';
+function account() {
+  if (current !== 0) history.pushState({ s: 0 }, '');
+  current = 0;
   show(`<div class="ax axfix" data-th="vendedor"><div class="ax-wrap"><button type="button" class="ax-back" id="bk">← Volver</button><div style="clear:both"></div>
     <img class="logo" src="/tema/logo.webp" alt="ASTOZ">
-    <h1 class="ax-h">${signup ? 'Crea tu cuenta de vendedor' : 'Entra a tu cuenta'}</h1><p class="ax-s">${signup ? 'Con ella entrarás a tu panel y a tu registro' : 'Con tu correo y contraseña de vendedor'}</p>
-    <div class="ax-tabs tabs"><button type="button" data-m="signup" class="${signup ? 'on' : ''}">Crear cuenta</button><button type="button" data-m="login" class="${signup ? '' : 'on'}">Entrar</button></div>
+    <h1 class="ax-h">Crea tu cuenta de vendedor</h1><p class="ax-s">Con ella entrarás a tu panel y a tu registro</p>
+    <div class="ax-tabs tabs"><button type="button" class="on">Crear cuenta</button><button type="button" id="goLogin">Entrar</button></div>
     <button type="button" class="ax-g" id="gg"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 7.2-10.4 7.2-17.6z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg> Continuar con Google</button>
     <div class="ax-or">o con tu correo</div>
     <form id="af" novalidate><div class="ax-f"><label for="afe">Correo electrónico</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg><input id="afe" name="email" type="email" autocomplete="email" inputmode="email" placeholder="Correo"></div>
-    <div class="ax-f pw"><label for="afp">Contraseña</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="afp" name="pass" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" placeholder="Contraseña${signup ? ' (mín. 6)' : ''}"><button type="button" id="pwsh" class="ax-t">Ver</button></div>
-    ${signup ? '<div class="ax-f"><label for="afp2">Repite la contraseña</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="afp2" name="pass2" type="password" autocomplete="new-password" placeholder="Repite la contraseña"></div>' : ''}
-    <div id="err" style="margin-bottom:10px"></div><button type="submit" class="ax-btn">${signup ? 'Crear cuenta y continuar' : 'Entrar'}</button></form>
-    ${signup ? '' : '<p class="ax-foot"><button type="button" class="ax-link" id="fg">¿Olvidaste tu contraseña?</button></p>'}
+    <div class="ax-f pw"><label for="afp">Contraseña</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="afp" name="pass" type="password" autocomplete="new-password" placeholder="Contraseña (mín. 6)"><button type="button" id="pwsh" class="ax-t">Ver</button></div>
+    <div class="ax-f"><label for="afp2">Repite la contraseña</label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="afp2" name="pass2" type="password" autocomplete="new-password" placeholder="Repite la contraseña"></div>
+    <div id="err" style="margin-bottom:10px"></div><button type="submit" class="ax-btn">Crear cuenta y continuar</button></form>
     <p class="ax-legal">Al continuar aceptas los <a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a><span class="sep">·</span><a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a></p></div></div>`);
-  $('pwsh').onclick = () => { const p = $('af').elements.pass; const s = p.type === 'password'; p.type = s ? 'text' : 'password'; if (signup) $('af').elements.pass2.type = p.type; $('pwsh').textContent = s ? 'Ocultar' : 'Ver'; };
+  $('pwsh').onclick = () => { const p = $('af').elements.pass; const s = p.type === 'password'; p.type = s ? 'text' : 'password'; $('af').elements.pass2.type = p.type; $('pwsh').textContent = s ? 'Ocultar' : 'Ver'; };
   $('bk').onclick = home;
+  $('goLogin').onclick = () => location.assign(PANEL);
   if (inApp) { $('gg').hidden = true; $('gg').nextElementSibling.hidden = true; $('gg').insertAdjacentHTML('afterend', '<p class="ax-hint">Para entrar con Google abre esta página en Chrome.</p>'); }
-  document.querySelectorAll('.tabs [data-m]').forEach(b => { b.onclick = () => account(b.dataset.m); });
   $('gg').onclick = async () => {
-    try { await signInWithPopup(auth, prov); go(); } catch (e) {
+    try { await signInWithPopup(auth, prov); fresh(); go(); } catch (e) {
       if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return signInWithRedirect(auth, prov);
       if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) errBox('No se pudo iniciar sesión con Google.');
     }
   };
-  if ($('fg')) $('fg').onclick = async () => {
-    const em = $('af').elements.email.value.trim(); if (!em) return errBox('Escribe tu correo y vuelve a tocar "Olvidé mi contraseña".');
-    try { await sendPasswordResetEmail(auth, em); errBox(''); alert('Si ese correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.'); } catch { errBox('No se pudo enviar el correo.'); }
-  };
   $('af').onsubmit = async e => {
     e.preventDefault(); errBox(''); const f = e.target.elements, em = f.email.value.trim().toLowerCase(), btn = e.target.querySelector('[type=submit]');
     if (!/^\S+@\S+\.\S+$/.test(em)) return errBox('Escribe un correo electrónico válido.');
-    if (signup) { if (f.pass.value.length < 6) return errBox('La contraseña debe tener al menos 6 caracteres.'); if (f.pass.value !== f.pass2.value) return errBox('Las contraseñas no coinciden.'); }
-    else if (!f.pass.value) return errBox('Escribe tu contraseña.');
+    if (f.pass.value.length < 6) return errBox('La contraseña debe tener al menos 6 caracteres.');
+    if (f.pass.value !== f.pass2.value) return errBox('Las contraseñas no coinciden.');
     btn.disabled = true;
     try {
-      if (signup) { const cr = await createUserWithEmailAndPassword(auth, em, f.pass.value); sendEmailVerification(cr.user).catch(() => {}); }
-      else await signInWithEmailAndPassword(auth, em, f.pass.value);
-      go();
+      const cr = await createUserWithEmailAndPassword(auth, em, f.pass.value); sendEmailVerification(cr.user).catch(() => {});
+      fresh(); go();
     } catch (x) {
       btn.disabled = false;
-      errBox({ 'auth/email-already-in-use': 'Ese correo ya tiene cuenta. Toca "Entrar" arriba.', 'auth/weak-password': 'La contraseña es muy débil.', 'auth/invalid-email': 'El correo no es válido.', 'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.', 'auth/network-request-failed': 'Sin conexión. Revisa tu internet.' }[x.code] || (signup ? 'No se pudo crear la cuenta.' : 'Correo o contraseña incorrectos.'));
+      errBox({ 'auth/email-already-in-use': 'Ese correo ya tiene cuenta. Toca "Entrar" arriba.', 'auth/weak-password': 'La contraseña es muy débil.', 'auth/invalid-email': 'El correo no es válido.', 'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.', 'auth/network-request-failed': 'Sin conexión. Revisa tu internet.' }[x.code] || 'No se pudo crear la cuenta.');
     }
   };
 }
@@ -167,17 +186,22 @@ async function go(mode) {
   let st = null;
   try { st = await call({ kind: 'vendorStatus' }); } catch {}
   if (!st) return show('<div class="card"><h2>No pudimos revisar tu estado</h2><p class="muted">Revisa tu conexión e intenta de nuevo.</p><button type="button" class="go" onclick="location.reload()">Reintentar</button></div>');
-  if (st.status === 'aprobado') { location.href = '/vendedor-panel.html'; return; }
-  if (st.status === 'revision') return show(`<div class="card"><h2>Registro en revisión</h2><p class="okb" style="margin:8px 0">⏳ Estamos revisando tu registro como <strong>${esc(st.storeName)}</strong></p><p class="muted">Te avisamos por correo. También lo ves aquí al entrar con tu correo y contraseña.</p></div>`);
+  if (st.status === 'aprobado') { location.replace(PANEL); return; }
+  if (st.status === 'revision') return review(st);
   if (mode && !D.keep) {
     // Ya hay una sesión abierta (por ejemplo la de cliente) y esa cuenta aún no es de vendedor: se deja elegir
-    return show(`<div class="card"><button type="button" class="link" id="bk" style="width:auto;padding:0 0 8px">← Volver</button><h2>${mode === 'login' ? 'Esta cuenta aún no es de vendedor' : 'Ya tienes una sesión abierta'}</h2>
+    return show(`<div class="card"><button type="button" class="link" id="bk" style="width:auto;padding:0 0 8px">← Volver</button><h2>${'Ya tienes una sesión abierta'}</h2>
       <p class="muted">Tienes la sesión abierta con <strong>${esc(user?.email || 'otra cuenta')}</strong>, que no tiene registro de vendedor.</p>
       <button type="button" class="go" id="useThis" style="margin-top:14px">Registrarme con esta cuenta</button>
-      <button type="button" class="alt" id="other" style="margin-top:10px">${mode === 'login' ? 'Entrar con otra cuenta' : 'Usar otra cuenta'}</button></div>`);
+      <button type="button" class="alt" id="other" style="margin-top:10px">Usar otra cuenta</button></div>`);
   }
   D.f = {}; D.shots = {}; D.ine = {}; D.reason = st.status === 'rechazado' ? st.reason : '';
   step(1);
+}
+
+function review(st) {
+  current = -1;
+  show(`<div class="card"><h2>Registro en revisión</h2><p class="okb" style="margin:8px 0">⏳ Estamos revisando tu registro como <strong>${esc(st.storeName)}</strong></p><p class="muted">Te avisamos por correo cuando esté aprobado.</p><a class="go" href="${PANEL}" style="margin-top:14px">Ir a mi panel</a></div>`);
 }
 
 // ---- Registro por pasos ----
@@ -189,7 +213,9 @@ const val = n => $('f')?.elements?.[n]?.value ?? '';
 function save() { const f = $('f'); if (f) for (const el of f.elements) if (el.name && el.type !== 'file' && el.type !== 'checkbox') D.f[el.name] = el.value; }
 const tf = (n, l, extra = '') => `<label>${l}</label><input name="${n}" value="${esc(D.f[n] || '')}" ${extra}>`;
 
-function step(n) {
+function step(n, push = true) {
+  if (push && n > current) history.pushState({ s: n }, '');
+  current = n;
   if (n > 1) stopCam();
   if (n === 1) {
     frame(1, `<form id="f" novalidate>${tf('storeName', 'Nombre de tu tienda (lo verán los clientes)', 'maxlength="60"')}${tf('fullName', 'Tu nombre completo (como en tu INE)', 'maxlength="100" autocomplete="name"')}${tf('birth', 'Fecha de nacimiento', `type="date" max="${new Date().toISOString().slice(0, 10)}"`)}</form>`);
@@ -230,15 +256,15 @@ function step(n) {
         const faceData = D.shots.selfie ? D.shots : { selfie: D.selfieOnly };
         await call({ kind: 'vendorSubmit', storeName: f.storeName.trim(), fullName: f.fullName.trim(), birth: f.birth, curp: f.curp, clabe: f.clabe, ...faceData, ...D.ine, consent: true });
         stopCam(); D.shots = {}; D.ine = {}; D.selfieOnly = null;
-        show('<div class="card"><h2>¡Registro enviado!</h2><p class="okb" style="margin:8px 0">⏳ Tu registro está en revisión</p><p class="muted">Te avisaremos por correo. También puedes entrar aquí con tu correo y contraseña para ver el estado.</p></div>');
+        current = -1; show(`<div class="card"><h2>¡Registro enviado!</h2><p class="okb" style="margin:8px 0">⏳ Tu registro está en revisión</p><p class="muted">Te avisaremos por correo cuando esté aprobado.</p><a class="go" href="${PANEL}" style="margin-top:14px">Ir a mi panel</a></div>`);
       } catch (ex) { btn.disabled = false; btn.textContent = 'Enviar registro'; errBox(ex.message); }
     };
   }
-  if (n > 1) $('prev').onclick = () => { save(); step(n - 1); };
+  if (n > 1) $('prev').onclick = () => { save(); history.back(); };
 }
 $('flow').addEventListener('click', async e => {
   if (e.target.id === 'useThis') { D.keep = true; go(); }
-  if (e.target.id === 'other') { await signOut(auth); user = null; account('login'); }
+  if (e.target.id === 'other') { await signOut(auth); user = null; account(); }
   if (e.target.id === 'bk') home();
 });
 addEventListener('pagehide', stopCam);
