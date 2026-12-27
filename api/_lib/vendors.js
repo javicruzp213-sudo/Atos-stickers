@@ -107,7 +107,7 @@ async function finance(b, col) {
     const mine = {};
     (o.items || []).forEach(i => { if (by[i.sellerId]) mine[i.sellerId] = (mine[i.sellerId] || 0) + (Number(i.price) * Number(i.qty) || 0); });
     Object.entries(mine).forEach(([u, a]) => {
-      const v = by[u], sh = o.vendorShip?.[u], guide = sh && !sh.buying ? Number(sh.cost) || 0 : 0, shipPaid = all > 0 ? Number(o.shipping || 0) * a / all : 0;
+      const v = by[u], sh = o.vendorShip?.[u], guide = sh && !sh.buying ? Number(sh.cost) || 0 : 0, shipPaid = sh && !sh.buying && all > 0 ? Number(o.shipping || 0) * a / all : 0;
       v.sales += a; tot.sales += a; if (!o.pickup) { v.net += a + shipPaid - guide; tot.net += a + shipPaid - guide; } v.orders++; tot.orders++; // efectivo en el local: lo cobra el vendedor, no entra al saldo por depositar
       if (t >= m30) { v.sales30 += a; tot.sales30 += a; }
       if (t) { const k = new Date(t).toISOString().slice(0, 7); months[k] = months[k] || { sales: 0, fees: 0, payouts: 0 }; months[k].sales += a; }
@@ -156,7 +156,7 @@ async function admin(b, req) {
     const snap = await col.get();
     for (const d of snap.docs) { const v = d.data(); if (v.status === 'aprobado') await remind(d.ref, v).catch(() => {}); }
     const pays = await db().collection('vendorDocs').where('status', '==', 'pendiente').get().catch(() => ({ docs: [] }));
-    return { pendingPayments: pays.docs.filter(d => d.data().kind === 'pay').length, vendors: snap.docs.map(d => { const v = d.data(), pl = planOf(v); return { id: d.id, storeName: v.storeName, email: v.email, status: v.status, clabeLast4: v.clabeLast4, exception: !!v.exception, cashPickup: !!v.cashPickup, hasLoc: !!v.pickup, plan: v.status === 'aprobado' ? { state: pl.state, paidUntil: pl.paidUntil, proofPending: pl.proofPending } : null, createdAt: v.createdAt?.toMillis?.() || 0 }; }).sort((a, z) => z.createdAt - a.createdAt) };
+    return { depositRequests: pays.docs.filter(d => d.data().kind === 'depreq').length, pendingPayments: pays.docs.filter(d => d.data().kind === 'pay').length, vendors: snap.docs.map(d => { const v = d.data(), pl = planOf(v); return { id: d.id, storeName: v.storeName, email: v.email, status: v.status, clabeLast4: v.clabeLast4, exception: !!v.exception, cashPickup: !!v.cashPickup, hasLoc: !!v.pickup, plan: v.status === 'aprobado' ? { state: pl.state, paidUntil: pl.paidUntil, proofPending: pl.proofPending } : null, createdAt: v.createdAt?.toMillis?.() || 0 }; }).sort((a, z) => z.createdAt - a.createdAt) };
   }
   if (b.action === 'payments') {
     const snap = await db().collection('vendorDocs').where('status', '==', 'pendiente').get();
@@ -187,6 +187,10 @@ https://astoz.online/vendedor-panel.html`);
   }
   if (b.action === 'stats' || b.action === 'export') return finance(b, col);
   if (b.action === 'chatList') return { chats: await require('./chat').list() };
+  if (b.action === 'deposits') {
+    const snap = await db().collection('vendorDocs').where('status', '==', 'pendiente').get();
+    return { deposits: snap.docs.map(d => d.data()).filter(d => d.kind === 'depreq').sort((a, z) => a.createdAt - z.createdAt) };
+  }
   if (b.action === 'payouts') {
     const snap = await db().collection('vendorDocs').where('status', '==', 'registrado').get();
     let list = snap.docs.filter(d => d.data().kind === 'payout').map(d => ({ id: d.id, ...d.data() }));
@@ -235,6 +239,10 @@ https://astoz.online/vendedor-panel.html`);
     const d = v.data ? JSON.parse(decrypt(v.data, key)) : {};
     return { storeName: v.storeName, fullName: d.fullName || '', clabe: d.clabe || '' };
   }
+  if (b.action === 'depositDismiss') {
+    await db().doc(`vendorDocs/dep_${id}`).set({ status: 'descartada', decidedAt: Date.now() }, { merge: true });
+    return { ok: true };
+  }
   if (b.action === 'payout') {
     const amount = Math.round(Number(b.amount) * 100) / 100;
     if (!(amount > 0) || amount > 1000000) throw fail(400, 'Escribe un monto válido');
@@ -242,6 +250,9 @@ https://astoz.online/vendedor-panel.html`);
     if (!me || amount > me.balance + 0.01) throw fail(400, `El monto supera lo pendiente por dispersar (${me ? me.balance.toFixed(2) : 0})`);
     const rec = { kind: 'payout', uid: id, storeName: snap.data().storeName, amount, reference: String(b.reference || '').trim().slice(0, 60), note: String(b.note || '').trim().slice(0, 200), status: 'registrado', createdAt: Date.now() };
     await db().doc(`vendorDocs/payout_${id}_${rec.createdAt}`).set(rec);
+    const dref = db().doc(`vendorDocs/dep_${id}`);
+    if ((await dref.get()).data()?.status === 'pendiente') await dref.set({ status: 'atendida', decidedAt: Date.now() }, { merge: true });
+    await require('./push').toVendor(id, '💰 Depósito enviado', `ASTOZ te depositó $${amount.toFixed(2)}.${rec.reference ? ` Referencia: ${rec.reference}.` : ''}`).catch(e => console.warn('Push:', e.message));
     await planMail(snap.data(), 'Te depositamos tus ventas', `Hola ${snap.data().storeName},\n\nASTOZ registró un depósito a tu cuenta por $${amount.toFixed(2)} MXN${rec.reference ? ` (referencia ${rec.reference})` : ''}.\n\nPuedes ver el detalle en la sección Ganancias de tu panel:\nhttps://astoz.online/vendedor-panel.html`);
     return { ok: true, balance: Math.round((me.balance - amount) * 100) / 100 };
   }
@@ -457,10 +468,13 @@ async function panel(b) {
       const amount = items.reduce((n, i) => n + i.price * i.qty, 0), all = (o.items || []).reduce((n, i) => n + i.price * i.qty, 0);
       const sh = o.vendorShip?.[uid] || null, guideCost = sh && !sh.buying ? Number(sh.cost) || 0 : 0;
       // El envío que pagó el cliente se reparte entre los vendedores según lo que vendió cada uno
-      const shipPaid = all > 0 ? cents(Number(o.shipping || 0) * amount / all) : 0, fee = cents(amount * commission / 100);
+      const share = all > 0 ? cents(Number(o.shipping || 0) * amount / all) : 0;
+      // El envío cobrado es del vendedor solo si él envió (la guía comprada en su panel se le descuenta).
+      // Sin guía todavía queda apartado; si la guía la puso ASTOZ, se queda en ASTOZ.
+      const shipPaid = sh && !sh.buying ? share : 0, shipHold = !sh?.tracking && !o.pickup && o.status === 'en preparación' ? share - shipPaid : 0, fee = cents(amount * commission / 100);
       return {
         id: o.id, folio: o.folio, pickup: !!o.pickup, status: o.status, createdAt: o.createdAt?.toMillis?.() || 0, name: o.name, phone: o.phone, address: o.address, items, amount,
-        fee, shipPaid, guideCost, cash: !!o.pickup, net: o.pickup ? 0 : cents(amount - fee + shipPaid - guideCost), // en efectivo el vendedor se queda el dinero: ASTOZ no le debe nada
+        fee, shipPaid, shipHold, guideCost, cash: !!o.pickup, net: o.pickup ? 0 : cents(amount - fee + shipPaid - guideCost), // en efectivo el vendedor se queda el dinero: ASTOZ no le debe nada
         ship: sh && !sh.buying ? { carrier: sh.carrier, tracking: sh.tracking, trackingUrl: sh.trackingUrl || '', labelUrl: sh.labelUrl || '', auto: !!sh.auto, incomplete: !!(sh.shipmentId && (!sh.tracking || !sh.labelUrl)) } : null, buying: !!sh?.buying
       };
     }).sort((a, z) => z.createdAt - a.createdAt);
@@ -468,7 +482,19 @@ async function panel(b) {
     const payouts = pd.docs.filter(d => d.data().kind === 'payout' && d.data().uid === uid).map(d => ({ amount: d.data().amount, reference: d.data().reference || '', at: d.data().createdAt })).sort((a, z) => z.at - a.at);
     const boxes = await require('../skydropx/_boxes').getBoxes();
     const followers = await require('./follows').count(vendor.storeName).catch(() => null);
-    return { orders, commission, payouts, boxes, followers };
+    const dep = (await db().doc(`vendorDocs/dep_${uid}`).get()).data();
+    return { orders, commission, payouts, boxes, followers, deposit: dep?.status === 'pendiente' ? { amount: dep.amount, at: dep.createdAt } : null };
+  }
+  if (b.action === 'depositAsk') {
+    // El monto lo calcula el servidor, no el navegador
+    const me = (await finance({ action: 'stats' }, db().collection('vendors'))).vendors.find(x => x.id === uid);
+    if (!me || me.balance < 0.01) throw fail(400, 'No tienes saldo pendiente por depositar.');
+    const ref = db().doc(`vendorDocs/dep_${uid}`), old = (await ref.get()).data();
+    const rec = { kind: 'depreq', uid, storeName: vendor.storeName, amount: me.balance, status: 'pendiente', createdAt: Date.now() };
+    await ref.set(rec);
+    if (old?.status !== 'pendiente' || old.amount !== rec.amount)
+      await require('./push').toAdmins('💰 Solicitud de depósito', `${vendor.storeName} pide el depósito de $${rec.amount.toFixed(2)}.`, '/admin.html#depositos').catch(e => console.warn('Push:', e.message));
+    return { deposit: { amount: rec.amount, at: rec.createdAt } };
   }
   if (b.action === 'cashdone') {
     // El cliente llega al local, dice su codigo y el vendedor cobra en efectivo y entrega

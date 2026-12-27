@@ -153,6 +153,7 @@ onAuthStateChanged(auth, async user => {
     $('panel').hidden = false; setTimeout(() => { if (typeof loadVendors === 'function') loadVendors(); }, 1500);
     showPushBar();
     loadChats(); if (location.hash === '#chat') $('chatBtn').click();
+    if (location.hash === '#depositos') setTimeout(() => { vTab = 'depositos'; document.querySelector('[data-tab="vendors"]')?.click(); }, 1800);
   } catch (err) {
     fail(err);
   }
@@ -1264,7 +1265,7 @@ const mxn = n => '$' + Number(n || 0).toLocaleString('es-MX', { maximumFractionD
 const fdate = t => t ? new Date(t).toLocaleDateString('es-MX') : '';
 function vendTabs() {
   const pend = vendors.filter(v => v.status === 'revision').length, np = vendors.pendingPayments || 0;
-  const T = [['resumen', 'Resumen'], ['vendedores', 'Vendedores'], ['solicitudes', 'Solicitudes' + (pend ? ` (${pend})` : '')], ['pagos', 'Cuotas' + (np ? ` (${np})` : '')]];
+  const T = [['resumen', 'Resumen'], ['vendedores', 'Vendedores'], ['solicitudes', 'Solicitudes' + (pend ? ` (${pend})` : '')], ['pagos', 'Cuotas' + (np ? ` (${np})` : '')], ['depositos', 'Depósitos' + (vendors.depositRequests ? ` (${vendors.depositRequests})` : '')]];
   $('vendTabs').innerHTML = T.map(([k, n]) => `<button type="button" class="${k === vTab ? 'on' : ''}" data-vtab="${k}" style="flex:none;padding:8px 14px;border-radius:999px;border:1px solid #d9dce3;background:${k === vTab ? '#6d28d9' : '#fff'};color:${k === vTab ? '#fff' : '#14161c'};font-weight:600">${n}</button>`).join('');
 }
 function vCard(v) {
@@ -1281,6 +1282,7 @@ function renderVend() {
   const t = vStats?.totals, box = $('vendList');
   $('payList').hidden = vTab !== 'pagos'; box.hidden = vTab === 'pagos';
   if (vTab === 'pagos') return;
+  if (vTab === 'depositos') return drawDeposits();
   if (vTab === 'resumen') {
     if (!t) { box.innerHTML = '<p class="muted">Cargando estadísticas…</p>'; return; }
     const k = (n, l) => `<div class="card" style="text-align:center;padding:12px 6px"><strong style="font-size:22px;display:block">${n}</strong><span class="muted" style="font-size:12px">${l}</span></div>`;
@@ -1291,12 +1293,38 @@ function renderVend() {
   const list = vTab === 'solicitudes' ? vendors.filter(v => v.status !== 'aprobado') : vendors.filter(v => v.status === 'aprobado');
   box.innerHTML = list.map(vCard).join('') || `<p class="muted">${vTab === 'solicitudes' ? 'No hay solicitudes pendientes ni rechazadas.' : 'Todavía no hay vendedores aprobados.'}</p>`;
 }
+// Solicitudes de depósito de los vendedores (separadas del chat)
+const money2 = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+async function drawDeposits() {
+  const box = $('vendList');
+  box.innerHTML = '<p class="muted">Cargando solicitudes…</p>';
+  try {
+    const { deposits } = await vcall({ action: 'deposits' });
+    if (vTab !== 'depositos') return;
+    box.innerHTML = deposits.map(d => `<div class="card"><strong>${esc(d.storeName)}</strong> <strong style="float:right;font-size:18px">${money2(d.amount)}</strong>
+      <p class="muted">Pedido el ${fdate(d.createdAt)}</p><p class="muted" data-clabe="${esc(d.uid)}"></p>
+      <div class="actions"><button type="button" class="alt" data-dbank="${esc(d.uid)}">Ver CLABE</button><button type="button" class="btn" data-dpaid="${esc(d.uid)}" data-amount="${Number(d.amount)}" data-name="${esc(d.storeName)}">Ya deposité</button><button type="button" class="alt" data-dno="${esc(d.uid)}">Descartar</button></div></div>`).join('') || '<p class="muted">No hay solicitudes de depósito.</p>';
+  } catch (e) { box.innerHTML = `<p class="muted">${esc(e.message)}</p>`; }
+}
+document.addEventListener('click', async e => {
+  const bank = e.target.closest('[data-dbank]')?.dataset.dbank, paid = e.target.closest('[data-dpaid]'), no = e.target.closest('[data-dno]')?.dataset.dno;
+  try {
+    if (bank) { const r = await vcall({ action: 'bank', id: bank }); document.querySelector(`[data-clabe="${bank}"]`).textContent = `${r.fullName} · CLABE ${r.clabe || 'sin registrar'}`; }
+    if (paid) {
+      const reference = prompt(`Confirma que ya transferiste ${money2(paid.dataset.amount)} a ${paid.dataset.name}.\nEscribe la referencia (opcional):`);
+      if (reference === null) return;
+      await vcall({ action: 'payout', id: paid.dataset.dpaid, amount: Number(paid.dataset.amount), reference }); loadVendors();
+    }
+    if (no && confirm('¿Descartar esta solicitud sin registrar ningún depósito?')) { await vcall({ action: 'depositDismiss', id: no }); loadVendors(); }
+  } catch (err) { alert(err.message); }
+});
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'aviso' && auth.currentUser) loadVendors(); });
 async function loadVendors() {
   try {
-    const lr = await vcall({ action: 'list' }); vendors = lr.vendors; vendors.pendingPayments = lr.pendingPayments;
+    const lr = await vcall({ action: 'list' }); vendors = lr.vendors; vendors.pendingPayments = lr.pendingPayments; vendors.depositRequests = lr.depositRequests;
     const pend = vendors.filter(v => v.status === 'revision').length;
     const np = vendors.pendingPayments || 0;
-    $('vendBadge').textContent = pend + np || '';
+    $('vendBadge').textContent = pend + np + (vendors.depositRequests || 0) || '';
     $('sellerList').innerHTML = vendors.filter(v => v.status === 'aprobado').map(v => `<option value="${esc(v.storeName)}">`).join('');
     renderVend();
     loadPayments(np);

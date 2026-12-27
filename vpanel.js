@@ -57,11 +57,12 @@ function balance(icon) {
   // Mismo cálculo que el saldo: pedidos pagados en línea (el efectivo lo cobra el vendedor) menos lo ya depositado
   const online = orders.filter(o => !o.pickup);
   const sales = total(online, o => o.amount), ship = total(online, o => o.shipPaid || 0), guides = total(online, o => o.guideCost || 0), fees = total(online, o => o.fee || 0);
+  const hold = total(online, o => o.shipHold || 0), asked = me.deposit;
   const net = total(orders, o => o.net), paid = total(me.payouts || [], p => p.amount), diff = Math.round((net - paid) * 100) / 100, pend = Math.max(0, diff);
   const line = (label, n, sign) => `<li><span>${label}</span><b>${sign}${money(n)}</b></li>`;
   return `<div class="bal">${I(icon)}<div><span>Total a depositarte</span><b>${money(pend)} <small>MXN</small></b></div>
-    <ul class="desg">${line('Ventas en línea', sales, '')}${line('Envío cobrado', ship, '+')}${line('Costo de guías', guides, '−')}${fees ? line('Comisión', fees, '−') : ''}${line('Ya depositado', paid, '−')}</ul>${diff < 0 ? `<p>Hay ${money(-diff)} que se descontarán de tus próximas ventas.</p>` : ''}${pend > 0.009
-    ? `<button class="lime" type="button" data-deposit="${esc(money(pend))}">Solicitar depósito ${I('arrow')}</button>`
+    <ul class="desg">${line('Ventas en línea', sales, '')}${line('Envío de tus pedidos enviados', ship, '+')}${line('Costo de guías', guides, '−')}${fees ? line('Comisión', fees, '−') : ''}${line('Ya depositado', paid, '−')}</ul>${hold > 0.009 ? `<p>Envío por confirmar: ${money(hold)}. Se suma cuando envíes esos pedidos, menos el costo de la guía.</p>` : ''}${asked ? `<p>✅ Solicitud enviada el ${new Date(asked.at).toLocaleDateString('es-MX')} por ${money(asked.amount)}. Te avisamos cuando se deposite.</p>` : ''}${diff < 0 ? `<p>Hay ${money(-diff)} que se descontarán de tus próximas ventas.</p>` : ''}${pend > 0.009
+    ? (asked && Math.abs(asked.amount - pend) < 0.01 ? '' : `<button class="lime" type="button" data-deposit="${esc(money(pend))}">${asked ? 'Actualizar solicitud' : 'Solicitar depósito'} ${I('arrow')}</button>`)
     : '<i>Al corriente</i>'}</div>`;
 }
 
@@ -176,9 +177,13 @@ async function checkUnread() {
 setInterval(checkUnread, 30000);
 $('chGo').onclick = () => show('config');
 document.addEventListener('click', e => {
-  const d = e.target.closest('[data-deposit]'); if (!d) return;
-  chatDraft = `Solicito el depósito de mi saldo pendiente: ${d.dataset.deposit}.`;
-  show('chat');
+  const d = e.target.closest('[data-deposit]'); if (!d || !confirm(`¿Solicitar el depósito de ${d.dataset.deposit}?`)) return;
+  d.disabled = true;
+  api({ action: 'depositAsk' }).then(r => {
+    me.deposit = r.deposit; ordersSig = '';
+    alert(`Solicitud de depósito enviada por ${money(r.deposit.amount)}.`);
+    if (shownTab === 'home') renderHome(); else if (shownTab === 'money') drawMoney(); else show(shownTab);
+  }).catch(err => { alert(err.message); d.disabled = false; });
 });
 
 
@@ -479,7 +484,7 @@ async function loadProfile() {
 // Stickers: Firestore avisa al momento. Pedidos y saldo: se consultan cada 30 s con el panel a la vista (cada 2 min si nadie lo toca, para no gastar consultas).
 let stopProducts = null, liveT = null, busy = false, ordersSig = '', lastTouch = Date.now(), lastPoll = 0;
 ['pointerdown', 'keydown', 'scroll'].forEach(ev => addEventListener(ev, () => { lastTouch = Date.now(); }, { passive: true }));
-function setOrders(r) { me.followers = r.followers; me.commission = r.commission; orders = r.orders; boxes = r.boxes || []; me.payouts = r.payouts || []; ordersSig = JSON.stringify(r); }
+function setOrders(r) { me.deposit = r.deposit; me.followers = r.followers; me.commission = r.commission; orders = r.orders; boxes = r.boxes || []; me.payouts = r.payouts || []; ordersSig = JSON.stringify(r); }
 function stopLive() { stopProducts?.(); stopProducts = null; clearInterval(liveT); liveT = null; ordersSig = ''; }
 function startLive(uid) {
   stopLive();
