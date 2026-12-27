@@ -119,7 +119,7 @@ document.querySelectorAll('[data-go]').forEach(b => { b.onclick = async () => { 
 function account(mode = 'signup') {
   const signup = mode === 'signup';
   show(`<div class="ax axfix" data-th="vendedor"><div class="ax-wrap"><button type="button" class="ax-back" id="bk">← Volver</button><div style="clear:both"></div>
-    <div class="ax-ava"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 21c.4-4.6 3.8-7.2 8.2-7.2s7.8 2.6 8.2 7.2z"/></svg></div>
+    <img class="logo" src="/tema/logo.webp" alt="ASTOZ">
     <h1 class="ax-h">${signup ? 'Crea tu cuenta de vendedor' : 'Entra a tu cuenta'}</h1><p class="ax-s">${signup ? 'Con ella entrarás a tu panel y a tu registro' : 'Con tu correo y contraseña de vendedor'}</p>
     <div class="ax-tabs tabs"><button type="button" data-m="signup" class="${signup ? 'on' : ''}">Crear cuenta</button><button type="button" data-m="login" class="${signup ? '' : 'on'}">Entrar</button></div>
     <button type="button" class="ax-g" id="gg"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 7.2-10.4 7.2-17.6z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z"/></svg> Continuar con Google</button>
@@ -214,7 +214,7 @@ function step(n) {
     root.onchange = async e => {
       const i = e.target, key = i.dataset.for || i.dataset.gal; if (!key || !i.files[0]) return; const n2 = root.querySelector(`[data-st="${key}"]`); delete D.ine[key];
       const heic = /hei[cf]/i.test(i.files[0].type + i.files[0].name);
-      try { D.ine[key] = await shrink(i.files[0]); n2.textContent = '✓ Foto lista'; n2.style.color = '#166534'; } catch (x) { n2.textContent = heic ? 'Esa foto está en HEIC y no se puede leer. Usa "Tomar foto" o una imagen JPG o PNG.' : x.message; n2.style.color = '#991b1b'; i.value = ''; }
+      try { D.ine[key] = await shrink(i.files[0]); n2.textContent = '✓ Foto lista'; n2.style.color = '#b6f500'; } catch (x) { n2.textContent = heic ? 'Esa foto está en HEIC y no se puede leer. Usa "Tomar foto" o una imagen JPG o PNG.' : x.message; n2.style.color = '#ffb4ab'; i.value = ''; }
     };
     root.onclick = e => { const c = e.target.closest('[data-cam]')?.dataset.cam, g = e.target.closest('[data-galb]')?.dataset.galb; if (c) root.querySelector(`[data-for="${c}"]`).click(); if (g) root.querySelector(`[data-gal="${g}"]`).click(); };
     $('next').onclick = () => { if (!D.ine.ineFront || !D.ine.ineBack) return errBox('Faltan las dos fotos de tu INE.'); step(5); };
