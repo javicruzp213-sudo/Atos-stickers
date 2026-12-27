@@ -32,13 +32,27 @@ function claim(ref, forced, prefix, usable) {
   });
 }
 
+// Textos cortos para la notificación del cliente
+function pushText(o, stage) {
+  const f = o.folio, pk = o.pickup === true;
+  return {
+    preparacion: pk ? ['🛍️ Tu pedido está listo', `Ya puedes recoger el pedido ${f} en ${o.pickupLoc?.s || 'ASTOZ'} y pagar en efectivo.`]
+      : ['📦 Estamos preparando tu pedido', `Recibimos tu pago. Ya preparamos los stickers del pedido ${f}.`],
+    enviado: ['🏷️ Tu guía está lista', `Registramos el envío del pedido ${f}.${o.trackingNumber ? ` Guía: ${o.trackingNumber}.` : ''}`],
+    reparto: ['🚚 Tu pedido va en camino', `La paquetería lleva el pedido ${f} a tu domicilio.`],
+    entregado: pk ? ['💚 ¡Gracias por tu compra!', `Entregamos el pedido ${f}. Cuéntanos cómo te fue en Mis compras.`]
+      : ['✅ Tu pedido fue entregado', `El pedido ${f} ya llegó. Cuéntanos cómo te fue en Mis compras.`]
+  }[stage];
+}
+
 async function pushStage(orderId, ref, forced) {
   const c = await claim(ref, forced, 'push_', () => true);
   if (!c) return;
-  const [subject, text] = draft(c.o, c.stage, orderId);
-  await push.toCustomer(orderId, subject.split(' · ')[0], text.split('\n\n')[1].split('\n')[0]);
+  const [subject, body] = pushText(c.o, c.stage);
+  await push.toCustomer(orderId, subject, body);
   if (c.stage === 'reparto' || c.stage === 'entregado') {
-    await push.toAdmins(c.stage === 'reparto' ? '🚚 En reparto' : '✅ Entregado', `${c.o.name} · ${c.o.folio}`);
+    await push.toAdmins(c.stage === 'reparto' ? '🚚 Pedido en reparto' : '✅ Pedido entregado',
+      c.stage === 'reparto' ? `El pedido ${c.o.folio} de ${c.o.name} va en camino.` : `${c.o.name} ya recibió el pedido ${c.o.folio}.`);
   }
 }
 
@@ -58,7 +72,7 @@ async function vendorMail(orderId, ref) {
     throw err;
   }
   // aviso en el celular del vendedor (si activó las notificaciones)
-  for (const uid of c.o.sellerIds || []) await push.toVendor(uid, '📦 Pedido por enviar', `${c.o.folio} · ya está pagado, genera la guía en tu panel`).catch(err => console.warn('Push a vendedor:', err.message));
+  for (const uid of c.o.sellerIds || []) await push.toVendor(uid, '📦 Nuevo pedido por enviar', `El pedido ${c.o.folio} ya está pagado. Genera la guía en tu panel.`).catch(err => console.warn('Push a vendedor:', err.message));
 }
 
 // Pedido en efectivo: avisa al vendedor al momento, porque el cliente va a su local (una sola vez)
@@ -72,7 +86,7 @@ async function vendorCash(orderId) {
   });
   if (!o) return;
   for (const uid of o.sellerIds) {
-    await push.toVendor(uid, '💵 Pedido en efectivo', `${o.name} irá a tu local · ${o.folio}`).catch(err => console.warn('Push a vendedor:', err.message));
+    await push.toVendor(uid, '💵 Nuevo pedido en efectivo', `${o.name} pasará a tu local. Pedido ${o.folio}.`).catch(err => console.warn('Push a vendedor:', err.message));
     const v = (await db().doc(`vendors/${uid}`).get()).data();
     if (!v?.email) continue;
     const lines = (o.items || []).filter(i => i.sellerId === uid).map(i => `• ${i.qty} × ${i.name}${i.color ? ' (' + i.color + ')' : ''}`).join('\n');

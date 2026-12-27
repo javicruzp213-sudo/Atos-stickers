@@ -42,7 +42,7 @@ async function createCustom(b, res) {
   const ref = db().collection('custom').doc();
   const folio = 'PERS' + ref.id.slice(0, 5).toUpperCase();
   await ref.set({ folio, name: b.name.trim(), phone: b.phone.trim(), size: b.size.trim(), notes: String(b.notes || '').trim().slice(0, 400), image, status: 'nuevo', createdAt: FieldValue.serverTimestamp() });
-  push.toAdmins('🎨 Sticker personalizado', `${b.name.trim()} · ${folio}`).catch(err => console.warn('Push:', err.message));
+  push.toAdmins('🎨 Sticker personalizado', `${b.name.trim()} envió una solicitud. Folio ${folio}.`).catch(err => console.warn('Push:', err.message));
   return res.status(200).json({ id: ref.id, folio });
 }
 

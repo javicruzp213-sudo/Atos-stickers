@@ -24,7 +24,9 @@ async function storeEvent(event, orderId) {
     return o;
   });
   if (!order) return;
-  await push.toAdmins(event === 'receipt' ? '🧾 Comprobante recibido' : '🛒 Pedido nuevo', `${order.name} · $${order.total}`);
+  await push.toAdmins(event === 'receipt' ? '🧾 Comprobante recibido' : '🛒 Nuevo pedido', event === 'receipt'
+    ? `${order.name} envió su comprobante de pago por $${order.total}. Revísalo.`
+    : `${order.name} hizo un pedido por $${order.total}.`);
 }
 
 module.exports = async (req, res) => {

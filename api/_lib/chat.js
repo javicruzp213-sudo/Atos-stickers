@@ -26,7 +26,7 @@ async function send(uid, from, text, storeName) {
     return next;
   });
   const preview = t.length > 120 ? t.slice(0, 117) + '…' : t;
-  await (from === 'v' ? push.toAdmins(`💬 ${storeName}`, preview, '/admin.html#chat') : push.toVendor(uid, '💬 Mensaje del desarrollador', preview, '/vendedor-panel.html#chat'))
+  await (from === 'v' ? push.toAdmins(`💬 Mensaje de ${storeName}`, preview, '/admin.html#chat') : push.toVendor(uid, '💬 Mensaje del desarrollador', preview, '/vendedor-panel.html#chat'))
     .catch(e => console.warn('Push de chat:', e.message));
   return { messages };
 }

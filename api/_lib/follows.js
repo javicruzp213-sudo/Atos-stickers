@@ -36,7 +36,7 @@ async function announce(id) {
     tx.set(limit, { at: Date.now() });
     return true;
   });
-  return go ? push.toFollowers(store, 'Sticker nuevo', `${store} publicó: ${p.name}`) : 0;
+  return go ? push.toFollowers(store, '✨ Sticker nuevo', `${store} acaba de publicar «${p.name}».`) : 0;
 }
 
 module.exports = { follow, count, seen, announce };

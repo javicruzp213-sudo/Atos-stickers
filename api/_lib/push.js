@@ -39,7 +39,7 @@ async function send(query, message) {
   const found = await query(db().collection('pushSubs')).get();
   if (found.empty) return 0;
   const { publicKey, privateKey } = await keys();
-  const options = { vapidDetails: { subject: `mailto:${process.env.GMAIL_USER || 'hola@example.com'}`, publicKey, privateKey }, TTL: 86400 };
+  const options = { vapidDetails: { subject: `mailto:${process.env.GMAIL_USER || 'hola@example.com'}`, publicKey, privateKey }, TTL: 86400, urgency: 'high' }; // alta: el celular no la retrasa para ahorrar batería
   const results = await Promise.all(found.docs.map(async d => {
     try {
       await webpush.sendNotification(d.data().sub, JSON.stringify(message), options);

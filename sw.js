@@ -1,8 +1,12 @@
 self.addEventListener('push', event => {
   const data = event.data?.json() || {};
-  event.waitUntil(self.registration.showNotification(data.title || 'ASTOZ', {
-    body: data.body || '', icon: data.icon || '/logo-astoz.png', data: { url: data.url || '/' }
-  }));
+  event.waitUntil(Promise.all([
+    self.registration.showNotification(data.title || 'ASTOZ', {
+      body: data.body || '', icon: data.icon || '/logo-astoz.png', data: { url: data.url || '/' }
+    }),
+    // si la página está abierta, se actualiza al instante
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => list.forEach(c => c.postMessage({ type: 'aviso' })))
+  ]));
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();

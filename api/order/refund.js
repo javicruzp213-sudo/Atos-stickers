@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
       tx.update(ref, { refundRequested: FieldValue.serverTimestamp(), refundReason: reason });
       return { result: 'requested', order };
     });
-    if (order) await push.toAdmins('💸 Piden reembolso', `${order.name} · ${order.folio}`).catch(err => console.warn('Push:', err.message));
+    if (order) await push.toAdmins('💸 Solicitud de reembolso', `${order.name} pide el reembolso del pedido ${order.folio}.`).catch(err => console.warn('Push:', err.message));
     res.status(200).json({ result });
   } catch (err) {
     console.error('Reembolso:', err);

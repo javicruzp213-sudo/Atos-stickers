@@ -590,3 +590,7 @@ async function planScreen(fromActive) {
 addEventListener('unhandledrejection', e => { if (e.reason?.name === 'AbortError') return; err('Algo no salió como esperábamos. Intenta de nuevo; si sigue, cierra y abre la app.'); console.warn(e.reason); });
 addEventListener('error', e => { if (e.error && e.message && !/ResizeObserver/.test(e.message)) { err('Algo no salió como esperábamos. Intenta de nuevo; si sigue, cierra y abre la app.'); console.warn(e.error || e.message); } });
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+
+// Llegó una notificación con el panel abierto: se refrescan pedidos, saldo y mensajes en ese momento
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'aviso') { refreshOrders(); checkUnread(); } });
+navigator.serviceWorker?.startMessages();

@@ -1391,3 +1391,5 @@ $('chPush').onclick = async () => {
   catch (err) { $('chPush').textContent = err.message === 'sin permiso' ? 'Permite las notificaciones en tu navegador y vuelve a tocar' : 'No se pudo activar. En iPhone agrégalo a la pantalla de inicio.'; }
 };
 setInterval(loadChats, 30000);
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'aviso' && auth.currentUser) loadChats(); });
+navigator.serviceWorker?.startMessages();

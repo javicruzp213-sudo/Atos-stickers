@@ -414,7 +414,7 @@ async function panel(b) {
     const review = async () => {
       const verdict = await require('./moderate')(data);
       if (verdict === 'adulto') {
-        await require('./push').toAdmins('🚫 Sticker rechazado', `${vendor.storeName}: ${name}`).catch(e => console.warn('Push:', e.message));
+        await require('./push').toAdmins('🚫 Sticker rechazado', `La revisión automática rechazó «${name}», de ${vendor.storeName}.`).catch(e => console.warn('Push:', e.message));
         throw fail(422, 'No se puede publicar: la imagen o el texto tienen contenido sexual (+18). Si crees que es un error, escríbenos por el chat.');
       }
       data.pending = verdict !== 'apto';
@@ -509,7 +509,7 @@ async function panel(b) {
   if (b.action === 'pushoff') { await require('./push').removeVendor(b.endpoint, uid); return { ok: true }; }
   if (b.action === 'pushtest') {
     // Aviso de prueba a todos los dispositivos de la tienda que activaron avisos
-    return { sent: await require('./push').toVendor(uid, '🔔 Aviso de prueba', 'Este dispositivo sí recibe los avisos de tu tienda.') };
+    return { sent: await require('./push').toVendor(uid, '🔔 Prueba de notificación', 'Listo: este dispositivo sí recibe los avisos de tu tienda.') };
   }
   if (b.action === 'pickup') {
     // Local donde los clientes recogen y pagan en efectivo (se publica para el mapa de la tienda)

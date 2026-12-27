@@ -42,7 +42,8 @@ module.exports = async (req, res) => {
       return { result: 'requested', order };
     });
     if (order) {
-      await push.toAdmins(result === 'cancelled' ? '❌ Pedido cancelado' : '⚠️ Piden cancelar un pedido', `${order.name} · ${order.folio}`)
+      await push.toAdmins(result === 'cancelled' ? '❌ Pedido cancelado' : '⚠️ Solicitud de cancelación',
+        result === 'cancelled' ? `${order.name} canceló el pedido ${order.folio}.` : `${order.name} quiere cancelar el pedido ${order.folio}.`)
         .catch(err => console.warn('Push:', err.message));
     }
     res.status(200).json({ result });

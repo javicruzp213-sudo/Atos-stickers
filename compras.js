@@ -404,6 +404,8 @@ export function initCompras(database, settingsGetter) {
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+  navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'aviso') refresh(); });
+  navigator.serviceWorker?.startMessages();
   render();
   refresh();
   pushButton($('listaCompras'), 'Avisarme del estado de mi pedido', () => ({ orderIds: orders.map(o => o.id) }));
