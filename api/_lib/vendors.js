@@ -3,7 +3,7 @@
 const crypto = require('crypto');
 const { db, FieldValue, isAdmin, userFromToken } = require('./admin');
 const sendMail = require('./mail');
-const otp = require('./otp');
+const access = require('./access');
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 const keyBuf = () => {
@@ -377,11 +377,9 @@ async function panel(b) {
   if (!user) throw fail(401, 'Entra con tu correo y contraseña.');
   const vref = db().doc(`vendors/${user.uid}`), vs = (await ensureException(user)) || await vref.get();
   if (!vs.exists || vs.data().status !== 'aprobado') throw fail(403, 'Tu registro todavía no está aprobado.');
-  // Código por correo: se pide una vez por cada inicio de sesión
-  if (b.action === 'codeStatus') return { required: !(await otp.verified(user.uid, b.idToken)) };
-  if (b.action === 'codeSend') return otp.send(user);
-  if (b.action === 'codeCheck') return otp.check(user.uid, b.idToken, b.code);
-  if (!(await otp.verified(user.uid, b.idToken))) throw fail(403, 'Confirma el código que enviamos a tu correo. Vuelve a abrir el panel.');
+  if (b.action === 'bioOptions') return { challenge: access.newChallenge() };
+  if (b.action === 'bioSave') return access.saveKey(user.uid, b);
+  if (b.action === 'bioOff') { await access.removeKeys(user.uid); return { ok: true }; }
   const vendor = vs.data(), uid = user.uid, commission = 0; // ASTOZ ya no cobra comisión: la renta mensual cubre el uso de la plataforma
   const col = db().collection('products');
   const mine = async id => {
@@ -627,6 +625,7 @@ async function panel(b) {
 async function handle(req, res, b) {
   try {
     if (b.kind === 'vendorSubmit') return res.status(200).json(await submit(b, req));
+    if (b.kind === 'vendorLogin') return res.status(200).json(await access.open(b, req));
     if (b.kind === 'vendorStatus') return res.status(200).json(await status(b));
     if (b.kind === 'vendorPanel') return res.status(200).json(await panel(b));
     if (b.kind === 'vendorAdmin') return res.status(200).json(await admin(b, req));

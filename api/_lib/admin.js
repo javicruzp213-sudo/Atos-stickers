@@ -35,4 +35,4 @@ async function userFromToken(idToken) {
   } catch { return null; }
 }
 
-module.exports = { db: () => getFirestore(app()), FieldValue, isAdmin, userFromToken };
+module.exports = { app, db: () => getFirestore(app()), FieldValue, isAdmin, userFromToken };

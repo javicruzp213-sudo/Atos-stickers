@@ -1,6 +1,6 @@
 // Panel del vendedor: cada vendedor solo ve y modifica lo suyo (el servidor lo valida con su cuenta)
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, sendPasswordResetEmail, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signInWithEmailAndPassword, signInWithCustomToken, getRedirectResult, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, collection, query, where, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, money, esc } from './config.js';
 import { mountChat } from './chat-ui.js';
@@ -82,20 +82,15 @@ const inApp = /FBAN|FBAV|Instagram|TikTok|musical_ly|Line\/|; wv\)/i.test(naviga
 const err = m => { $('err').textContent = m || ''; };
 if (inApp) { $('g').hidden = true; $('inapp').hidden = false; }
 const prov = new GoogleAuthProvider(); prov.setCustomParameters({ prompt: 'select_account' });
-$('g').onclick = async () => { err(); try { await signInWithPopup(auth, prov); } catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return signInWithRedirect(auth, prov); { if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) err('No se pudo iniciar sesión.'); } } };
+$('g').onclick = async () => { err(); opened(); try { await signInWithPopup(auth, prov); } catch (e) { if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment'].includes(e.code)) return signInWithRedirect(auth, prov); { if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) err('No se pudo iniciar sesión.'); } } };
 getRedirectResult(auth).catch(() => {});
 $('lfs').onclick = () => { const p = $('lfp'); const s = p.type === 'password'; p.type = s ? 'text' : 'password'; $('lfs').textContent = s ? 'Ocultar' : 'Ver'; };
 $('lf').onsubmit = async e => {
-  e.preventDefault(); err(); const f = e.target.elements;
+  e.preventDefault(); err(); const f = e.target.elements; opened();
   try { await signInWithEmailAndPassword(auth, f.email.value.trim(), f.pass.value); } catch (x) {
     err({ 'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos o usa "Olvidé mi contraseña".', 'auth/network-request-failed': 'Sin conexión. Revisa tu internet.', 'auth/user-disabled': 'Esta cuenta está deshabilitada.' }[x.code] || 'Correo o contraseña incorrectos.');
   }
 };
-$('forgot').onclick = async () => {
-  const em = $('lf').elements.email.value.trim(); if (!em) return err('Escribe tu correo arriba y vuelve a tocar "Olvidé mi contraseña".');
-  try { await sendPasswordResetEmail(auth, em); err(''); alert('Si ese correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.'); } catch { err('No se pudo enviar el correo.'); }
-};
-
 let curUser = null, gen = 0, flowUid = null;
 onAuthStateChanged(auth, async user => {
   if (user && user.uid === flowUid) return; // aviso repetido de la misma sesión: no se vuelve a dibujar la pantalla
@@ -108,7 +103,7 @@ onAuthStateChanged(auth, async user => {
   stopLive();
   curUser = user;
   if (!user) $('boot').hidden = true;
-  $('login').hidden = !!user; $('gate').hidden = true; clearInterval(codeT); $('tabs').hidden = true; $('box').hidden = true; $('sheet').hidden = true; document.body.classList.toggle('in', !!user); delete document.body.dataset.t;
+  $('login').hidden = !!user; $('gate').hidden = true; $('bio').hidden = !huellaUid(); clearInterval(codeT); $('tabs').hidden = true; $('box').hidden = true; $('sheet').hidden = true; document.body.classList.toggle('in', !!user); delete document.body.dataset.t;
   TABS.forEach(t => { $('tab-' + t).hidden = true; });
   if (!user) return;
   try {
@@ -125,8 +120,7 @@ onAuthStateChanged(auth, async user => {
       $('switchAcc').onclick = () => signOut(auth);
       return;
     }
-    if ((await api({ action: 'codeStatus' })).required) { if (!stale()) codeScreen(user); return; }
-    if (stale()) return;
+    if (huellaUid() === user.uid && !isOpen()) return lockScreen(user);
     await enter(user, my);
   } catch (e) {
     $('box').hidden = false;
@@ -152,44 +146,126 @@ function notVendor(user) {
   g.innerHTML = `${LOGO}<div class="mid"><h1>Este correo no tiene<br>cuenta de vendedor</h1><p class="sub">${esc(user.email || '')}</p><button class="lime" type="button" id="other">Usar otro correo</button><a class="txt" href="/vender.html">Crear cuenta de vendedor</a></div>`;
   $('other').onclick = () => signOut(auth);
 }
-function codeScreen(user) {
+function lockScreen(user) {
+  const g = $('gate'); g.hidden = false; g.className = 'scr center';
+  g.innerHTML = `${LOGO}<div class="mid"><h1>Entra con tu huella</h1><p class="sub">${esc(user.email || '')}</p><p class="cerr" id="berr" role="alert"></p><button class="lime" type="button" id="unlock">Usar huella</button><button class="txt" type="button" id="usePw">Entrar con contraseña</button></div>`;
+  $('unlock').onclick = async () => {
+    $('unlock').disabled = true; $('berr').textContent = '';
+    try {
+      const uid = await bioAssert();
+      if (uid !== user.uid) return; // era la huella de otra cuenta: Firebase ya cambió de sesión y vuelve a dibujar
+      g.hidden = true; $('boot').hidden = false;
+      await enter(user, gen).catch(panelError);
+      $('boot').hidden = true;
+    } catch (e) { $('berr').textContent = bioMessage(e); $('unlock').disabled = false; }
+  };
+  $('usePw').onclick = () => signOut(auth);
+}
+const panelError = x => { $('box').hidden = false; $('box').innerHTML = `<h2>Panel no disponible</h2><p class="muted">${esc(x.message)}</p><button class="lime" type="button" onclick="location.reload()">Reintentar</button>`; };
+
+// ---- Recuperar contraseña con código por correo ----
+$('forgot').onclick = () => recover($('lf').elements.email.value.trim());
+function recover(email) {
+  err(); $('login').hidden = true; clearInterval(codeT);
   const g = $('gate'); g.hidden = false; g.className = 'scr';
-  g.innerHTML = `${LOGO}<h1>Confirma que eres tú</h1><p class="sub">Escribe el código de 6 dígitos<br>que enviamos a ${esc(user.email || 'tu correo')}</p>
+  const back = () => { clearInterval(codeT); g.hidden = true; $('login').hidden = false; };
+  g.innerHTML = `${LOGO}<h1>Recupera tu contraseña</h1><p class="sub">Te enviamos un código de 6 dígitos a tu correo</p>
+    <form id="rf" novalidate><input id="rmail" type="email" inputmode="email" autocomplete="email" placeholder="Correo" aria-label="Correo" value="${esc(email)}"><p class="cerr" id="cerr" role="alert"></p><button class="lime" type="submit" id="rsend">Enviar código</button></form>
+    <button class="txt" type="button" id="rback">Volver</button>`;
+  $('rback').onclick = back;
+  $('rf').onsubmit = async e => {
+    e.preventDefault(); const mail = $('rmail').value.trim().toLowerCase(); $('rsend').disabled = true; $('cerr').textContent = '';
+    try { const r = await access({ action: 'resetSend', email: mail }); codeScreen(mail, r.expiresAt, back); }
+    catch (x) { $('cerr').textContent = x.message; $('rsend').disabled = false; }
+  };
+}
+function codeScreen(email, expiresAt, back) {
+  const g = $('gate');
+  g.innerHTML = `${LOGO}<h1>Confirma que eres tú</h1><p class="sub">Si ${esc(email)} es de un vendedor,<br>le llegó un código de 6 dígitos</p>
     <form id="cf6" novalidate><label class="code"><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Código de 6 dígitos">${'<i></i>'.repeat(6)}</label>
-    <p class="sub" id="exp">Enviando código…</p><p class="cerr" id="cerr" role="alert"></p><button class="lime" type="submit" id="val">Validar</button></form>
+    <p class="sub" id="exp"></p><input id="npw" type="password" autocomplete="new-password" placeholder="Nueva contraseña (mín. 6)" aria-label="Nueva contraseña"><p class="cerr" id="cerr" role="alert"></p><button class="lime" type="submit" id="val">Cambiar contraseña</button></form>
     <p class="foot">¿No te llegó?<button type="button" id="resend">Reenviar código</button></p>
-    <p class="legal">Nunca compartas este código con nadie<br><button type="button" id="other">Usar otro correo</button></p>`;
+    <p class="legal">Nunca compartas este código con nadie<br><button type="button" id="rback">Volver</button></p>`;
   const input = $('code'), cells = [...g.querySelectorAll('.code i')];
   const paint = () => { input.value = input.value.replace(/\D/g, '').slice(0, 6); cells.forEach((c, i) => { c.textContent = input.value[i] || ''; c.classList.toggle('on', i === Math.min(input.value.length, 5) && document.activeElement === input); }); };
-  input.oninput = () => { $('cerr').textContent = ''; paint(); if (input.value.length === 6) $('cf6').requestSubmit(); };
-  input.onfocus = input.onblur = paint;
-  const send = async () => {
-    $('resend').disabled = true; $('cerr').textContent = '';
-    try {
-      const { expiresAt } = await api({ action: 'codeSend' });
-      clearInterval(codeT);
-      const tick = () => { const s = Math.max(0, Math.round((expiresAt - Date.now()) / 1000)); if (!$('exp')) return clearInterval(codeT); $('exp').textContent = s ? `El código vence en ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : 'El código venció. Pide uno nuevo.'; };
-      tick(); codeT = setInterval(tick, 1000);
-    } catch (e) { $('exp').textContent = ''; $('cerr').textContent = e.message; }
-    setTimeout(() => { if ($('resend')) $('resend').disabled = false; }, 60000);
+  input.oninput = () => { $('cerr').textContent = ''; paint(); }; input.onfocus = input.onblur = paint;
+  const count = until => {
+    clearInterval(codeT);
+    const tick = () => { const s = Math.max(0, Math.round((until - Date.now()) / 1000)); if (!$('exp')) return clearInterval(codeT); $('exp').textContent = s ? `El código vence en ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : 'El código venció. Pide uno nuevo.'; };
+    tick(); codeT = setInterval(tick, 1000);
+    $('resend').disabled = true; setTimeout(() => { if ($('resend')) $('resend').disabled = false; }, 60000);
   };
-  let checking = false;
+  $('resend').onclick = async () => { $('resend').disabled = true; try { count((await access({ action: 'resetSend', email })).expiresAt); } catch (e) { $('cerr').textContent = e.message; $('resend').disabled = false; } };
+  $('rback').onclick = back;
   $('cf6').onsubmit = async e => {
-    e.preventDefault(); if (checking) return;
+    e.preventDefault();
+    const password = $('npw').value;
     if (input.value.length !== 6) return ($('cerr').textContent = 'Escribe los 6 dígitos.');
-    checking = true; $('val').disabled = true;
+    if (password.length < 6) return ($('cerr').textContent = 'La contraseña debe tener al menos 6 caracteres.');
+    $('val').disabled = true;
     try {
-      await api({ action: 'codeCheck', code: input.value });
-      clearInterval(codeT); g.hidden = true; $('boot').hidden = false;
-      await enter(user, gen).catch(x => { $('box').hidden = false; $('box').innerHTML = `<h2>Panel no disponible</h2><p class="muted">${esc(x.message)}</p><button class="lime" type="button" onclick="location.reload()">Reintentar</button>`; });
-      $('boot').hidden = true;
-    } catch (x) { $('cerr').textContent = x.message; input.value = ''; paint(); input.focus(); }
-    checking = false; if ($('val')) $('val').disabled = false;
+      await access({ action: 'resetConfirm', email, code: input.value, password });
+      huellaSet(''); clearInterval(codeT); opened();
+      await signInWithEmailAndPassword(auth, email, password);
+    } catch (x) { $('cerr').textContent = x.message; if (/[Cc]ódigo/.test(x.message)) { input.value = ''; paint(); } $('val').disabled = false; }
   };
-  $('resend').onclick = send;
-  $('other').onclick = () => signOut(auth);
-  send(); input.focus(); paint();
+  count(expiresAt); input.focus(); paint();
 }
+
+// ---- Entrar con huella (passkey: la huella nunca sale del teléfono) ----
+const bioOK = !!(window.PublicKeyCredential && navigator.credentials && window.AuthenticatorAttestationResponse?.prototype.getPublicKey);
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64 = v => Uint8Array.from(atob(v.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const store = (s, k, v) => { try { if (v === undefined) return s.getItem(k) || ''; if (v) s.setItem(k, v); else s.removeItem(k); } catch {} return ''; };
+function huellaUid() { return bioOK ? store(localStorage, 'astoz_huella') : ''; }
+function huellaSet(uid) { store(localStorage, 'astoz_huella', uid); if (!uid) store(localStorage, 'astoz_huella_id', ''); }
+function opened() { store(sessionStorage, 'astoz_abierto', '1'); }
+function isOpen() { return !!store(sessionStorage, 'astoz_abierto'); }
+const bioMessage = e => e.name === 'NotAllowedError' ? 'No se confirmó la huella. Toca de nuevo.' : e.name === 'InvalidStateError' ? 'Este dispositivo ya tiene la huella registrada.' : e.message;
+async function access(body) {
+  const res = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'vendorLogin', ...body }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'No se pudo completar. Revisa tu conexión.');
+  return data;
+}
+async function bioAssert() {
+  const { challenge } = await access({ action: 'bioStart' }), id = store(localStorage, 'astoz_huella_id');
+  const c = await navigator.credentials.get({ publicKey: { challenge: unb64(challenge), userVerification: 'required', timeout: 60000, ...(id && { allowCredentials: [{ type: 'public-key', id: unb64(id) }] }) } });
+  let r;
+  try { r = await access({ action: 'bioLogin', id: c.id, clientData: b64(c.response.clientDataJSON), authData: b64(c.response.authenticatorData), signature: b64(c.response.signature) }); }
+  catch (e) { if (/ya no está activa/.test(e.message)) huellaSet(''); throw e; }
+  opened(); huellaSet(r.uid); store(localStorage, 'astoz_huella_id', c.id);
+  await signInWithCustomToken(auth, r.token);
+  return r.uid;
+}
+async function bioRegister() {
+  const { challenge } = await api({ action: 'bioOptions' });
+  const c = await navigator.credentials.create({ publicKey: {
+    challenge: unb64(challenge), rp: { name: 'ASTOZ Vendedores' },
+    user: { id: new TextEncoder().encode(curUser.uid), name: curUser.email || me.storeName, displayName: me.storeName },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'required' }, timeout: 60000 } });
+  await api({ action: 'bioSave', id: c.id, clientData: b64(c.response.clientDataJSON), authData: b64(c.response.getAuthenticatorData()), publicKey: b64(c.response.getPublicKey()) });
+  huellaSet(curUser.uid); store(localStorage, 'astoz_huella_id', c.id); opened();
+}
+if (huellaUid()) $('bio').hidden = false;
+$('bio').onclick = async () => { err(); try { await bioAssert(); } catch (e) { err(bioMessage(e)); if (!huellaUid()) $('bio').hidden = true; } };
+function bioCard() {
+  const box = $('bioCard'); if (!box || !bioOK) return;
+  const on = huellaUid() === curUser.uid;
+  box.hidden = false;
+  box.innerHTML = `<div><strong>${on ? 'Huella activada' : 'Entra con tu huella'}</strong>${on ? 'Se pide al abrir el panel en este dispositivo' : 'Sin escribir tu contraseña cada vez'}</div><button type="button" data-bio="${on ? 'off' : 'on'}">${on ? 'Quitar' : 'Activar'}</button>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-bio]'); if (!b) return;
+  b.disabled = true; err();
+  try {
+    if (b.dataset.bio === 'off') { if (!confirm('¿Quitar la huella de tu cuenta?')) { b.disabled = false; return; } await api({ action: 'bioOff' }); huellaSet(''); }
+    else await bioRegister();
+    $('bio').hidden = !huellaUid();
+    if (shownTab === 'home') renderHome(); else bioCard();
+  } catch (x) { err(bioMessage(x)); alert(bioMessage(x)); b.disabled = false; }
+});
 
 let shownTab = null;
 const person = () => (curUser?.displayName || me?.storeName || 'A').trim();
@@ -307,7 +383,8 @@ function renderHome() {
   };
   const group = (title, key, label) => { const list = orders.filter(o => ostat(o)[2] === key); return list.length ? `<h3 class="grp">${title}</h3>${list.slice(0, 3).map(o => card(o, label)).join('')}${list.length > 3 ? `<button class="txt" type="button" data-go="orders">Ver los ${list.length}</button>` : ''}` : ''; };
   const needLoc = me.cash && !me.hasLoc ? '<div class="card warn"><strong>Falta la ubicación de tu local</strong><p class="muted">Tus clientes no verán el pago en efectivo hasta que la registres.</p><button class="line" data-go="ship" type="button">Configurar mi local</button></div>' : '';
-  $('kg').innerHTML = `<div class="hero"><p>Vendido</p><b>${money(gross)}</b>${state}</div>${needLoc}
+  const offer = bioOK && huellaUid() !== curUser.uid ? '<div class="card install"><div><strong>Entra con tu huella</strong>Sin escribir tu contraseña cada vez</div><button type="button" data-bio="on">Activar</button></div>' : '';
+  $('kg').innerHTML = `<div class="hero"><p>Vendido</p><b>${money(gross)}</b>${state}</div>${offer}${needLoc}
     ${group('Por enviar', 'todo', 'Generar guía')}${group('Por cobrar', 'pick', 'Cobrar y entregar')}
     <button class="line add" type="button" data-new>+ &nbsp;Agregar sticker</button>`;
 }
@@ -606,18 +683,19 @@ async function logout() {
     const w = pushOK && await navigator.serviceWorker.getRegistration(), sub = w && await w.pushManager.getSubscription();
     if (sub) await api({ action: 'pushoff', endpoint: sub.endpoint });
   } catch (e) { console.warn('Avisos:', e); }
-  signOut(auth);
+  store(sessionStorage, 'astoz_abierto', ''); signOut(auth);
 }
 function drawConfig() {
   const row = (label, attrs, tag = 'a', cls = '') => `<${tag} class="cr ${cls}" ${attrs}><span>${label}</span>${I('go')}</${tag}>`;
   const p = me.plan;
   $('clist').innerHTML = `<h1 class="ttl">Configuración</h1>${p.state === 'activa' ? `<p class="plan-ok">Cuota al corriente hasta el ${dt(p.paidUntil)}</p>` : ''}
     <div class="card me"><i>${esc(initials())}</i><span><strong>${esc(person())}</strong><small>${esc(curUser?.email || '')}</small></span></div>
+    <div id="bioCard" class="card install" hidden></div>
     <div id="pushCard" class="card install" hidden></div>
     <div id="installCard" class="card install" hidden></div>
     ${me.followers == null ? '' : `<p class="note"><b>${me.followers} ${me.followers === 1 ? 'seguidor' : 'seguidores'}</b> en tu tienda</p>`}
     <div class="card list">${row('Ver mi tienda', `href="/#tienda/${encodeURIComponent(me.storeName)}" target="_blank" rel="noopener"`)}${row('Cuota mensual y pagos', 'type="button" data-plan', 'button')}${row('Dirección de envío', 'type="button" data-ship-go', 'button')}${row('Términos y condiciones', 'href="/terminos.html" target="_blank" rel="noopener"')}${row('Aviso de privacidad', 'href="/privacidad.html" target="_blank" rel="noopener"')}${row(`Chat con el desarrollador <b class="badge" id="chatN">${unread || ''}</b>`, 'type="button" data-chat', 'button')}${row('Cerrar sesión', 'type="button" data-out', 'button', 'red')}</div>`;
-  pushCard(); installCard();
+  bioCard(); pushCard(); installCard();
 }
 $('clist').onclick = e => {
   if (e.target.closest('[data-plan]')) planScreen(true);
