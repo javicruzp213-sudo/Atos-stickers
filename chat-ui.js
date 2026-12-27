@@ -1,6 +1,6 @@
 // Ventana de conversación que usan el panel de vendedor y el de administrador
 export function mountChat(el, { load, send, mine, empty, draft = '' }) {
-  el.innerHTML = '<div class="ch-list" aria-live="polite"><p class="ch-empty">Cargando mensajes…</p></div><p class="ch-err" role="alert"></p><form class="ch-form"><textarea rows="1" maxlength="1000" placeholder="Escribe tu mensaje…" aria-label="Mensaje"></textarea><button type="submit">Enviar</button></form>';
+  el.innerHTML = '<div class="ch-list" aria-live="polite"><p class="ch-empty">Cargando mensajes…</p></div><p class="ch-note">Los mensajes se borran 30 minutos después de leídos.</p><p class="ch-err" role="alert"></p><form class="ch-form"><textarea rows="1" maxlength="1000" placeholder="Escribe tu mensaje…" aria-label="Mensaje"></textarea><button type="submit">Enviar</button></form>';
   const list = el.querySelector('.ch-list'), form = el.querySelector('form'), input = form.querySelector('textarea'), btn = form.querySelector('button'), error = el.querySelector('.ch-err');
   const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(120, input.scrollHeight + 2) + 'px'; };
   input.value = draft; input.oninput = grow; grow();
