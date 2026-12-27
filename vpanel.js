@@ -288,7 +288,9 @@ $('logoH').onclick = () => { if (me && !me.plan?.locked) show('home'); };
 $('av').onclick = () => { if (me && !me.plan?.locked) show('config'); else signOut(auth); };
 // ---- Chat con el desarrollador ----
 let stopChat = null, unread = 0, chatDraft = '';
-function setUnread(n) { unread = n; document.body.classList.toggle('unread', n > 0); }
+function setUnread(n) { unread = n; $('helpN').textContent = n || ''; const c = $('helpCard'); if (c) c.outerHTML = helpCard(); }
+const helpCard = () => `<div class="card help${unread ? ' new' : ''}" id="helpCard"><div><strong>${unread ? 'El desarrollador te contestó' : 'Chat con el desarrollador'}</strong><small>${unread ? 'Tienes un mensaje sin leer' : '¿Dudas o algo falla? Escríbenos aquí'}</small></div><button type="button" class="lime" data-go="chat">${unread ? 'Ver' : 'Escribir'}</button></div>`;
+$('helpTop').onclick = () => { if (me && !me.plan?.locked) show('chat'); };
 function openChat() {
   stopChat?.();
   setUnread(0);
@@ -384,7 +386,7 @@ function renderHome() {
   const group = (title, key, label) => { const list = orders.filter(o => ostat(o)[2] === key); return list.length ? `<h3 class="grp">${title}</h3>${list.slice(0, 3).map(o => card(o, label)).join('')}${list.length > 3 ? `<button class="txt" type="button" data-go="orders">Ver los ${list.length}</button>` : ''}` : ''; };
   const needLoc = me.cash && !me.hasLoc ? '<div class="card warn"><strong>Falta la ubicación de tu local</strong><p class="muted">Tus clientes no verán el pago en efectivo hasta que la registres.</p><button class="line" data-go="ship" type="button">Configurar mi local</button></div>' : '';
   const offer = bioOK && huellaUid() !== curUser.uid ? '<div class="card install"><div><strong>Entra con tu huella</strong>Sin escribir tu contraseña cada vez</div><button type="button" data-bio="on">Activar</button></div>' : '';
-  $('kg').innerHTML = `<div class="hero"><p>Vendido</p><b>${money(gross)}</b>${state}</div>${offer}${needLoc}
+  $('kg').innerHTML = `<div class="hero"><p>Vendido</p><b>${money(gross)}</b>${state}</div>${helpCard()}${offer}${needLoc}
     ${group('Por enviar', 'todo', 'Generar guía')}${group('Por cobrar', 'pick', 'Cobrar y entregar')}
     <button class="line add" type="button" data-new>+ &nbsp;Agregar sticker</button>`;
 }
