@@ -412,7 +412,8 @@ async function panel(b) {
     const data = { name, details: String(b.details || '').trim().slice(0, 500), price, wholesalePrice: wholesale, stock, colorStock, colors, available: b.available !== false, category: String(b.category || '').trim().slice(0, 24), seller: vendor.storeName, sellerId: uid };
     // La IA aprueba lo apto, rechaza lo sexual y deja en revisión lo dudoso
     const review = async () => {
-      const verdict = await require('./moderate')(data);
+      const { verdict, category } = await require('./moderate')(data, await categories().catch(() => []));
+      if (!data.category) data.category = category; // si el vendedor no puso categoría, la pone la IA
       if (verdict === 'adulto') {
         await require('./push').toAdmins('🚫 Sticker rechazado', `La revisión automática rechazó «${name}», de ${vendor.storeName}.`).catch(e => console.warn('Push:', e.message));
         throw fail(422, 'No se puede publicar: la imagen o el texto tienen contenido sexual (+18). Si crees que es un error, escríbenos por el chat.');

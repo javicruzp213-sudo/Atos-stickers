@@ -610,6 +610,21 @@ async function compress(file) {
 const announce = async id => {
   try { await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` }, body: JSON.stringify({ announce: id }) }); } catch (e) { console.warn('Seguidores:', e); }
 };
+// Categorías con IA: avanza por tandas hasta terminar
+let sorting = false;
+async function aiCategories(show) {
+  if (sorting) return;
+  sorting = true; $('aiCats').disabled = true;
+  const say = t => { if (show) $('aiCatsOut').textContent = t; };
+  try {
+    say('La IA está revisando los stickers…');
+    let total = 0, r;
+    do { r = await ai({ mode: 'categorize' }); total += r.done; if (r.left) say(`Listos ${total}, faltan ${r.left}…`); } while (r.done && r.left);
+    say(r.left ? `Se ordenaron ${total}. Quedaron ${r.left} sin categoría${r.error ? `: ${r.error}` : '.'}` : total ? `Listo: ${total} sticker${total === 1 ? '' : 's'} con categoría.` : 'Todos ya tienen categoría.');
+  } catch (err) { say(err.message); }
+  sorting = false; $('aiCats').disabled = false;
+}
+$('aiCats').onclick = () => aiCategories(true);
 $('productForm').onsubmit = async e => {
   e.preventDefault();
   const f = e.target.elements;
@@ -636,6 +651,7 @@ $('productForm').onsubmit = async e => {
       image: f.file.files[0] ? await compress(f.file.files[0]) : old?.image || ''
     });
     if (!old) announce(ref.id);
+    if (!f.category.value.trim()) aiCategories(false);
     e.target.reset();
     f.id.value = '';
     await load();

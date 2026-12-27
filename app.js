@@ -195,13 +195,36 @@ function renderCatalog() {
   else if (catSort === 'mayor') list.sort((a, b) => b.price - a.price);
   else list.sort((a, b) => inStock(b) - inStock(a));
   $('catCount').textContent = `${list.length} sticker${list.length === 1 ? '' : 's'}`;
-  $('products').innerHTML = list.map(miniCard).join('');
+  const rows = catSel === 'Todos' && !catSeller && catSort === 'recientes' && cats.length;
+  // al actualizarse en vivo no se regresa la fila que el cliente ya había deslizado
+  const at = new Map([...document.querySelectorAll('#products .crow')].map(r => [r.querySelector('h3').textContent, r.querySelector('.crow-s').scrollLeft]));
+  $('products').classList.toggle('by-rows', !!rows);
+  $('products').innerHTML = rows ? window.astozRows(list, miniCard) : list.map(miniCard).join('');
+  document.querySelectorAll('#products .crow').forEach(r => { const x = at.get(r.querySelector('h3').textContent); if (x) r.querySelector('.crow-s').scrollLeft = x; });
 }
 $('catTabs')?.addEventListener('click', e => { const c = e.target.closest('[data-ctab]')?.dataset.ctab; if (c) { catSel = c; renderCatalog(); window.filterProducts?.(); } });
 $('catSeller')?.addEventListener('change', e => { location.hash = e.target.value ? 'tienda/' + encodeURIComponent(e.target.value) : 'catalogo'; });
 $('catSort')?.addEventListener('change', e => { catSort = e.target.value; renderCatalog(); window.filterProducts?.(); });
 
 window.astozData = () => ({ products, settings });
+// Stickers ordenados en filas por categoría que se deslizan hacia los lados
+window.astozRows = (list, draw) => {
+  const groups = new Map();
+  list.forEach(p => { const c = (p.category || '').trim(); if (!groups.has(c)) groups.set(c, []); groups.get(c).push(p); });
+  // primero las categorías con más stickers; los que no tienen categoría, al final
+  return [...groups].sort(([a, x], [b, y]) => !a - !b || y.length - x.length || a.localeCompare(b, 'es')).map(([c, items]) => `<div class="crow">
+    <div class="crow-h"><h3>${esc(c || (groups.size > 1 ? 'Más stickers' : 'Todos'))} <small>${items.length}</small></h3>${c ? `<a href="#catalogo" data-cat="${esc(c)}">Ver todos ›</a>` : ''}</div>
+    <div class="crow-w"><button type="button" class="crow-b prev" data-slide="-1" aria-label="Anteriores">‹</button>
+    <div class="crow-s">${[...items].sort((a, b) => inStock(b) - inStock(a)).map(draw).join('')}</div>
+    <button type="button" class="crow-b next" data-slide="1" aria-label="Ver más">›</button></div></div>`).join('');
+};
+// las flechas (con ratón) solo salen si hay más stickers a los lados
+document.addEventListener('pointerover', e => { const w = e.target.closest?.('.crow-w'); if (w) { const r = w.querySelector('.crow-s'); w.classList.toggle('more', r.scrollWidth > r.clientWidth + 2); } });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-slide]'); if (!b) return;
+  const row = b.parentElement.querySelector('.crow-s');
+  row.scrollBy({ left: Number(b.dataset.slide) * row.clientWidth * .85, behavior: 'smooth' });
+});
 // Vistos recientemente (se guardan en este dispositivo)
 const RV_KEY = 'astoz_rv';
 const rvIds = () => { try { return JSON.parse(localStorage.getItem(RV_KEY) || '[]').filter(x => typeof x === 'string'); } catch { return []; } };

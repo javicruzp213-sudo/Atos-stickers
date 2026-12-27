@@ -303,3 +303,20 @@ body.az #envioPasos .step { font-size: 10px; line-height: 1.25; overflow-wrap: n
 @media (max-width: 479px) { body.az #envioPasos { padding-bottom: 14px; } body.az #envioPasos::after { content: attr(data-now); display: block; position: static; grid-column: 1 / -1; margin-top: 8px; font-size: 13px; font-weight: 800; color: var(--ink); } }
 /* la clase .ok de index.html (palomita redonda) deformaba la etiqueta de estado */
 body.az #listaCompras .order-state.ok { display: inline-block; width: auto; height: auto; background: #eefbf3; }
+
+/* ===== Filas por categoría que se deslizan ===== */
+body.az #products.by-rows { display: block !important; }
+#products.by-rows .gimg { width: 100%; }
+.crow { min-width: 0; margin-bottom: 18px; }
+.crow-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.crow-h h3 { margin: 0; font-size: 16px; font-weight: 800; color: var(--ink); } .crow-h h3 small { margin-left: 4px; padding: 1px 8px; border-radius: 99px; background: var(--lime); font-size: 11.5px; vertical-align: 2px; }
+.crow-h a { flex: none; color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: none; }
+.crow-w { position: relative; }
+.crow-s { display: grid; grid-auto-flow: column; grid-auto-columns: 44%; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: 4px; }
+.crow-s::-webkit-scrollbar { display: none; }
+.crow-s > * { scroll-snap-align: start; }
+.crow-b { display: none; position: absolute; top: 38%; z-index: 2; width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--ink); color: var(--lime); font-size: 24px; line-height: 1; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+.crow-b.prev { left: -8px; } .crow-b.next { right: -8px; }
+@media (hover: hover) and (min-width: 700px) { .crow-w.more .crow-b { display: block; } }
+@media (min-width: 700px) { .crow-s { grid-auto-columns: 210px; } }
+#products.by-rows .crow:not(:has(.gcard:not([hidden]):not([style*="display: none"]))) { display: none; }

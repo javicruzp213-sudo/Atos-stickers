@@ -74,7 +74,7 @@
         <div class="az-feat"></div>
         <div class="az-cats-wrap" hidden><div class="az-h"><h2>Categorías</h2><a href="#catalogo">Ver todas →</a></div><div class="az-cats"></div></div>
         <div class="az-h"><h2>Stickers</h2><a href="#catalogo">Ver catálogo →</a></div>
-        <div class="az-grid"></div>
+        <div class="az-rows"></div>
         <a class="az-custom" href="#personaliza">${ic('subir')}<span><b>Personaliza tu sticker</b><small>Sube tu imagen y te cotizamos</small></span><i>›</i></a>
       </div>
     </section>
@@ -100,7 +100,8 @@
     list.forEach(p => { const c = (p.category || '').trim(); if (c && !cats.has(c)) cats.set(c, p); });
     $('.az-cats-wrap').hidden = !cats.size;
     $('.az-cats').innerHTML = [...cats].map(([c, p]) => `<a href="#catalogo" data-cat="${esc(c)}"><span>${photo(p)}</span>${esc(c)}</a>`).join('');
-    $('.az-home .az-grid').innerHTML = [...list].sort((a, b) => (b.available !== false) - (a.available !== false)).slice(0, 10).map(tile).join('');
+    $('.az-home .az-rows').innerHTML = window.astozRows(list, p => tile(p));
+    markFavs();
   }
 
   let storeTab = 'todas';
