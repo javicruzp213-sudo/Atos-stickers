@@ -11,7 +11,7 @@ import secrets
 import string
 from datetime import datetime, timedelta, timezone
 
-from . import admin_catalog, admin_orders, db, seller_orders, sellers, services
+from . import admin_catalog, admin_orders, db, seller_orders, sellers, services, shipping
 from .pricing import OrderError, User, cents
 
 # Solo estas cuentas, y con el correo verificado, pueden administrar
@@ -276,6 +276,10 @@ def panel(conn, body: dict) -> dict:
         return seller_orders.cash_done(conn, uid, body)
     if action == "ship":
         return seller_orders.ship(conn, uid, body)
+    if action == "guide":
+        return shipping.seller_guide(conn, s, body)
+    if action == "refresh":
+        return shipping.seller_refresh(conn, s, body)
     if action == "pickup":
         if not body.get("save"):
             return {"pickup": _pickup(s), "cash": s["accepts_cash"]}
