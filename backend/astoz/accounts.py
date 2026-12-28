@@ -11,7 +11,7 @@ import secrets
 import string
 from datetime import datetime, timedelta, timezone
 
-from . import admin_catalog, admin_orders, db, seller_orders, sellers, services, shipping, notices, push
+from . import admin_catalog, admin_orders, db, seller_orders, sellers, services, shipping, notices, push, access, chat, follows
 from .pricing import OrderError, User, cents
 
 # Solo estas cuentas, y con el correo verificado, pueden administrar
@@ -276,6 +276,19 @@ def panel(conn, body: dict) -> dict:
     if not s or s["status"] not in ("aprobado", "suspendido"):
         raise OrderError(403, "Tu registro todavía no está aprobado.")
     action, plan, uid = body.get("action"), plan_of(s), user.uid
+    if action == "bioOptions":
+        return {"challenge": access.new_challenge()}
+    if action == "bioSave":
+        return access.save_key(conn, uid, body)
+    if action == "bioOff":
+        access.remove_keys(conn, uid)
+        return {"ok": True}
+    if action == "chat":                             # el chat sigue abierto aunque la cuenta esté en pausa
+        return chat.open(conn, uid, "v")
+    if action == "chatSend":
+        return chat.send(conn, uid, "v", body.get("text"), s["name"])
+    if action == "chatUnread":
+        return {"unread": chat.unread(conn, uid)}
 
     if action == "me":
         remind(conn, s)
@@ -298,7 +311,10 @@ def panel(conn, body: dict) -> dict:
     if action == "products":
         return {"products": _products(conn, uid)}
     if action == "save":
-        return save_product(conn, uid, body)
+        out = save_product(conn, uid, body)
+        if body.get("id") and not out["pending"]:
+            follows.seen(conn, out["id"])
+        return out
     if action == "delete":
         return delete_product(conn, uid, body)
     if action == "pushOn":
@@ -311,7 +327,7 @@ def panel(conn, body: dict) -> dict:
         return {"ok": True}
     if action == "orders":
         shipping.sync_delivered(conn, uid)
-        return seller_orders.list_orders(conn, uid)
+        return {**seller_orders.list_orders(conn, uid), "followers": follows.count(conn, s["name"])}
     if action == "cashdone":
         return seller_orders.cash_done(conn, uid, body)
     if action == "ship":
@@ -372,6 +388,14 @@ def admin(conn, body: dict, authorization: str | None) -> dict:
                 "hasLoc": bool(s["pickup_address"]), "createdAt": ms(s["created_at"]),
                 "plan": {k: p[k] for k in ("state", "paidUntil", "proofPending")} if approved else None})
         return {"vendors": vendors, "pendingPayments": sum(1 for v in vendors if v["plan"] and v["plan"]["proofPending"])}
+    if action == "chatList":
+        return {"chats": chat.list_all(conn)}
+    if action in ("chat", "chatSend"):
+        row = conn.execute("SELECT name FROM sellers WHERE id=%s", (str(body.get("id") or ""),)).fetchone()
+        if not row:
+            raise OrderError(404, "No existe ese registro")
+        uid = str(body["id"])
+        return chat.open(conn, uid, "a") if action == "chat" else chat.send(conn, uid, "a", body.get("text"), row["name"])
     if action == "payments":
         return pending_payments(conn)
     if action == "payDecide":
@@ -391,6 +415,7 @@ def admin(conn, body: dict, authorization: str | None) -> dict:
                 raise OrderError(409, "El producto cambió o ya no está pendiente. Vuelve a abrir la lista.")
             conn.execute("INSERT INTO audit_log (actor, action, entity, entity_id, detail) VALUES (%s,'aprobado','product',%s,%s)",
                          (actor, pid, str(body.get("name"))))
+        follows.announce(conn, pid)
         return {"ok": True}
     if action not in ("decide", "grant", "cash"):
         raise OrderError(400, "Esa función todavía no está en el servidor nuevo")

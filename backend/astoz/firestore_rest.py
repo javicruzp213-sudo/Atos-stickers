@@ -60,9 +60,9 @@ def _request(url: str, token: str = "", body: bytes | None = None) -> dict:
         return json.load(r)
 
 
-def access_token(key: dict) -> str:
+def access_token(key: dict, scope: str = "") -> str:
     now = int(time.time())
-    claims = {"iss": key["client_email"], "scope": SCOPE, "aud": TOKEN_URL, "iat": now, "exp": now + 3600}
+    claims = {"iss": key["client_email"], "scope": scope or SCOPE, "aud": TOKEN_URL, "iat": now, "exp": now + 3600}
     head = _b64(json.dumps({"alg": "RS256", "typ": "JWT"}).encode()) + "." + _b64(json.dumps(claims).encode())
     jwt = head + "." + _b64(rs256(head.encode(), key["private_key"]))
     body = urllib.parse.urlencode({"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer", "assertion": jwt})

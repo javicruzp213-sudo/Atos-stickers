@@ -37,7 +37,7 @@ Root Directory: `backend` · variable `DATABASE_URL` (la dirección de Neon) · 
 
 ## Falta
 1. Copiar los datos de Firestore a PostgreSQL (productos, vendedores, pedidos, PAY CONTROL), sin borrar nada.
-2. Lo que aún no pasa del sistema actual: seguidores (aviso de stickers nuevos), chat, huella y recuperar contraseña, categorías con IA, solicitudes de depósito, pagos,
+2. Lo que aún no pasa del sistema actual: categorías con IA, solicitudes de depósito, pagos,
    PAY CONTROL.
 3. Tienda en React y panel de administración nuevo.
 4. Volver a copiar los datos el día del cambio.

@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from . import accounts, admin_catalog, admin_orders, customer, db, mail, notices, orders, push, services, shipping, vault
+from . import access, accounts, admin_catalog, admin_orders, customer, db, follows, mail, notices, orders, push, services, shipping, vault
 from .pricing import OrderError, validate_items
 
 app = FastAPI(title="ASTOZ", docs_url=None, redoc_url=None, openapi_url=None)
@@ -122,6 +122,14 @@ def create(body: dict, request: Request):
             out = customer.custom_request(conn, body)
             notices.admins(conn, "🎨 Sticker personalizado", f'{str(body.get("name")).strip()} envió una solicitud. Folio {out["folio"]}.')
             return out
+    if body.get("kind") == "vendorLogin":          # sin sesión: huella y recuperar contraseña
+        maximum, action = access.ACTIONS.get(str(body.get("action"))) or (0, None)
+        if not action:
+            raise OrderError(400, "Acción inválida")
+        limit(request, "acceso-" + body["action"], maximum)
+        with db.connect() as conn:
+            db.upgrade(conn)
+            return action(conn, body)
     if body.get("kind") in ("vendorSubmit", "vendorStatus", "vendorPanel", "vendorAdmin", "storeAdmin"):
         if body["kind"] == "vendorSubmit":
             limit(request, "registro", 15)
@@ -311,6 +319,19 @@ def push_action(body: dict, request: Request):
     with db.connect() as conn:
         db.upgrade(conn)
         sub, order_id, event = body.get("subscription"), str(body.get("orderId") or ""), body.get("event")
+        if f := body.get("follow"):
+            f = f if isinstance(f, dict) else {}
+            store, device = str(f.get("store") or "").strip(), str(f.get("device") or "")
+            if not 0 < len(store) <= 60 or not re.fullmatch(r"[A-Za-z0-9-]{16,40}", device):
+                raise OrderError(400, "Datos no válidos")
+            follows.follow(conn, store, device, f.get("on") is True, f.get("subscription"))
+            return {"ok": True}
+        if announce := body.get("announce"):
+            if not is_admin():
+                raise OrderError(403, "No autorizado")
+            if not ORDER_ID.fullmatch(str(announce)):
+                raise OrderError(400, "Sticker no válido")
+            return {"sent": follows.announce(conn, str(announce))}
         if sub:
             if not push.valid(sub):
                 raise OrderError(400, "Suscripción no válida")
@@ -369,7 +390,7 @@ def skydropx_webhook(body: dict, key: str = ""):
 def config_check(request: Request):
     """Dice qué variables faltan y si la clave de vendedores abre los datos copiados. Nunca muestra valores."""
     limit(request, "revisar", 20)
-    names = ("GMAIL_USER", "GMAIL_APP_PASSWORD", "GEMINI_API_KEY", "VENDOR_KEY")
+    names = ("GMAIL_USER", "GMAIL_APP_PASSWORD", "GEMINI_API_KEY", "VENDOR_KEY", "FIREBASE_SERVICE_ACCOUNT")
     out = {"variables": {n: bool(os.environ.get(n)) for n in names}, "claveVendedores": None}
     k = vault.key()
     if k:
