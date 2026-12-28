@@ -203,10 +203,15 @@ async function buyLabel({ order, box, origin }) {
   let info = extractShipmentInfo(shipment);
 
   // Esperar hasta que Skydropx Pro termine de generar el PDF en included
-  for (let i = 0; i < 8 && shipmentId && (!info.labelUrl || !info.trackingNumber); i++) {
-    await new Promise(r => setTimeout(r, 1200));
-    shipment = await skydropx(`/api/v1/shipments/${encodeURIComponent(shipmentId)}`);
-    info = extractShipmentInfo(shipment);
+  // La guía ya está pagada: si esta consulta falla no se pierde (si no, se podría comprar otra)
+  try {
+    for (let i = 0; i < 8 && shipmentId && (!info.labelUrl || !info.trackingNumber); i++) {
+      await new Promise(r => setTimeout(r, 1200));
+      shipment = await skydropx(`/api/v1/shipments/${encodeURIComponent(shipmentId)}`);
+      info = extractShipmentInfo(shipment);
+    }
+  } catch (err) {
+    console.warn('Guía creada; el PDF se recupera después:', err.message);
   }
 
   return {
