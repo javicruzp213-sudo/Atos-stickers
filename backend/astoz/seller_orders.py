@@ -87,6 +87,20 @@ def cash_done(conn, uid: str, body: dict) -> dict:
     return {"ok": True, "already": False}
 
 
+def after_ship(conn, order_id: str) -> None:
+    """Pasa a "enviado" cuando todas las tiendas del pedido tienen guía; si hay productos de ASTOZ, lo envía el admin."""
+    o = conn.execute("SELECT * FROM orders WHERE id=%s FOR UPDATE", (order_id,)).fetchone()
+    sellers = [r["seller_id"] for r in conn.execute("SELECT seller_id FROM order_items WHERE order_id=%s ORDER BY id", (order_id,))]
+    ships = o["vendor_ship"]
+    if o["status"] != "en preparación" or not sellers or not all(s and (ships.get(s) or {}).get("tracking") for s in sellers):
+        return
+    first = ships[sellers[0]]
+    conn.execute("""UPDATE orders SET status='enviado', tracking_number=%s, tracking_url=%s, carrier=%s,
+                    shipment_id=%s, label_url=%s, shipped_at=now() WHERE id=%s""",
+                 (first["tracking"], first.get("trackingUrl") or "", first.get("carrier") or "",
+                  first.get("shipmentId") or None, first.get("labelUrl") or "", order_id))
+
+
 def ship(conn, uid: str, body: dict) -> dict:
     with conn.transaction():
         o = _mine(conn, uid, body.get("orderId"))
@@ -98,12 +112,5 @@ def ship(conn, uid: str, body: dict) -> dict:
             raise OrderError(400, "Escribe la paquetería y el número de guía.")
         ships = {**o["vendor_ship"], uid: {"carrier": carrier, "tracking": tracking}}
         conn.execute("UPDATE orders SET vendor_ship=%s WHERE id=%s", (Jsonb(ships), o["id"]))
-        sellers = [r["seller_id"] for r in conn.execute("SELECT seller_id FROM order_items WHERE order_id=%s ORDER BY id", (o["id"],))]
-        # Pasa a "enviado" cuando todas las tiendas del pedido tienen guía; si hay productos de ASTOZ, lo envía el admin
-        if o["status"] == "en preparación" and all(s and (ships.get(s) or {}).get("tracking") for s in sellers):
-            first = ships[sellers[0]]
-            conn.execute("""UPDATE orders SET status='enviado', tracking_number=%s, tracking_url=%s, carrier=%s,
-                            shipment_id=%s, label_url=%s, shipped_at=now() WHERE id=%s""",
-                         (first["tracking"], first.get("trackingUrl") or "", first.get("carrier") or "",
-                          first.get("shipmentId") or None, first.get("labelUrl") or "", o["id"]))
+        after_ship(conn, o["id"])
     return {"ok": True}

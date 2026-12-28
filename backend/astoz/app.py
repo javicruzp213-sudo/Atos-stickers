@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from . import accounts, admin_catalog, admin_orders, customer, db, orders, services
+from . import accounts, admin_catalog, admin_orders, customer, db, orders, services, shipping
 from .pricing import OrderError, validate_items
 
 app = FastAPI(title="ASTOZ", docs_url=None, redoc_url=None, openapi_url=None)
@@ -143,7 +143,8 @@ def create(body: dict, request: Request):
     except InvalidOperation:
         expected = None
     with db.connect() as conn:
-        packages = conn.execute("SELECT packages FROM store_settings").fetchone()["packages"]
+        db.upgrade(conn)
+        packages = shipping.boxes(conn)
         return orders.create_order(
             conn, items, name=body["name"], phone=phone, address=body["address"], email=email,
             area=str(body.get("area") or ""), ship_to=body.get("shipTo") if isinstance(body.get("shipTo"), dict) else None,
@@ -208,7 +209,8 @@ def quote(body: dict, request: Request):
         raise OrderError(400, "Datos de destino incompletos")
     limit(request, "cotizar", 30)
     with db.connect() as conn:
-        packages = conn.execute("SELECT packages FROM store_settings").fetchone()["packages"]
+        db.upgrade(conn)
+        packages = shipping.boxes(conn)
     return {"rates": services.get_rates(body, pieces, packages)}
 
 
@@ -248,3 +250,19 @@ def store_settings():
     with db.connect() as conn:
         db.upgrade(conn)
         return admin_catalog.public_settings(conn)
+
+
+@app.post("/api/skydropx/ship")
+def ship_label(body: dict, request: Request):
+    actor = accounts.require_admin(request.headers.get("authorization"))
+    with db.connect() as conn:
+        db.upgrade(conn)
+        return shipping.admin_label(conn, actor, body)
+
+
+@app.get("/api/skydropx/track")
+def track(request: Request, tracking_number: str = "", carrier: str = ""):
+    if not re.fullmatch(r"[A-Za-z0-9-]{5,40}", tracking_number) or not re.fullmatch(r"[A-Za-z0-9_& -]{2,40}", carrier):
+        raise OrderError(400, "Guía no válida")
+    limit(request, "rastreo", 120)
+    return shipping.track(tracking_number, carrier)

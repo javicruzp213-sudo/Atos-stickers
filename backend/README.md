@@ -22,6 +22,7 @@ con `/api` (Node + Firebase) hasta que se decida el cambio.
 - `astoz/sellers.py` y `astoz/vault.py`: registro de vendedor (documentos cifrados con `VENDOR_KEY`), ver documentos,
   pausar, eliminar, depósitos y reportes. Lo cifrado con la clave de la tienda actual se le pide a ella.
 - `db/upgrade_*.sql`: columnas nuevas de vendedores y pedidos; el servidor las agrega solo la primera vez, sin recopiar.
+- `astoz/shipping.py`: compra de guías (admin y vendedor), recuperar el PDF y rastreo (`/api/skydropx/ship` y `/track`).
 - `db/schema.sql`: PostgreSQL. Dinero en centavos enteros.
 
 Pruebas (usar una base desechable, **se borra**):
@@ -35,7 +36,7 @@ Root Directory: `backend` · variable `DATABASE_URL` (la dirección de Neon) · 
 
 ## Falta
 1. Copiar los datos de Firestore a PostgreSQL (productos, vendedores, pedidos, PAY CONTROL), sin borrar nada.
-2. Lo que aún no pasa del sistema actual: avisos push y correo, registro de vendedor nuevo, guías automáticas y detección de entregado en los pedidos del vendedor, pagos,
-   PAY CONTROL y guías Skydropx.
+2. Lo que aún no pasa del sistema actual: avisos push y correo, detección automática de entregado y webhook de Skydropx, chat, huella y recuperar contraseña, seguidores, categorías con IA, solicitudes de depósito, pagos,
+   PAY CONTROL.
 3. Tienda en React y panel de administración nuevo.
 4. Volver a copiar los datos el día del cambio.
