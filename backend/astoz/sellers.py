@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 import httpx
 
 from . import services, vault
-from . import notices
+from . import notices, push
 from .pricing import OrderError, cents
 
 CURP = re.compile(r"[A-Z][AEIOUX][A-Z]{2}(\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[HMX][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z0-9]\d")
@@ -287,6 +287,52 @@ def payout_list(conn, actor: str, body: dict, authorization: str) -> dict:
     return {"payouts": [_payout(p) for p in rows]}
 
 
+def pending_deposit(conn, uid: str) -> dict | None:
+    r = conn.execute("SELECT * FROM deposit_requests WHERE seller_id=%s AND status='pendiente'", (uid,)).fetchone()
+    return {"amount": r["amount_cents"] / 100, "at": _ms(r["created_at"])} if r else None
+
+
+def ask_deposit(conn, uid: str, store: str) -> dict:
+    """El monto lo calcula el servidor, no el navegador."""
+    with conn.transaction():
+        _seller(conn, {"id": uid}, lock=True)
+        me = next((v for v in _finance(conn)[0]["vendors"] if v["id"] == uid), None)
+        if not me or me["balance"] < 0.01:
+            raise OrderError(400, "No tienes saldo pendiente por depositar.")
+        amount_cents = int(round(me["balance"] * 100))
+        old = pending_deposit(conn, uid)
+        conn.execute("""INSERT INTO deposit_requests (seller_id, store_name, amount_cents) VALUES (%s,%s,%s)
+                        ON CONFLICT (seller_id) DO UPDATE SET store_name=EXCLUDED.store_name,
+                        amount_cents=EXCLUDED.amount_cents, status='pendiente', created_at=now()""", (uid, store, amount_cents))
+    if not old or round(old["amount"] * 100) != amount_cents:      # pedirlo dos veces no avisa dos veces
+        _notify(push.to_admins, conn, "💰 Solicitud de depósito", f"{store} pide el depósito de ${amount_cents / 100:.2f}.",
+                "/admin.html#depositos")
+    return {"deposit": pending_deposit(conn, uid)}
+
+
+def _notify(send, *args) -> None:
+    """Un aviso que falla no debe tumbar la operación ya guardada."""
+    try:
+        send(*args)
+    except Exception:
+        push.log.warning("Push de depósito", exc_info=True)
+
+
+def deposits(conn, actor: str, body: dict, authorization: str) -> dict:
+    rows = conn.execute("""SELECT d.* FROM deposit_requests d JOIN sellers s ON s.id=d.seller_id
+                           WHERE d.status='pendiente' AND s.deleted_at IS NULL ORDER BY d.created_at""")
+    return {"deposits": [{"uid": r["seller_id"], "storeName": r["store_name"] or "", "amount": r["amount_cents"] / 100,
+                          "status": r["status"], "createdAt": _ms(r["created_at"])} for r in rows]}
+
+
+def deposit_dismiss(conn, actor: str, body: dict, authorization: str) -> dict:
+    with conn.transaction():
+        s = _seller(conn, body, lock=True)
+        conn.execute("UPDATE deposit_requests SET status='descartada' WHERE seller_id=%s AND status='pendiente'", (s["id"],))
+        _log(conn, actor, "solicitud de depósito descartada", s["id"], "")
+    return {"ok": True}
+
+
 def payout(conn, actor: str, body: dict, authorization: str) -> dict:
     try:
         amount = float(body.get("amount"))
@@ -304,8 +350,11 @@ def payout(conn, actor: str, body: dict, authorization: str) -> dict:
         conn.execute("INSERT INTO payouts (id, seller_id, store_name, amount_cents, reference, note) VALUES (%s,%s,%s,%s,%s,%s)",
                      (pid, s["id"], s["name"], amount_cents, str(body.get("reference") or "").strip()[:60],
                       str(body.get("note") or "").strip()[:200]))
+        conn.execute("UPDATE deposit_requests SET status='atendida' WHERE seller_id=%s AND status='pendiente'", (s["id"],))
         _log(conn, actor, "depósito", s["id"], f"{amount_cents / 100:.2f}")
     ref = str(body.get("reference") or "").strip()[:60]
+    _notify(push.to_seller, conn, s["id"], "💰 Depósito enviado",
+            f"ASTOZ te depositó ${amount_cents / 100:.2f}.{f' Referencia: {ref}.' if ref else ''}")
     notices.seller(conn, s["id"], "Te depositamos tus ventas",
                    f"ASTOZ registró un depósito a tu cuenta por ${amount_cents / 100:.2f} MXN{f' (referencia {ref})' if ref else ''}.\n\n"
                    "Puedes ver el detalle en la sección Ganancias de tu panel:\nhttps://astoz.online/vendedor-panel.html\n\nASTOZ")
@@ -313,4 +362,4 @@ def payout(conn, actor: str, body: dict, authorization: str) -> dict:
 
 
 ACTIONS = {"view": view, "pause": pause, "resume": pause, "purge": purge, "stats": stats, "export": stats,
-           "payouts": payout_list, "payout": payout}
+           "payouts": payout_list, "payout": payout, "deposits": deposits, "depositDismiss": deposit_dismiss}

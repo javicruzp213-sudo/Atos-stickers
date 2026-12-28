@@ -29,7 +29,8 @@ UPGRADES = (("sellers", "origin", "upgrade_001.sql"), ("orders", "cash_at", "upg
             ("store_settings", "colors", "upgrade_007.sql"),
             ("payouts", "created_at", "upgrade_008.sql"),
             ("push_subs", "updated_at", "upgrade_009.sql"),
-            ("announced", "at", "upgrade_010.sql"))
+            ("announced", "at", "upgrade_010.sql"),
+            ("deposit_requests", "created_at", "upgrade_011.sql"))
 
 
 def upgrade(conn: psycopg.Connection) -> None:

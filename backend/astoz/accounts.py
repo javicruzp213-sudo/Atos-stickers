@@ -11,7 +11,7 @@ import secrets
 import string
 from datetime import datetime, timedelta, timezone
 
-from . import admin_catalog, admin_orders, db, seller_orders, sellers, services, shipping, notices, push, access, chat, follows
+from . import admin_catalog, admin_orders, db, seller_orders, sellers, services, shipping, notices, push, access, chat, follows, moderate
 from .pricing import OrderError, User, cents
 
 # Solo estas cuentas, y con el correo verificado, pueden administrar
@@ -128,7 +128,7 @@ def _own_product(conn, uid: str, pid) -> dict:
     return row
 
 
-def save_product(conn, uid: str, body: dict) -> dict:
+def save_product(conn, uid: str, body: dict, store: str) -> dict:
     name = str(body.get("name") or "").strip()
     price, wholesale = _number(body.get("price")), _number(body.get("wholesalePrice"))
     if not 2 <= len(name) <= 80:
@@ -145,34 +145,72 @@ def save_product(conn, uid: str, body: dict) -> dict:
         by_color = {c: _whole(body["colorStock"].get(c)) for c in colors}
         stock = sum(by_color.values())
     image = body.get("image") if _photo_ok(body.get("image")) else None
-    values = [name, str(body.get("details") or "").strip()[:500], str(body.get("category") or "").strip()[:40],
-              int(cents(price) * 100), int(cents(wholesale) * 100), body.get("available") is not False, stock]
+    details = str(body.get("details") or "").strip()[:500]
+    # La IA revisa antes de abrir la transacción: no se deja la tienda bloqueada mientras responde
+    before = _own_product(conn, uid, body["id"]) if body.get("id") else None
+    if not before:
+        if not image:
+            raise OrderError(400, "Sube la foto del sticker.")
+        _check_limit(conn, uid)
+    category = str(body.get("category") or "").strip()[:24]
+    if before and body.get("category") is None:          # si el panel no la manda, se conserva
+        category = before["category"] or ""
+    known_categories = moderate.categories(conn)
+    category = moderate.match(category, known_categories)
+    photo = image or (before and before["image_url"])
+    changed = not before or (before["pending"] or name != before["name"] or details != (before["details"] or "")
+                             or photo != before["image_url"]
+                             or (category != (before["category"] or "") and category not in ("", *known_categories)))
+    verdict = None
+    if changed:
+        verdict, proposed = moderate.review(photo, name, details, category, known_categories)
+        category = category or proposed
+        if verdict == "adulto":
+            try:
+                push.to_admins(conn, "🚫 Sticker rechazado", f"La revisión automática rechazó «{name}», de {store}.")
+            except Exception:
+                push.log.warning("Push de rechazo", exc_info=True)
+            raise OrderError(422, "No se puede publicar: la imagen o el texto tienen contenido sexual (+18). "
+                                  "Si crees que es un error, escríbenos por el chat.")
+    values = [name, details, category, int(cents(price) * 100), int(cents(wholesale) * 100),
+              body.get("available") is not False, stock]
 
     with conn.transaction():
         _seller(conn, uid, lock=True)                   # un cambio a la vez por tienda (respeta el límite)
         if body.get("id"):
             old = _own_product(conn, uid, body["id"])
             pid = old["id"]
-            # cambiar nombre o foto vuelve a revisión
-            pending = old["pending"] or name != old["name"] or bool(image and image != old["image_url"])
+            was_pending = old["pending"]
+            if changed:
+                # si mientras revisaba cambió la foto desde otro lado, lo decide el administrador
+                pending = verdict != "apto" or (not image and old["image_url"] != photo)
+            else:
+                pending = name != old["name"] or details != (old["details"] or "") or bool(image and image != old["image_url"]) or old["pending"]
             conn.execute("""UPDATE products SET name=%s, details=%s, category=%s, price_cents=%s, wholesale_cents=%s,
                             available=%s, stock=%s, pending=%s, image_url=%s WHERE id=%s""",
                          (*values, pending, image or old["image_url"], pid))
             conn.execute("DELETE FROM product_colors WHERE product_id=%s", (pid,))
         else:
-            if not image:
-                raise OrderError(400, "Sube la foto del sticker.")
-            if conn.execute("SELECT count(*) AS n FROM products WHERE seller_id=%s", (uid,)).fetchone()["n"] >= MAX_PRODUCTS:
-                raise OrderError(409, "Llegaste al límite de productos.")
-            pid = _new_id()
-            pending = True
+            _check_limit(conn, uid)
+            pid, was_pending = _new_id(), None
+            pending = verdict != "apto"
             conn.execute("""INSERT INTO products (name, details, category, price_cents, wholesale_cents, available,
                             stock, pending, image_url, id, seller_id) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
                          (*values, pending, image, pid, uid))
         for c in colors:
             conn.execute("INSERT INTO product_colors (product_id, color, stock) VALUES (%s,%s,%s)",
                          (pid, c, by_color[c] if by_color else None))
+    # Los seguidores se enteran una sola vez, cuando el sticker ya se ve en la tienda
+    if was_pending is False:
+        follows.seen(conn, pid)
+    elif not pending:
+        follows.announce(conn, pid)
     return {"id": pid, "pending": pending}
+
+
+def _check_limit(conn, uid: str) -> None:
+    if conn.execute("SELECT count(*) AS n FROM products WHERE seller_id=%s", (uid,)).fetchone()["n"] >= MAX_PRODUCTS:
+        raise OrderError(409, "Llegaste al límite de productos.")
 
 
 def delete_product(conn, uid: str, body: dict) -> dict:
@@ -293,7 +331,7 @@ def panel(conn, body: dict) -> dict:
     if action == "me":
         remind(conn, s)
         return {"storeName": s["name"], "commission": 0, "plan": plan, "cash": s["accepts_cash"],
-                "hasLoc": bool(s["pickup_address"])}
+                "hasLoc": bool(s["pickup_address"]), "categories": moderate.categories(conn)}
     if action == "plan":
         store = admin_catalog.settings_of(conn)
         return {"plan": plan, "bank": {k: store[k] for k in ("beneficiary", "bank", "clabe")},
@@ -311,10 +349,7 @@ def panel(conn, body: dict) -> dict:
     if action == "products":
         return {"products": _products(conn, uid)}
     if action == "save":
-        out = save_product(conn, uid, body)
-        if body.get("id") and not out["pending"]:
-            follows.seen(conn, out["id"])
-        return out
+        return save_product(conn, uid, body, s["name"])
     if action == "delete":
         return delete_product(conn, uid, body)
     if action == "pushOn":
@@ -327,7 +362,10 @@ def panel(conn, body: dict) -> dict:
         return {"ok": True}
     if action == "orders":
         shipping.sync_delivered(conn, uid)
-        return {**seller_orders.list_orders(conn, uid), "followers": follows.count(conn, s["name"])}
+        return {**seller_orders.list_orders(conn, uid), "followers": follows.count(conn, s["name"]),
+                "boxes": shipping.boxes(conn), "deposit": sellers.pending_deposit(conn, uid)}
+    if action == "depositAsk":
+        return sellers.ask_deposit(conn, uid, s["name"])
     if action == "cashdone":
         return seller_orders.cash_done(conn, uid, body)
     if action == "ship":
@@ -387,7 +425,9 @@ def admin(conn, body: dict, authorization: str | None) -> dict:
                 "clabeLast4": s["clabe_last4"], "exception": s["is_exception"], "cashPickup": s["accepts_cash"],
                 "hasLoc": bool(s["pickup_address"]), "createdAt": ms(s["created_at"]),
                 "plan": {k: p[k] for k in ("state", "paidUntil", "proofPending")} if approved else None})
-        return {"vendors": vendors, "pendingPayments": sum(1 for v in vendors if v["plan"] and v["plan"]["proofPending"])}
+        requests = conn.execute("""SELECT count(*) AS n FROM deposit_requests d JOIN sellers s ON s.id=d.seller_id
+                                   WHERE d.status='pendiente' AND s.deleted_at IS NULL""").fetchone()["n"]
+        return {"vendors": vendors, "depositRequests": requests, "pendingPayments": sum(1 for v in vendors if v["plan"] and v["plan"]["proofPending"])}
     if action == "chatList":
         return {"chats": chat.list_all(conn)}
     if action in ("chat", "chatSend"):
@@ -396,6 +436,8 @@ def admin(conn, body: dict, authorization: str | None) -> dict:
             raise OrderError(404, "No existe ese registro")
         uid = str(body["id"])
         return chat.open(conn, uid, "a") if action == "chat" else chat.send(conn, uid, "a", body.get("text"), row["name"])
+    if action == "categorize":
+        return moderate.categorize(conn)
     if action == "payments":
         return pending_payments(conn)
     if action == "payDecide":
