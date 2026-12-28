@@ -11,7 +11,7 @@ import secrets
 import string
 from datetime import datetime, timedelta, timezone
 
-from . import admin_catalog, admin_orders, db, seller_orders, sellers, services, shipping
+from . import admin_catalog, admin_orders, db, seller_orders, sellers, services, shipping, notices, push
 from .pricing import OrderError, User, cents
 
 # Solo estas cuentas, y con el correo verificado, pueden administrar
@@ -232,11 +232,41 @@ def decide_payment(conn, actor: str, body: dict) -> dict:
                      (decision, reason if decision == "rechazado" else None, pay["id"]))
         uid, out = pay["seller_id"], {"ok": True}
         if decision == "aprobado":
-            out["until"] = ms(add_month(conn, uid))
+            until = add_month(conn, uid)
+            out["until"] = ms(until)
         else:
             conn.execute("UPDATE sellers SET proof_pending=FALSE, last_rejection=%s WHERE id=%s", (reason, uid))
         audit(conn, actor, f"comprobante {decision}", uid, reason)
+    if decision == "aprobado":
+        paid_mail(conn, uid, until)
+    else:
+        notices.seller(conn, uid, "No pudimos validar tu comprobante",
+                       f"No pudimos validar tu comprobante de pago.\n\nMotivo: {reason}\n\nPuedes enviar otro desde tu panel:\nhttps://astoz.online/vendedor-panel.html")
     return out
+
+
+def remind(conn, s: dict) -> None:
+    """Un correo cuando la cuota está por vencer y otro cuando vence; nunca se repiten."""
+    p = plan_of(s)
+    column = {"por_vencer": "reminded_for", "vencida": "expired_for"}.get(p["state"])
+    if not column or not s["paid_until"] or not conn.execute(f"UPDATE sellers SET {column}=%s WHERE id=%s AND {column} IS DISTINCT FROM %s RETURNING id",
+                                      (p["paidUntil"], s["id"], p["paidUntil"])).fetchone():
+        return
+    day = s["paid_until"].strftime("%d/%m/%Y")
+    if column == "reminded_for":
+        notices.seller(conn, s["id"], "Tu cuota mensual de ASTOZ vence pronto",
+                       f"Tu cuota mensual de ${PLAN_FEE} por usar la plataforma vence el {day} (faltan {p['daysLeft']} día(s)).\n\n"
+                       "Paga desde tu panel para que tu cuenta siga abierta:\nhttps://astoz.online/vendedor-panel.html\n\n"
+                       "Si no se paga, tu cuenta se cierra temporalmente y tus stickers se ocultan hasta que pagues.\n\nASTOZ")
+    else:
+        notices.seller(conn, s["id"], "Tu cuenta de ASTOZ está en pausa",
+                       f"Tu cuota mensual de ${PLAN_FEE} venció y tu cuenta está cerrada temporalmente. Tus stickers están ocultos.\n\n"
+                       "Paga desde tu panel para reabrirla:\nhttps://astoz.online/vendedor-panel.html\n\nASTOZ")
+
+
+def paid_mail(conn, uid: str, until: datetime) -> None:
+    notices.seller(conn, uid, "Recibimos tu pago · cuenta activa",
+                   f"Recibimos tu pago de ${PLAN_FEE}. Tu cuenta está activa hasta el {until.strftime('%d/%m/%Y')}.\n\nGracias por vender en ASTOZ.")
 
 
 def panel(conn, body: dict) -> dict:
@@ -248,6 +278,7 @@ def panel(conn, body: dict) -> dict:
     action, plan, uid = body.get("action"), plan_of(s), user.uid
 
     if action == "me":
+        remind(conn, s)
         return {"storeName": s["name"], "commission": 0, "plan": plan, "cash": s["accepts_cash"],
                 "hasLoc": bool(s["pickup_address"])}
     if action == "plan":
@@ -270,7 +301,16 @@ def panel(conn, body: dict) -> dict:
         return save_product(conn, uid, body)
     if action == "delete":
         return delete_product(conn, uid, body)
+    if action == "pushOn":
+        if not push.valid(body.get("subscription")):
+            raise OrderError(400, "Suscripción no válida")
+        push.subscribe(conn, body["subscription"], seller=uid)
+        return {"ok": True}
+    if action == "pushOff":
+        push.remove_seller(conn, body.get("endpoint"), uid)
+        return {"ok": True}
     if action == "orders":
+        shipping.sync_delivered(conn, uid)
         return seller_orders.list_orders(conn, uid)
     if action == "cashdone":
         return seller_orders.cash_done(conn, uid, body)
@@ -372,19 +412,29 @@ def admin(conn, body: dict, authorization: str | None) -> dict:
             new = "suspendido" if decision == "aprobado" and s["suspended"] else decision   # aprobar no quita una suspensión
             conn.execute("UPDATE sellers SET status=%s, reason=%s WHERE id=%s", (new, reason, uid))
             audit(conn, actor, decision, uid, reason)
-            return {"ok": True}
-        if s["status"] not in ("aprobado", "suspendido"):
+        if action != "decide" and s["status"] not in ("aprobado", "suspendido"):
             raise OrderError(400, "El vendedor no está aprobado")
         if action == "cash":
             on = body.get("on") is True
             conn.execute("UPDATE sellers SET accepts_cash=%s WHERE id=%s", (on, uid))
             audit(conn, actor, "efectivo", uid, "sí" if on else "no")
             return {"ok": True}
-        until = add_month(conn, uid)
-        conn.execute("""INSERT INTO fee_payments (id, seller_id, amount_cents, status, manual, decided_at)
-                        VALUES (%s,%s,%s,'aprobado',TRUE,now())""", (_new_id(), uid, PLAN_FEE * 100))
-        audit(conn, actor, "mes de cuota", uid)
+        if action == "grant":
+            until = add_month(conn, uid)
+            conn.execute("""INSERT INTO fee_payments (id, seller_id, amount_cents, status, manual, decided_at)
+                            VALUES (%s,%s,%s,'aprobado',TRUE,now())""", (_new_id(), uid, PLAN_FEE * 100))
+            audit(conn, actor, "mes de cuota", uid)
+    if action == "grant":
+        paid_mail(conn, uid, until)
         return {"ok": True, "until": ms(until)}
+    if decision == "aprobado":
+        notices.seller(conn, uid, "Tu registro como vendedor fue aprobado",
+                       "Tu registro como vendedor en ASTOZ fue aprobado. Para activar tu tienda entra a tu panel, acepta la cuota mensual "
+                       f"de ${PLAN_FEE} por usar la plataforma y envía tu comprobante de pago:\nhttps://astoz.online/vendedor-panel.html\n\nGracias por unirte a ASTOZ.")
+    else:
+        notices.seller(conn, uid, "Tu registro como vendedor no fue aprobado",
+                       f"Tu registro como vendedor no pudo aprobarse.\n\nMotivo: {reason}\n\nPuedes volver a enviar tu registro corrigiendo estos datos desde la tienda.")
+    return {"ok": True}
 
 
 def handle(kind: str, body: dict, authorization: str | None) -> dict:

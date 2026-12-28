@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 import httpx
 
 from . import services, vault
+from . import notices
 from .pricing import OrderError, cents
 
 CURP = re.compile(r"[A-Z][AEIOUX][A-Z]{2}(\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])[HMX][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z0-9]\d")
@@ -304,6 +305,10 @@ def payout(conn, actor: str, body: dict, authorization: str) -> dict:
                      (pid, s["id"], s["name"], amount_cents, str(body.get("reference") or "").strip()[:60],
                       str(body.get("note") or "").strip()[:200]))
         _log(conn, actor, "depósito", s["id"], f"{amount_cents / 100:.2f}")
+    ref = str(body.get("reference") or "").strip()[:60]
+    notices.seller(conn, s["id"], "Te depositamos tus ventas",
+                   f"ASTOZ registró un depósito a tu cuenta por ${amount_cents / 100:.2f} MXN{f' (referencia {ref})' if ref else ''}.\n\n"
+                   "Puedes ver el detalle en la sección Ganancias de tu panel:\nhttps://astoz.online/vendedor-panel.html\n\nASTOZ")
     return {"ok": True, "balance": round(me["balance"] - amount_cents / 100, 2)}
 
 

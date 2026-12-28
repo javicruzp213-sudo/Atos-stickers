@@ -4,6 +4,7 @@ Correr:  DATABASE_URL=postgresql://... uvicorn astoz.app:app --reload
 """
 from __future__ import annotations
 
+import hmac
 import logging
 import os
 import re
@@ -13,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from . import accounts, admin_catalog, admin_orders, customer, db, orders, services, shipping
+from . import accounts, admin_catalog, admin_orders, customer, db, mail, notices, orders, push, services, shipping, vault
 from .pricing import OrderError, validate_items
 
 app = FastAPI(title="ASTOZ", docs_url=None, redoc_url=None, openapi_url=None)
@@ -118,7 +119,9 @@ def create(body: dict, request: Request):
         limit(request, "personalizado", 8)
         with db.connect() as conn:
             db.upgrade(conn)
-            return customer.custom_request(conn, body)
+            out = customer.custom_request(conn, body)
+            notices.admins(conn, "🎨 Sticker personalizado", f'{str(body.get("name")).strip()} envió una solicitud. Folio {out["folio"]}.')
+            return out
     if body.get("kind") in ("vendorSubmit", "vendorStatus", "vendorPanel", "vendorAdmin", "storeAdmin"):
         if body["kind"] == "vendorSubmit":
             limit(request, "registro", 15)
@@ -145,7 +148,7 @@ def create(body: dict, request: Request):
     with db.connect() as conn:
         db.upgrade(conn)
         packages = shipping.boxes(conn)
-        return orders.create_order(
+        out = orders.create_order(
             conn, items, name=body["name"], phone=phone, address=body["address"], email=email,
             area=str(body.get("area") or ""), ship_to=body.get("shipTo") if isinstance(body.get("shipTo"), dict) else None,
             pickup=body.get("pickup") is True, coupon_code=code,
@@ -153,6 +156,9 @@ def create(body: dict, request: Request):
             expected_total=expected, plan=str(body.get("plan") or "total"),
             shipping_rate=lambda s, n: services.cheapest_rate(s, n, packages),
             now_ms=int(time.time() * 1000))
+        if body.get("pickup") is True:
+            notices.vendor_cash(conn, out["id"])
+        return out
 
 
 @app.post("/api/order/cancel")
@@ -162,7 +168,14 @@ def cancel(body: dict, request: Request):
         raise OrderError(400, "Pedido no válido")
     limit(request, "cancelar", 20)
     with db.connect() as conn:
-        return {"result": orders.cancel_order(conn, order_id)}
+        result = orders.cancel_order(conn, order_id)
+        if result in ("cancelled", "requested"):
+            o = conn.execute("SELECT folio, customer_name FROM orders WHERE id=%s", (order_id,)).fetchone()
+            if o and result == "cancelled":
+                notices.admins(conn, "❌ Pedido cancelado", f'{o["customer_name"]} canceló el pedido {o["folio"]}.')
+            elif o:
+                notices.admins(conn, "⚠️ Solicitud de cancelación", f'{o["customer_name"]} quiere cancelar el pedido {o["folio"]}.')
+        return {"result": result}
 
 
 @app.post("/api/order/refund")
@@ -173,7 +186,13 @@ def refund_request(body: dict, request: Request):
     limit(request, "reembolso", 20)
     with db.connect() as conn:
         db.upgrade(conn)
-        return {"result": admin_orders.request_refund(conn, order_id, str(body.get("reason") or "").strip()[:300])}
+        result = admin_orders.request_refund(conn, order_id, str(body.get("reason") or "").strip()[:300])
+        o = conn.execute("SELECT folio, customer_name FROM orders WHERE id=%s", (order_id,)).fetchone()
+        if o and result == "requested" and not conn.execute(
+                "SELECT 1 FROM orders WHERE id=%s AND notified ? 'admin_refund'", (order_id,)).fetchone():
+            conn.execute("UPDATE orders SET notified = notified || '{\"admin_refund\": true}' WHERE id=%s", (order_id,))
+            notices.admins(conn, "💸 Solicitud de reembolso", f'{o["customer_name"]} pide el reembolso del pedido {o["folio"]}.')
+        return {"result": result}
 
 
 def order_id_of(value) -> str:
@@ -266,3 +285,97 @@ def track(request: Request, tracking_number: str = "", carrier: str = ""):
         raise OrderError(400, "Guía no válida")
     limit(request, "rastreo", 120)
     return shipping.track(tracking_number, carrier)
+
+
+ORDER_ID = re.compile(r"[A-Za-z0-9]{5,40}")
+
+
+@app.get("/api/push")
+def push_key():
+    with db.connect() as conn:
+        db.upgrade(conn)
+        return {"publicKey": push.keys(conn)["publicKey"]}
+
+
+@app.post("/api/push")
+def push_action(body: dict, request: Request):
+    limit(request, "avisos", 60)
+    auth = request.headers.get("authorization")
+
+    def is_admin() -> bool:
+        try:
+            return bool(accounts.require_admin(auth))
+        except OrderError:
+            return False
+
+    with db.connect() as conn:
+        db.upgrade(conn)
+        sub, order_id, event = body.get("subscription"), str(body.get("orderId") or ""), body.get("event")
+        if sub:
+            if not push.valid(sub):
+                raise OrderError(400, "Suscripción no válida")
+            ids = body.get("orderIds") if isinstance(body.get("orderIds"), list) else []
+            admin = bool(auth) and is_admin()
+            push.subscribe(conn, sub, admin=admin, orders=[i for i in ids if isinstance(i, str) and ORDER_ID.fullmatch(i)][:20])
+            return {"ok": True, "admin": admin}
+        if not ORDER_ID.fullmatch(order_id):
+            raise OrderError(400, "Pedido no válido")
+        if event in ("new-order", "receipt"):
+            notices.store_event(conn, event, order_id)
+            return {"ok": True}
+        if not is_admin():
+            raise OrderError(403, "No autorizado")
+        if not text(body.get("title"), 100) or not text(body.get("body"), 300):
+            raise OrderError(400, "Falta el mensaje")
+        return {"sent": push.to_customer(conn, order_id, body["title"], body["body"])}
+
+
+@app.post("/api/email/status")
+def email_status(body: dict, request: Request):
+    accounts.require_admin(request.headers.get("authorization"))
+    order_id = str(body.get("orderId") or "")
+    if not ORDER_ID.fullmatch(order_id):
+        raise OrderError(400, "Pedido no válido")
+    with db.connect() as conn:
+        db.upgrade(conn)
+        return {"sent": bool(notices.order(conn, order_id))}
+
+
+@app.post("/api/email/send")
+def email_send(body: dict, request: Request):
+    accounts.require_admin(request.headers.get("authorization"))
+    to, subject, message = (body.get(k) for k in ("to", "subject", "message"))
+    if not (text(to, 120) and re.fullmatch(r"[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+", to) and text(subject, 150) and text(message, 3000)):
+        raise OrderError(400, "Revisa el correo, el asunto y el mensaje")
+    try:
+        mail.send(to, subject, message)
+    except Exception as e:
+        log.error("Correo", exc_info=e)
+        raise OrderError(502, "No se pudo enviar el correo. Revisa la configuración en Vercel.")
+    return {"ok": True}
+
+
+@app.post("/api/skydropx/webhook")
+def skydropx_webhook(body: dict, key: str = ""):
+    secret = os.environ.get("SKYDROPX_WEBHOOK_KEY") or ""
+    if not secret or not hmac.compare_digest(key.encode(), secret.encode()):
+        raise OrderError(401, "No autorizado")
+    with db.connect() as conn:
+        db.upgrade(conn)
+        return shipping.webhook(conn, body)
+
+
+@app.get("/api/check")
+def config_check(request: Request):
+    """Dice qué variables faltan y si la clave de vendedores abre los datos copiados. Nunca muestra valores."""
+    limit(request, "revisar", 20)
+    names = ("GMAIL_USER", "GMAIL_APP_PASSWORD", "GEMINI_API_KEY", "VENDOR_KEY")
+    out = {"variables": {n: bool(os.environ.get(n)) for n in names}, "claveVendedores": None}
+    k = vault.key()
+    if k:
+        with db.connect() as conn:
+            db.upgrade(conn)
+            row = conn.execute("SELECT data_enc FROM sellers WHERE data_enc IS NOT NULL LIMIT 1").fetchone()
+        if row:
+            out["claveVendedores"] = vault.decrypt(row["data_enc"], k) is not None
+    return out

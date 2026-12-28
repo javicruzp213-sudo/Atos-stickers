@@ -11,7 +11,7 @@ from decimal import Decimal
 import httpx
 from psycopg.types.json import Jsonb
 
-from . import seller_orders, services
+from . import notices, seller_orders, services
 from .pricing import OrderError, cents
 
 log = logging.getLogger("astoz")
@@ -188,6 +188,7 @@ def seller_guide(conn, seller: dict, body: dict) -> dict:
     with conn.transaction():
         _save(conn, o["id"], uid, rec)
         seller_orders.after_ship(conn, o["id"])
+    notices.order(conn, o["id"])
     return {"ok": True, "cost": r["cost"], "ship": {k: rec[k] for k in ("carrier", "tracking", "trackingUrl", "labelUrl", "auto")}}
 
 
@@ -216,6 +217,7 @@ def seller_refresh(conn, seller: dict, body: dict) -> dict:
     with conn.transaction():
         _save(conn, o["id"], uid, rec)
         seller_orders.after_ship(conn, o["id"])
+    notices.order(conn, o["id"])
     return {"ok": True, "ready": bool(rec["tracking"] and rec["labelUrl"])}
 
 
@@ -259,6 +261,7 @@ def admin_label(conn, actor: str, body: dict) -> dict:
                      (r["shipmentId"] or None, r["trackingNumber"], r["labelUrl"], r["trackingUrl"], r["carrier"], o["id"]))
         conn.execute("INSERT INTO audit_log (actor, action, entity, entity_id, detail) VALUES (%s,'guía comprada','order',%s,%s)",
                      (actor, o["id"], f'{r["cost"]:.2f}'))
+    notices.order(conn, o["id"])
     return r
 
 
@@ -282,3 +285,55 @@ def track(tracking: str, carrier: str) -> dict:
     status = last.get("status")
     return {"step": STEPS.get(status, 3), "status_label": LABELS.get(status, status), "date": last.get("date") or last.get("created_at"),
             "last_event": " · ".join(x for x in (last.get("event_description") or last.get("description"), last.get("location")) if x)}
+
+
+def check_delivery(conn, order: dict) -> None:
+    """Pregunta a la paquetería: si ya llegó lo marca entregado; si va en reparto, avisa."""
+    state = track(order["tracking_number"], order["carrier"] or "Paquetería")
+    if state["step"] == 5:
+        done = conn.execute("""UPDATE orders SET status='entregado', delivered_at=COALESCE(delivered_at, now())
+                               WHERE id=%s AND status IN ('en preparación','enviado') RETURNING id""", (order["id"],)).fetchone()
+        if done:
+            notices.order(conn, order["id"])
+    elif state["step"] == 4 and state["status_label"] == LABELS["last_mile"]:
+        notices.order(conn, order["id"], "reparto")
+
+
+def sync_delivered(conn, uid: str) -> None:
+    """Revisa los envíos de este vendedor sin depender del administrador (cada pedido, máximo cada 10 minutos)."""
+    if not os.environ.get("SKYDROPX_CLIENT_ID"):
+        return
+    rows = conn.execute("""UPDATE orders SET track_checked_at=now() WHERE id IN (
+            SELECT o.id FROM orders o WHERE o.status='enviado' AND o.tracking_number <> ''
+              AND (o.track_checked_at IS NULL OR o.track_checked_at < now() - interval '10 minutes')
+              AND EXISTS (SELECT 1 FROM order_items i WHERE i.order_id=o.id AND i.seller_id=%s)
+              AND NOT EXISTS (SELECT 1 FROM order_items i WHERE i.order_id=o.id AND i.seller_id IS NULL)
+            LIMIT 5) RETURNING *""", (uid,)).fetchall()
+    for o in rows:
+        try:
+            check_delivery(conn, o)
+        except Exception:
+            log.warning("Rastreo de %s", o["id"], exc_info=True)
+
+
+def webhook(conn, payload) -> dict:
+    """Skydropx avisa que un paquete se movió. Solo se toma el número de guía; el estado se consulta directo."""
+    found: list[str] = []
+
+    def walk(v):
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if re.fullmatch(r"(master_)?tracking_number", k) and isinstance(x, str) and re.fullmatch(r"[A-Za-z0-9-]{5,40}", x):
+                    found.append(x)
+                else:
+                    walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+
+    walk(payload)
+    for number in list(dict.fromkeys(found))[:5]:
+        o = conn.execute("SELECT * FROM orders WHERE tracking_number=%s LIMIT 1", (number,)).fetchone()
+        if o:
+            check_delivery(conn, o)
+    return {"ok": True}

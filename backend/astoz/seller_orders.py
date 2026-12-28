@@ -6,6 +6,7 @@ from decimal import Decimal
 
 from psycopg.types.json import Jsonb
 
+from . import notices
 from .pricing import OrderError, cents
 
 PAID = ["en preparación", "enviado", "entregado"]
@@ -84,6 +85,7 @@ def cash_done(conn, uid: str, body: dict) -> dict:
                      (uid, o["id"]))
         conn.execute("INSERT INTO audit_log (actor, action, entity, entity_id, detail) VALUES (%s,'cobro en efectivo','order',%s,%s)",
                      (uid, o["id"], f'{o["total_cents"] / 100:.2f}'))
+    notices.order(conn, o["id"])
     return {"ok": True, "already": False}
 
 
@@ -113,4 +115,5 @@ def ship(conn, uid: str, body: dict) -> dict:
         ships = {**o["vendor_ship"], uid: {"carrier": carrier, "tracking": tracking}}
         conn.execute("UPDATE orders SET vendor_ship=%s WHERE id=%s", (Jsonb(ships), o["id"]))
         after_ship(conn, o["id"])
+    notices.order(conn, o["id"])
     return {"ok": True}
