@@ -263,7 +263,7 @@ $('zclose').onclick = () => { $('zoom').close(); $('zimg').removeAttribute('src'
 // La librería (incluida en /vendor) se carga solo al exportar
 let libs;
 const loadScript = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => { e.remove(); no(new Error(src)); }; document.head.appendChild(e); });
-const pdfLib = () => libs ||= loadScript('/vendor/jspdf.umd.min.js').then(() => loadScript('/vendor/jspdf.plugin.autotable.min.js')).catch(e => { libs = null; throw e; });
+const pdfLib = () => libs ||= loadScript('/vendor/jspdf.umd.min.js').then(() => loadScript('/vendor/jspdf.plugin.autotable.min.js')).then(() => loadScript('/vendor/pdf-font.js')).catch(e => { libs = null; throw e; });
 // La letra del PDF no tiene emojis ni otros alfabetos: se quitan para que no salgan símbolos raros
 const clean = v => String(v ?? '').replace(/[^\x20-\x7e\xa0-\xff]/g, '').trim();
 const cash = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -271,19 +271,20 @@ async function makePdf(name, title, subtitle, tables, landscape) {
   await pdfLib();
   const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'letter', orientation: landscape ? 'landscape' : 'portrait' });
   const w = doc.internal.pageSize.getWidth(), h = doc.internal.pageSize.getHeight();
-  doc.setFont('helvetica', 'bold').setFontSize(16).text('PAY CONTROL', 14, 16);
-  doc.setFontSize(12).text(clean(title), 14, 24);
-  doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(100).text(clean(subtitle), 14, 30);
+  for (const [style, data] of Object.entries(window.pdfFont)) { doc.addFileToVFS(`archivo-${style}.ttf`, data); doc.addFont(`archivo-${style}.ttf`, 'Archivo', style); }
+  doc.setFont('Archivo', 'bold').setFontSize(18).text('PAY CONTROL', 14, 16);
+  doc.setFontSize(13.5).text(clean(title), 14, 24);
+  doc.setFont('Archivo', 'normal').setFontSize(10.5).setTextColor(70).text(clean(subtitle), 14, 30);
   let y = 35;
   tables.forEach(t => {
     const right = Object.fromEntries(t.money.map(i => [i, { halign: 'right' }]));
     doc.autoTable({ startY: y, head: [t.head], body: t.body.map(r => r.map(clean)), foot: t.foot ? [t.foot] : undefined, showFoot: 'lastPage',
-      styles: { fontSize: 8.5, cellPadding: 1.8, overflow: 'linebreak' }, headStyles: { fillColor: [14, 138, 130] }, footStyles: { fillColor: [232, 244, 243], textColor: 20 }, columnStyles: right,
+      styles: { font: 'Archivo', fontSize: 10, textColor: 25, cellPadding: 2.2, overflow: 'linebreak' }, headStyles: { fillColor: [14, 138, 130], textColor: 255 }, footStyles: { fillColor: [232, 244, 243], textColor: 20 }, columnStyles: right,
       didParseCell: c => { if (c.section !== 'body' && t.money.includes(c.column.index)) c.cell.styles.halign = 'right'; }, margin: { left: 14, right: 14 } });
     y = doc.lastAutoTable.finalY + 8;
   });
   const pages = doc.getNumberOfPages();
-  for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8).setTextColor(130).text(`Página ${i} de ${pages}`, w - 14, h - 8, { align: 'right' }); }
+  for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(9).setTextColor(110).text(`Página ${i} de ${pages}`, w - 14, h - 8, { align: 'right' }); }
   doc.save(name);
 }
 const made = () => `Generado el ${fdate(today())}`;
