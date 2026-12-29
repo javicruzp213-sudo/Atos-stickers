@@ -132,7 +132,7 @@ function vPays() {
   <input id="pq" type="search" placeholder="Buscar por usuario, referencia, banco, monto…" value="${esc(pq)}" autocomplete="off">
   <div class="two" style="margin:8px 0 6px"><select id="ps"><option value="">Todos los estados</option>${Object.entries(ST).map(([k, v]) => `<option value="${k}"${ps === k ? ' selected' : ''}>${v[0]}</option>`).join('')}</select>
   <select id="pd"><option value="">Todos los usuarios</option>${D.slice().sort((a, b) => a.name.localeCompare(b.name, 'es')).map(d => `<option value="${esc(d.id)}"${pd === d.id ? ' selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>
-  <div class="row" style="margin-bottom:10px"><input id="pm" type="month" value="${esc(pm)}" style="width:auto;flex:1" aria-label="Mes"><button id="csv" class="sm">⬇ Exportar a Excel (CSV)</button></div>
+  <div class="row" style="margin-bottom:10px"><input id="pm" type="month" value="${esc(pm)}" style="width:auto;flex:1" aria-label="Mes"><button id="pdf" class="sm">⬇ Exportar a PDF</button></div>
   ${l.length ? l.map(p => payCard(p, true)).join('') : `<div class="empty"><b>${P.length ? 'Sin resultados' : 'Aún no hay pagos'}</b>${P.length ? 'Cambia los filtros.' : 'Sube tu primer comprobante con el botón de abajo.'}</div>`}`;
 }
 function vTotals() {
@@ -140,7 +140,7 @@ function vTotals() {
   const ks = Object.keys(M).sort().reverse(), max = Math.max(1, ...ks.map(k => M[k].v + M[k].p));
   const rows = D.map(d => ({ d, s: stats(d) })).sort((a, b) => b.s.left - a.s.left);
   return `<div class="kpis">${kpi('Te deben', mxn(sum(D.filter(d => !d.closed), d => stats(d).left)), 1)}${kpi('Cobrado', mxn(sum(P.filter(p => p.status === 'verificado'), p => p.amount)))}${kpi('Usuarios', D.length)}</div>
-  <div class="row" style="margin-bottom:10px"><b class="grow">Por mes</b><button id="csv2" class="sm">⬇ Resumen (CSV)</button></div>
+  <div class="row" style="margin-bottom:10px"><b class="grow">Por mes</b><button id="pdf2" class="sm">⬇ Resumen (PDF)</button></div>
   <div class="card">${ks.length ? ks.map(k => `<div class="mrow"><span>${fmonth(k)}<br><small>${M[k].n} pago${M[k].n === 1 ? '' : 's'}</small></span><div class="mb"><i style="width:${Math.round((M[k].v + M[k].p) / max * 100)}%"></i></div><span style="text-align:right"><b>${mxn(M[k].v)}</b>${M[k].p ? `<br><small>+${mxn(M[k].p)} pend.</small>` : ''}</span></div>`).join('') : '<div class="empty">Todavía no hay pagos.</div>'}</div>
   <b style="display:block;margin:16px 2px 8px">Por usuario</b>
   <div class="card" style="overflow-x:auto">${rows.length ? `<table><tr><th>Usuario</th><th class="n">Debe</th><th class="n">Pagó</th><th class="n">Falta</th></tr>${rows.map(({ d, s }) => `<tr><td>${esc(d.name)}</td><td class="n">${mxn(d.owed)}</td><td class="n">${mxn(s.paid)}</td><td class="n"><b>${mxn(s.left)}</b></td></tr>`).join('')}</table>` : '<div class="empty">Sin usuarios.</div>'}</div>`;
@@ -170,8 +170,11 @@ view.addEventListener('click', async e => {
   else if (d.pedit) payForm({ pay: P.find(p => p.id === d.pedit) });
   else if (d.pdel) { if (confirm('¿Borrar este pago y su foto?')) { try { await call({ action: 'payDelete', id: d.pdel }); await load(); } catch (er) { msg(er.message); } } }
   else if (d.manual) payForm({ debtorId: d.manual });
-  else if (b.id === 'csv') exportPays();
-  else if (b.id === 'csv2') exportSummary();
+  else if (b.id === 'pdf' || b.id === 'pdf2') {
+    b.disabled = true;
+    try { await (b.id === 'pdf' ? exportPays() : exportSummary()); } catch { toast('No se pudo crear el PDF. Revisa tu conexión e inténtalo de nuevo.', 1); }
+    b.disabled = false;
+  }
 });
 
 // ---------- formularios ----------
@@ -256,19 +259,46 @@ async function showPhoto(id) {
 }
 $('zclose').onclick = () => { $('zoom').close(); $('zimg').removeAttribute('src'); };
 
-// ---------- exportar (CSV: Excel lo abre directo) ----------
-const csvCell = v => { const s = String(v ?? ''); return /[",\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-function download(name, rows) {
-  const blob = new Blob(['\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+// ---------- exportar a PDF ----------
+// La librería (incluida en /vendor) se carga solo al exportar
+let libs;
+const loadScript = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => { e.remove(); no(new Error(src)); }; document.head.appendChild(e); });
+const pdfLib = () => libs ||= loadScript('/vendor/jspdf.umd.min.js').then(() => loadScript('/vendor/jspdf.plugin.autotable.min.js')).catch(e => { libs = null; throw e; });
+// La letra del PDF no tiene emojis ni otros alfabetos: se quitan para que no salgan símbolos raros
+const clean = v => String(v ?? '').replace(/[^\x20-\x7e\xa0-\xff]/g, '').trim();
+const cash = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+async function makePdf(name, title, subtitle, tables, landscape) {
+  await pdfLib();
+  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'letter', orientation: landscape ? 'landscape' : 'portrait' });
+  const w = doc.internal.pageSize.getWidth(), h = doc.internal.pageSize.getHeight();
+  doc.setFont('helvetica', 'bold').setFontSize(16).text('PAY CONTROL', 14, 16);
+  doc.setFontSize(12).text(clean(title), 14, 24);
+  doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(100).text(clean(subtitle), 14, 30);
+  let y = 35;
+  tables.forEach(t => {
+    const right = Object.fromEntries(t.money.map(i => [i, { halign: 'right' }]));
+    doc.autoTable({ startY: y, head: [t.head], body: t.body.map(r => r.map(clean)), foot: t.foot ? [t.foot] : undefined, showFoot: 'lastPage',
+      styles: { fontSize: 8.5, cellPadding: 1.8, overflow: 'linebreak' }, headStyles: { fillColor: [14, 138, 130] }, footStyles: { fillColor: [232, 244, 243], textColor: 20 }, columnStyles: right,
+      didParseCell: c => { if (c.section !== 'body' && t.money.includes(c.column.index)) c.cell.styles.halign = 'right'; }, margin: { left: 14, right: 14 } });
+    y = doc.lastAutoTable.finalY + 8;
+  });
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8).setTextColor(130).text(`Página ${i} de ${pages}`, w - 14, h - 8, { align: 'right' }); }
+  doc.save(name);
 }
+const made = () => `Generado el ${fdate(today())}`;
 function exportPays() {
-  download(`pagos-${today()}.csv`, [['Fecha', 'Usuario', 'Concepto', 'Monto', 'Banco', 'Referencia', 'Estado']].concat(filtered().map(p => [p.date, (byId(p.debtorId) || {}).name || '', p.concept, p.amount, p.bank, p.reference, (ST[p.status] || [''])[0]])));
+  const l = filtered(), ok = sum(l.filter(p => p.status === 'verificado'), p => p.amount), pend = sum(l.filter(p => p.status === 'pendiente'), p => p.amount);
+  const filters = [pm && fmonth(pm), ps && ST[ps][0], pd && byId(pd)?.name, pq && `búsqueda "${pq}"`].filter(Boolean).join(', ');
+  return makePdf(`pagos-${today()}.pdf`, 'Pagos', `${made()}. ${l.length} pago${l.length === 1 ? '' : 's'}${filters ? `. Filtro: ${filters}` : ''}. Verificado: ${cash(ok)}. Pendiente: ${cash(pend)}.`,
+    [{ head: ['Fecha', 'Usuario', 'Concepto', 'Monto', 'Banco', 'Referencia', 'Estado'], money: [3], body: l.map(p => [fdate(p.date), byId(p.debtorId)?.name || '', p.concept, cash(p.amount), p.bank, p.reference, (ST[p.status] || [''])[0]]) }], true);
 }
 function exportSummary() {
-  const rows = [['Usuario', 'Concepto', 'Debe', 'Pagó (verificado)', 'Por verificar', 'Falta', 'Cuenta']].concat(D.map(d => { const s = stats(d); return [d.name, d.concept, d.owed, s.paid, s.pend, s.left, d.closed ? 'Cerrada' : s.done ? 'Liquidada' : 'Abierta']; }));
-  rows.push([], ['Mes', 'Verificado', 'Pendiente', 'Pagos']);
+  const users = D.map(d => ({ d, s: stats(d) })).sort((a, b) => b.s.left - a.s.left);
+  const open = users.filter(u => !u.d.closed);
   const M = {}; P.forEach(p => { if (p.status === 'rechazado') return; const k = p.date.slice(0, 7); (M[k] ||= { v: 0, p: 0, n: 0 }); M[k][p.status === 'verificado' ? 'v' : 'p'] += p.amount; M[k].n++; });
-  Object.keys(M).sort().forEach(k => rows.push([fmonth(k), M[k].v, M[k].p, M[k].n]));
-  download(`resumen-pagos-${today()}.csv`, rows);
+  return makePdf(`resumen-pagos-${today()}.pdf`, 'Resumen de pagos', `${made()}. Te deben (cuentas abiertas): ${cash(sum(open, u => u.s.left))}.`, [
+    { head: ['Usuario', 'Concepto', 'Debe', 'Pagó', 'Por verificar', 'Falta', 'Cuenta'], money: [2, 3, 4, 5], body: users.map(({ d, s }) => [d.name, d.concept, cash(d.owed), cash(s.paid), cash(s.pend), cash(s.left), d.closed ? 'Cerrada' : s.done ? 'Liquidada' : 'Abierta']) },
+    { head: ['Mes', 'Verificado', 'Pendiente', 'Pagos'], money: [1, 2, 3], body: Object.keys(M).sort().reverse().map(k => [fmonth(k), cash(M[k].v), cash(M[k].p), M[k].n]) }
+  ], true);
 }
