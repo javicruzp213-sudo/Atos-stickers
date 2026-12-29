@@ -1261,13 +1261,13 @@ const VST = { revision: ['En revisión', '#b45309', '#fdf0e1'], aprobado: ['Apro
 let vendors = [];
 let vTab = 'resumen', vStats = null;
 const PLN = { activa: ['Al corriente', '#166534', '#e7f5ec'], por_vencer: ['Por vencer', '#b45309', '#fdf0e1'], vencida: ['Vencida', '#a3151f', '#fde8ea'], suspendida: ['Pausada', '#a3151f', '#fde8ea'], sin_aceptar: ['Sin activar', '#4b5563', '#eef0f3'] };
-const pill = (t, c, bg) => `<span style="background:${bg};color:${c};padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700">${t}</span>`;
+const pill = (t, c, bg) => `<span class="vpill" style="background:${bg};color:${c}">${t}</span>`;
 const mxn = n => '$' + Number(n || 0).toLocaleString('es-MX', { maximumFractionDigits: 0 });
 const fdate = t => t ? new Date(t).toLocaleDateString('es-MX') : '';
 function vendTabs() {
   const pend = vendors.filter(v => v.status === 'revision').length, np = vendors.pendingPayments || 0;
   const T = [['resumen', 'Resumen'], ['vendedores', 'Vendedores'], ['solicitudes', 'Solicitudes' + (pend ? ` (${pend})` : '')], ['pagos', 'Cuotas' + (np ? ` (${np})` : '')], ['depositos', 'Depósitos' + (vendors.depositRequests ? ` (${vendors.depositRequests})` : '')]];
-  $('vendTabs').innerHTML = T.map(([k, n]) => `<button type="button" class="${k === vTab ? 'on' : ''}" data-vtab="${k}" style="flex:none;padding:8px 14px;border-radius:999px;border:1px solid #d9dce3;background:${k === vTab ? '#6d28d9' : '#fff'};color:${k === vTab ? '#fff' : '#14161c'};font-weight:600">${n}</button>`).join('');
+  $('vendTabs').innerHTML = T.map(([k, n]) => `<button type="button" class="${k === vTab ? 'on' : ''}" data-vtab="${k}">${n}</button>`).join('');
 }
 function vCard(v) {
   const s = VST[v.status] || VST.revision, pl = v.plan ? (PLN[v.plan.state] || PLN.sin_aceptar) : null;
