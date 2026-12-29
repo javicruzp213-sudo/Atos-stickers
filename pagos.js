@@ -287,18 +287,26 @@ async function makePdf(name, title, subtitle, tables, landscape) {
   doc.save(name);
 }
 const made = () => `Generado el ${fdate(today())}`;
+// Cuánto debe, cuánto ha pagado y cuánto falta, por usuario y en total (saldo de la cuenta completa, sin filtro de mes)
+function accounts(list) {
+  const rows = list.map(d => ({ d, s: stats(d) })).sort((a, b) => b.s.left - a.s.left);
+  const t = f => cash(sum(rows, f));
+  return { rows, foot: [t(u => u.d.owed), t(u => u.s.paid), t(u => u.s.left)] };
+}
 function exportPays() {
   const l = filtered(), ok = sum(l.filter(p => p.status === 'verificado'), p => p.amount), pend = sum(l.filter(p => p.status === 'pendiente'), p => p.amount);
   const filters = [pm && fmonth(pm), ps && ST[ps][0], pd && byId(pd)?.name, pq && `búsqueda "${pq}"`].filter(Boolean).join(', ');
+  const ids = new Set(l.map(p => p.debtorId)), acc = accounts(D.filter(d => pd ? d.id === pd : pm || ps || pq ? ids.has(d.id) : true));
   return makePdf(`pagos-${today()}.pdf`, 'Pagos', `${made()}. ${l.length} pago${l.length === 1 ? '' : 's'}${filters ? `. Filtro: ${filters}` : ''}. Verificado: ${cash(ok)}. Pendiente: ${cash(pend)}.`,
-    [{ head: ['Fecha', 'Usuario', 'Concepto', 'Monto', 'Banco', 'Referencia', 'Estado'], money: [3], body: l.map(p => [fdate(p.date), byId(p.debtorId)?.name || '', p.concept, cash(p.amount), p.bank, p.reference, (ST[p.status] || [''])[0]]) }], true);
+    [{ head: ['Usuario (cuenta completa)', 'Debe', 'Pagó', 'Falta'], money: [1, 2, 3], body: acc.rows.map(({ d, s }) => [d.name, cash(d.owed), cash(s.paid), cash(s.left)]), foot: ['Total', ...acc.foot] },
+     { head: ['Fecha', 'Usuario', 'Concepto', 'Monto', 'Banco', 'Referencia', 'Estado'], money: [3], body: l.map(p => [fdate(p.date), byId(p.debtorId)?.name || '', p.concept, cash(p.amount), p.bank, p.reference, (ST[p.status] || [''])[0]]) }], true);
 }
 function exportSummary() {
   const users = D.map(d => ({ d, s: stats(d) })).sort((a, b) => b.s.left - a.s.left);
-  const open = users.filter(u => !u.d.closed);
+  const open = users.filter(u => !u.d.closed), all = accounts(D);
   const M = {}; P.forEach(p => { if (p.status === 'rechazado') return; const k = p.date.slice(0, 7); (M[k] ||= { v: 0, p: 0, n: 0 }); M[k][p.status === 'verificado' ? 'v' : 'p'] += p.amount; M[k].n++; });
   return makePdf(`resumen-pagos-${today()}.pdf`, 'Resumen de pagos', `${made()}. Te deben (cuentas abiertas): ${cash(sum(open, u => u.s.left))}.`, [
-    { head: ['Usuario', 'Concepto', 'Debe', 'Pagó', 'Por verificar', 'Falta', 'Cuenta'], money: [2, 3, 4, 5], body: users.map(({ d, s }) => [d.name, d.concept, cash(d.owed), cash(s.paid), cash(s.pend), cash(s.left), d.closed ? 'Cerrada' : s.done ? 'Liquidada' : 'Abierta']) },
+    { head: ['Usuario', 'Concepto', 'Debe', 'Pagó', 'Por verificar', 'Falta', 'Cuenta'], money: [2, 3, 4, 5], body: users.map(({ d, s }) => [d.name, d.concept, cash(d.owed), cash(s.paid), cash(s.pend), cash(s.left), d.closed ? 'Cerrada' : s.done ? 'Liquidada' : 'Abierta']), foot: ['Total', '', all.foot[0], all.foot[1], cash(sum(users, u => u.s.pend)), all.foot[2], ''] },
     { head: ['Mes', 'Verificado', 'Pendiente', 'Pagos'], money: [1, 2, 3], body: Object.keys(M).sort().reverse().map(k => [fmonth(k), cash(M[k].v), cash(M[k].p), M[k].n]) }
   ], true);
 }
