@@ -1,10 +1,6 @@
 const { skydropx } = require('./_client');
 const { buyLabel, extractShipmentInfo } = require('./_buy');
-
-const CORREOS_AUTORIZADOS = [
-  'cruzpablojavier552@gmail.com',
-  'mxdinocruz@gmail.com'
-];
+const { isAdmin } = require('../_lib/admin');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
@@ -12,31 +8,8 @@ module.exports = async (req, res) => {
   }
 
   try {
-    // 1. Verificar sesión de administrador en Firebase
-    const idToken = (req.headers.authorization || '').replace('Bearer ', '').trim();
-    if (!idToken) {
-      return res.status(401).json({ error: 'Token de autenticación requerido' });
-    }
-
-    const firebaseKey = process.env.FIREBASE_WEB_API_KEY;
-    if (!firebaseKey) {
-      return res.status(500).json({ error: 'Falta FIREBASE_WEB_API_KEY en Vercel' });
-    }
-
-    const authRes = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${firebaseKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken })
-      }
-    );
-    const authData = await authRes.json();
-    const email = (authData?.users?.[0]?.email || '').toLowerCase();
-
-    if (!email || !CORREOS_AUTORIZADOS.includes(email)) {
-      return res.status(403).json({ error: `Correo no autorizado (${email || 'desconocido'})` });
-    }
+    // Solo administradores con correo verificado
+    if (!(await isAdmin(req))) return res.status(403).json({ error: 'Entra con una cuenta de administrador verificada.' });
 
     const { order, box, shipmentId: existingShipmentId } = req.body || {};
 

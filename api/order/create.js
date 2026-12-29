@@ -46,7 +46,10 @@ async function createCustom(b, res) {
   return res.status(200).json({ id: ref.id, folio });
 }
 
+const sweep = () => require('../_lib/orders').expire().catch(err => { console.warn('Vencidos:', err.message); return 0; });
+
 module.exports = async (req, res) => {
+  if (req.method === 'GET') return res.status(200).json({ expired: await sweep() }); // revisión diaria (vercel.json)
   if (req.method !== 'POST') return res.status(405).json({ error: 'Método no permitido' });
   const peek = req.body && typeof req.body === 'object' ? req.body : {};
   if (peek.kind === 'pagos') return require('../_lib/pagos').handle(req, res, peek); // control de pagos (solo administradores)
@@ -79,6 +82,7 @@ module.exports = async (req, res) => {
     const email = typeof b.email === 'string' ? b.email.trim() : '';
     if (email && (email.length > 120 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))) throw fail(400, 'Correo no válido');
 
+    await sweep(); // libera lo apartado por pedidos abandonados antes de revisar el stock
     const d = db();
     const sSnap = await d.doc('settings/store').get();
     const cfg = { ...DEFAULTS, ...(sSnap.exists ? sSnap.data() : {}) };

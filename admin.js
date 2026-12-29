@@ -1362,7 +1362,7 @@ document.addEventListener('click', async e => {
       await vcall({ action: 'decide', id: dec.dataset.id, decision: dec.dataset.vdecide, reason });
       $('vendDialog').close(); loadVendors();
     }
-    if (purge && confirm('¿Eliminar para siempre los datos y documentos de este vendedor?')) { await vcall({ action: 'purge', id: purge }); $('vendDialog').close(); loadVendors(); }
+    if (purge && confirm('¿Eliminar para siempre los datos y documentos de este vendedor? Sus stickers dejan de venderse.')) { await vcall({ action: 'purge', id: purge }); $('vendDialog').close(); loadVendors(); }
   } catch (err) { alert(err.message); }
 });
 

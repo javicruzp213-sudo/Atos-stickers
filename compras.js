@@ -70,6 +70,7 @@ function stepTransfer(id) {
   modal(`<p class="pay-step">Paso 1 de 3</p>
     <h2>Transfiere ${money(o.due)}</h2>
     <p class="guarantee">Compra protegida: si tu pedido no te llega, te devolvemos tu dinero.</p>
+    <p class="muted">Tienes 48 horas para pagar y subir tu comprobante; después el pedido se cancela solo.</p>
     ${row('Beneficiario', s.beneficiary)}${row('Banco', s.bank)}${row('CLABE', s.clabe)}${row('Concepto', reference(id))}
     <button type="button" class="action pay-main" data-receipt="${id}">Ya transferí →</button>
     ${linkBox(id)}`);

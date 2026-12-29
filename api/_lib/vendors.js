@@ -1,5 +1,6 @@
 // Registro de vendedores: los datos sensibles (nombre, nacimiento, CURP, CLABE y fotos) se cifran aquí
 // con AES-256-GCM antes de guardarse. La clave (VENDOR_KEY) vive solo en Vercel; sin ella no se guarda nada.
+const { collected } = require('./money');
 const crypto = require('crypto');
 const { db, FieldValue, isAdmin, userFromToken } = require('./admin');
 const sendMail = require('./mail');
@@ -109,7 +110,7 @@ async function finance(b, col) {
     (o.items || []).forEach(i => { if (by[i.sellerId]) mine[i.sellerId] = (mine[i.sellerId] || 0) + (Number(i.price) * Number(i.qty) || 0); });
     Object.entries(mine).forEach(([u, a]) => {
       const v = by[u], sh = o.vendorShip?.[u], guide = sh && !sh.buying ? Number(sh.cost) || 0 : 0, shipPaid = sh && !sh.buying && all > 0 ? Number(o.shipping || 0) * a / all : 0;
-      v.sales += a; tot.sales += a; if (!o.pickup) { v.net += a + shipPaid - guide; tot.net += a + shipPaid - guide; } v.orders++; tot.orders++; // efectivo en el local: lo cobra el vendedor, no entra al saldo por depositar
+      v.sales += a; tot.sales += a; if (!o.pickup) { const due = (a + shipPaid) * collected(o) - guide; v.net += due; tot.net += due; } v.orders++; tot.orders++; // efectivo en el local: lo cobra el vendedor, no entra al saldo por depositar
       if (t >= m30) { v.sales30 += a; tot.sales30 += a; }
       if (t) { const k = new Date(t).toISOString().slice(0, 7); months[k] = months[k] || { sales: 0, fees: 0, payouts: 0 }; months[k].sales += a; }
     });
@@ -274,6 +275,10 @@ https://astoz.online/vendedor-panel.html`);
     batch.delete(ref);
     for (const k of ALL) batch.delete(db().doc(`vendorDocs/${id}_${k}`));
     await batch.commit();
+    // Sus stickers dejan de venderse (se ocultan; no se borran por los pedidos ya hechos)
+    const prods = await db().collection('products').where('sellerId', '==', id).get();
+    for (const p of prods.docs) await p.ref.update({ available: false });
+    await publishPlans();
     return { ok: true };
   }
   throw fail(400, 'Acción inválida');
@@ -478,7 +483,7 @@ async function panel(b) {
       const shipPaid = sh && !sh.buying ? share : 0, shipHold = !sh?.tracking && !o.pickup && o.status === 'en preparación' ? share - shipPaid : 0, fee = cents(amount * commission / 100);
       return {
         id: o.id, folio: o.folio, pickup: !!o.pickup, ready: !!o.ready, status: o.status, createdAt: o.createdAt?.toMillis?.() || 0, name: o.name, phone: o.phone, address: o.address, items, amount,
-        fee, shipPaid, shipHold, guideCost, cash: !!o.pickup, net: o.pickup ? 0 : cents(amount - fee + shipPaid - guideCost), // en efectivo el vendedor se queda el dinero: ASTOZ no le debe nada
+        fee, shipPaid, shipHold, guideCost, cash: !!o.pickup, uncollected: o.pickup ? 0 : cents((amount - fee + shipPaid) * (1 - collected(o))), net: o.pickup ? 0 : cents((amount - fee + shipPaid) * collected(o) - guideCost), // en efectivo el vendedor se queda el dinero: ASTOZ no le debe nada
         ship: sh && !sh.buying ? { carrier: sh.carrier, tracking: sh.tracking, trackingUrl: sh.trackingUrl || '', labelUrl: sh.labelUrl || '', auto: !!sh.auto, incomplete: !!(sh.shipmentId && (!sh.tracking || !sh.labelUrl)) } : null, buying: !!sh?.buying
       };
     }).sort((a, z) => z.createdAt - a.createdAt);

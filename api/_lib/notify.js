@@ -98,6 +98,17 @@ async function vendorCash(orderId) {
   }
 }
 
+// Pedido en efectivo cancelado (o con solicitud de cancelación): el vendedor no debe seguir esperándolo
+async function vendorCancel(o, result) {
+  const done = result === 'cancelled';
+  const what = done ? `El pedido ${o.folio} de ${o.name} se canceló. Ya no lo prepares; las piezas volvieron a tu stock.` : `${o.name} pidió cancelar el pedido ${o.folio}. Espera antes de prepararlo: ASTOZ lo está revisando.`;
+  for (const uid of o.sellerIds || []) {
+    await push.toVendor(uid, done ? '❌ Pedido cancelado' : '⚠️ Quieren cancelar un pedido', what).catch(err => console.warn('Push a vendedor:', err.message));
+    const v = (await db().doc(`vendors/${uid}`).get()).data();
+    if (v?.email) await sendMail(v.email, `${done ? 'Pedido cancelado' : 'Solicitud de cancelación'} · ${o.folio}`, `Hola ${v.storeName},\n\n${what}\n\nASTOZ`).catch(err => console.warn('Correo a vendedor:', err.message));
+  }
+}
+
 module.exports = async function notify(orderId, forced) {
   const ref = db().collection('orders').doc(orderId);
   await vendorMail(orderId, ref).catch(err => console.warn('Correo a vendedor:', err.message));
@@ -115,3 +126,4 @@ module.exports = async function notify(orderId, forced) {
   }
 };
 module.exports.vendorCash = vendorCash;
+module.exports.vendorCancel = vendorCancel;

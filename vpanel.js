@@ -68,9 +68,10 @@ function balance(list) {
   const hold = total(orders.filter(o => !o.pickup), o => o.shipHold || 0), asked = me.deposit;
   const diff = Math.round((total(orders, o => o.net) - total(me.payouts || [], p => p.amount)) * 100) / 100, pend = Math.max(0, diff);
   const paid = total(me.payouts || [], p => p.amount);
+  const uncollected = total(online, o => o.uncollected || 0);
   const line = (label, n, sign) => `<li><span>${label}</span><b>${sign}${money(n)}</b></li>`;
   return `<div class="bal"><div class="hero"><p>Total a depositarte</p><b>${money(pend)}</b>${pend > 0.009 ? '' : '<span>Al corriente</span>'}</div>
-    <div class="card"><ul class="desg">${line('Ventas en línea', sales, '')}${line('Envíos de pedidos enviados', ship, '+')}${line('Costo de guías', guides, '−')}${fees ? line('Comisión', fees, '−') : ''}${line('Ya depositado', paid, '−')}</ul>${hold > 0.009 ? `<p class="hi">Envío por confirmar: ${money(hold)} menos la guía</p>` : ''}${asked ? `<p class="hi">Solicitud enviada el ${new Date(asked.at).toLocaleDateString('es-MX')} por ${money(asked.amount)}</p>` : ''}${diff < 0 ? `<p class="hi">Hay ${money(-diff)} que se descontarán de tus próximas ventas.</p>` : ''}</div>
+    <div class="card"><ul class="desg">${line('Ventas en línea', sales, '')}${line('Envíos de pedidos enviados', ship, '+')}${line('Costo de guías', guides, '−')}${fees ? line('Comisión', fees, '−') : ''}${uncollected > 0.009 ? line('Aún sin cobrar al cliente', uncollected, '−') : ''}${line('Ya depositado', paid, '−')}</ul>${hold > 0.009 ? `<p class="hi">Envío por confirmar: ${money(hold)} menos la guía</p>` : ''}${asked ? `<p class="hi">Solicitud enviada el ${new Date(asked.at).toLocaleDateString('es-MX')} por ${money(asked.amount)}</p>` : ''}${diff < 0 ? `<p class="hi">Hay ${money(-diff)} que se descontarán de tus próximas ventas.</p>` : ''}</div>
     ${pend > 0.009 && !(asked && Math.abs(asked.amount - pend) < 0.01) ? `<button class="lime" type="button" data-deposit="${esc(money(pend))}">${asked ? 'Actualizar solicitud' : 'Solicitar depósito'}</button>` : ''}</div>`;
 }
 
@@ -545,7 +546,7 @@ function drawMoney() {
     $('mlist').innerHTML = `<h1 class="ttl">Historial</h1>
       <div class="stats">${tile('Ventas', total(orders.filter(sold), o => o.amount))}${tile('Envíos', total(orders, o => o.shipPaid || 0))}${tile('Guías', total(orders, o => o.guideCost || 0))}</div>
       ${chart()}<h3 class="grp">Depósitos realizados</h3><div class="rows">${depRows(deps)}</div>
-      ${orders.length ? `<h3 class="grp">Por pedido</h3><div class="rows">${orders.map(o => `<details class="card mrow"><summary><span><strong>${esc(o.folio)}</strong><small>${o.pickup ? 'Efectivo · lo cobras tú' : 'Te corresponde'}</small></span><b>${money(o.pickup ? o.amount : o.net)}</b></summary><table class="bd"><tr><td>Venta</td><td>${money(o.amount)}</td></tr><tr><td>Envío cobrado</td><td>+${mx(o.shipPaid)}</td></tr><tr><td>Guía</td><td>${o.ship?.auto ? '−' + mx(o.guideCost) : '$0.00'}</td></tr></table></details>`).join('')}</div>` : ''}
+      ${orders.length ? `<h3 class="grp">Por pedido</h3><div class="rows">${orders.map(o => `<details class="card mrow"><summary><span><strong>${esc(o.folio)}</strong><small>${o.pickup ? 'Efectivo · lo cobras tú' : 'Te corresponde'}</small></span><b>${money(o.pickup ? o.amount : o.net)}</b></summary><table class="bd"><tr><td>Venta</td><td>${money(o.amount)}</td></tr><tr><td>Envío cobrado</td><td>+${mx(o.shipPaid)}</td></tr><tr><td>Guía</td><td>${o.ship?.auto ? '−' + mx(o.guideCost) : '$0.00'}</td></tr>${o.uncollected > 0.009 ? `<tr><td>Aún sin cobrar</td><td>−${mx(o.uncollected)}</td></tr>` : ''}</table></details>`).join('')}</div>` : ''}
       <p class="fine">Solo pedidos con pago confirmado.<br>ASTOZ te deposita a tu CLABE.</p>
       <button class="txt" type="button" data-hist>‹ Volver a Ganancias</button>`;
     return;
