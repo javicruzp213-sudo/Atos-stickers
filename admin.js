@@ -321,13 +321,15 @@ function suspicious(o) {
   const list = o.items.map(i => ({ ...i, p: products.find(x => x.id === i.id) }));
   if (list.some(i => !i.p)) return true;
   // Total con mayoreo según cómo se agrupen las piezas: por sticker (pedidos anteriores) o por tienda
-  const sumBy = key => {
+  const own = p => Number(p.wholesalePrice) || 0;
+  const general = p => !p.sellerId && settings.wholesaleGeneral > 0 ? Math.min(settings.wholesaleGeneral, p.price) : own(p);
+  const sumBy = (key, unit = own) => {
     const count = {};
-    list.forEach(i => { if (i.p.wholesalePrice > 0) count[key(i)] = (count[key(i)] || 0) + i.qty; });
-    return list.reduce((n, i) => n + (i.p.wholesalePrice > 0 && count[key(i)] >= settings.wholesaleMin ? i.p.wholesalePrice : i.p.price) * i.qty, 0);
+    list.forEach(i => { if (unit(i.p) > 0) count[key(i)] = (count[key(i)] || 0) + i.qty; });
+    return list.reduce((n, i) => n + (unit(i.p) > 0 && count[key(i)] >= settings.wholesaleMin ? unit(i.p) : i.p.price) * i.qty, 0);
   };
   const ok = sum => !(!o.shipping && sum < settings.freeShippingMin) && Math.abs(sum - Number(o.coupon?.discount || 0) + o.shipping - o.total) <= 0.01;
-  return !ok(sumBy(i => i.p.sellerId || '')) && !ok(sumBy(i => i.id));
+  return !ok(sumBy(i => i.p.sellerId || '', general)) && !ok(sumBy(i => i.p.sellerId || '')) && !ok(sumBy(i => i.id));
 }
 
 const GROUPS = [
@@ -595,7 +597,7 @@ function render() {
     </div>`).join('') || '<p>Sin paquetes registrados. Agrega al menos uno para generar guías.</p>';
   }
 
-  for (const k of ['beneficiary', 'bank', 'clabe', 'depositPercent', 'wholesaleMin', 'freeShippingMin']) {
+  for (const k of ['beneficiary', 'bank', 'clabe', 'depositPercent', 'wholesaleMin', 'wholesaleGeneral', 'freeShippingMin']) {
     $('payForm').elements[k].value = settings[k];
   }
 }
@@ -709,7 +711,7 @@ if ($('boxForm')) {
 $('payForm').onsubmit = async e => {
   e.preventDefault();
   const d = Object.fromEntries(new FormData(e.target));
-  for (const k of ['depositPercent', 'wholesaleMin', 'freeShippingMin']) d[k] = Number(d[k]);
+  for (const k of ['depositPercent', 'wholesaleMin', 'wholesaleGeneral', 'freeShippingMin']) d[k] = Number(d[k]);
   if (!confirm(`¿Guardar CLABE ${d.clabe} a nombre de ${d.beneficiary}?`)) return;
   try { await setDoc(doc(db, 'settings', 'store'), d); await load(); alert('Guardado'); } catch (err) { fail(err); }
 };

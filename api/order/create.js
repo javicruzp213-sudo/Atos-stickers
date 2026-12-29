@@ -4,7 +4,7 @@ const { db, FieldValue, userFromToken } = require('../_lib/admin');
 const { getRates } = require('../skydropx/_rates');
 const push = require('../_lib/push');
 
-const DEFAULTS = { depositPercent: 50, wholesaleMin: 10, freeShippingMin: 799 };
+const DEFAULTS = { depositPercent: 50, wholesaleMin: 10, wholesaleGeneral: 23, freeShippingMin: 799 };
 const hits = new Map();
 const limited = req => {
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'x';
@@ -31,8 +31,11 @@ const cents = n => Math.round(n * 100) / 100;
 const fail = (code, error) => Object.assign(new Error(error), { code });
 
 // qty = piezas con precio de mayoreo que lleva de esa tienda, sumando diseños y colores
-function price(p, qty, wholesaleMin) {
-  return qty >= wholesaleMin && Number(p.wholesalePrice) > 0 ? { price: Number(p.wholesalePrice), wholesale: true } : { price: Number(p.price), wholesale: false };
+// Los stickers de ASTOZ usan el precio general de los ajustes (nunca más caro que el normal); cada vendedor pone el suyo
+const wsp = (p, general) => !p.sellerId && Number(general) > 0 ? Math.min(Number(general), Number(p.price)) : Number(p.wholesalePrice) || 0;
+function price(p, qty, wholesaleMin, general) {
+  const unit = wsp(p, general);
+  return qty >= wholesaleMin && unit > 0 && unit < Number(p.price) ? { price: unit, wholesale: true } : { price: Number(p.price), wholesale: false };
 }
 
 // Solicitud de sticker personalizado: foto o imagen + medidas, queda en el panel
@@ -101,7 +104,7 @@ module.exports = async (req, res) => {
         if (typeof p.stock === 'number' && p.stock < total[id]) throw fail(409, p.stock > 0 ? `De "${p.name}" solo quedan ${p.stock}.` : `"${p.name}" se agotó.`);
       }
       const byStore = {};
-      items.forEach(i => { const p = byId[i.id].data(); if (Number(p.wholesalePrice) > 0) byStore[String(p.sellerId || '')] = (byStore[String(p.sellerId || '')] || 0) + i.qty; });
+      items.forEach(i => { const p = byId[i.id].data(); if (wsp(p, cfg.wholesaleGeneral) > 0) byStore[String(p.sellerId || '')] = (byStore[String(p.sellerId || '')] || 0) + i.qty; });
       const perColor = p => p.colorStock && typeof p.colorStock === 'object' && Array.isArray(p.colors) && p.colors.length;
       const lines = items.map(i => {
         const p = byId[i.id].data();
@@ -113,7 +116,7 @@ module.exports = async (req, res) => {
           const left = Number(p.colorStock[i.color]) || 0;
           if (left < i.qty) throw fail(409, left > 0 ? `De "${p.name}" en ${i.color} solo quedan ${left}.` : `"${p.name}" en ${i.color} se agotó.`);
         }
-        const { price: unit, wholesale } = price(p, byStore[String(p.sellerId || '')] || 0, Number(cfg.wholesaleMin));
+        const { price: unit, wholesale } = price(p, byStore[String(p.sellerId || '')] || 0, Number(cfg.wholesaleMin), cfg.wholesaleGeneral);
         return { id: i.id, name: hasColors ? `${p.name} · ${i.color}` : String(p.name), color: hasColors ? i.color : '', qty: i.qty, price: unit, wholesale, amount: cents(unit * i.qty), sellerId: String(p.sellerId || '') };
       });
       // Qué se actualiza en cada sticker: el total y, si lleva stock por color, el de cada color

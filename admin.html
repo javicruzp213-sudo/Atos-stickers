@@ -208,6 +208,7 @@
           <label>CLABE (18 dígitos)</label><input name="clabe" required pattern="[0-9]{18}" inputmode="numeric" maxlength="18">
           <label>Anticipo en mayoreo (%)</label><input name="depositPercent" type="number" min="1" max="100" required>
           <label>Mayoreo a partir de (piezas)</label><input name="wholesaleMin" type="number" min="2" required>
+          <label>Precio de mayoreo de tus stickers ($ c/u; 0 = usar el de cada sticker)</label><input name="wholesaleGeneral" type="number" min="0" step="0.5" required>
           <label>Envío gratis desde ($)</label><input name="freeShippingMin" type="number" min="0" required>
           <div class="actions"><button type="submit">Guardar</button></div>
         </form>

@@ -40,7 +40,9 @@ const clip = (v, n) => String(v ?? '').slice(0, n);
 async function storeInfo(d) {
   const [s, p] = await Promise.all([d.doc('settings/store').get(), d.collection('products').get()]);
   const c = s.exists ? s.data() : {};
+  const general = Number(c.wholesaleGeneral ?? 23);
   const products = p.docs.map(x => x.data()).filter(x => x.available !== false)
+    .map(x => !x.sellerId && general > 0 ? { ...x, wholesalePrice: general < x.price ? general : 0 } : x)
     .map(x => `- ${clip(x.name, 60)}: $${num(x.price)}${x.wholesalePrice ? ` (mayoreo $${num(x.wholesalePrice)} desde ${c.wholesaleMin || 10} piezas)` : ''}`).slice(0, 40);
   return { settings: c, products };
 }

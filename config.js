@@ -15,6 +15,7 @@ export const defaults = {
   clabe: '646197405601552515',
   depositPercent: 50,
   wholesaleMin: 10,
+  wholesaleGeneral: 23, // precio de mayoreo de los stickers de ASTOZ (0 = usar el de cada sticker)
   freeShippingMin: 799,
   // Paquetes iniciales: cámbialos en el panel con tus medidas reales
   packages: [
