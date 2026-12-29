@@ -134,12 +134,12 @@ function wholesaleHtml(list) {
   const min = settings.wholesaleMin || 10, low = Math.min(...list.map(p => p.wholesalePrice)), base = Math.min(...list.map(p => p.price));
   const save = base > low ? Math.round((1 - low / base) * 100) : 0;
   const thumb = p => String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : '';
-  return `<div class="ws-wrap"><div class="ws-banner"><strong>MAYOREO · ${money(low)} MXN c/u</strong><span>A partir de ${min} stickers del mismo diseño o paquete cotizado.</span></div>
+  return `<div class="ws-wrap"><div class="ws-banner"><strong>MAYOREO · ${money(low)} MXN c/u</strong><span>A partir de ${min} stickers de la misma tienda (puedes combinar diseños) o paquete cotizado.</span></div>
     <div class="ws-scale"><div><small>1 a ${min - 1} pzas</small><strong>${money(base)} c/u</strong></div>
       <div class="rec"><em>RECOMENDADO</em><small>${min}+ pzas</small><strong>${money(low)} c/u</strong>${save ? `<small>Ahorras ${save}%</small>` : ''}</div>
       <div><small>Paquetes</small><strong>Cotizar</strong><small>Desde 100+ pzas</small></div></div>
-    <h3 class="ws-title">Catálogo de Mayoreo <small>(Mínimo ${min} piezas por diseño)</small></h3>
-    <div class="ws-grid">${list.map(p => `<article class="wcard"><span class="ws-min">Mínimo ${min} pzas</span><div class="ws-img" data-open="${esc(p.id)}">${thumb(p)}</div>
+    <h3 class="ws-title">Catálogo de Mayoreo <small>(Mínimo ${min} piezas combinando diseños de una tienda)</small></h3>
+    <div class="ws-grid">${list.map(p => `<article class="wcard"><span class="ws-min">Desde ${min} pzas</span><div class="ws-img" data-open="${esc(p.id)}">${thumb(p)}</div>
       <h4 data-open="${esc(p.id)}">${esc(p.name)}</h4><div class="ws-price"><strong>${money(p.wholesalePrice)} c/u</strong> <s>${money(p.price)}</s></div>
       <button type="button" class="ws-add" data-addn="${esc(p.id)}" ${inStock(p) ? '' : 'disabled'}>+ Agregar ${min} pzas</button></article>`).join('')}</div></div>`;
 }
@@ -262,6 +262,9 @@ function renderProducts() {
 
 const sameLine = (i, id, color) => i.id === id && (i.color || '') === (color || '');
 const qtyOf = id => cart.filter(i => i.id === id).reduce((n, i) => n + i.qty, 0);
+// Mayoreo: se suman todos los diseños de una misma tienda que tengan precio de mayoreo ('' = ASTOZ)
+const wsStore = p => p.sellerId || '';
+const wsCount = (lines, store) => lines.reduce((n, l) => { const p = products.find(x => x.id === l.id); return p && p.wholesalePrice > 0 && wsStore(p) === store ? n + l.qty : n; }, 0);
 
 // Agrega al carrito respetando el stock de cada color y avisa con un mensaje corto
 function addMany(id, picks, now) {
@@ -304,7 +307,7 @@ function chooseColor(p) {
     <button type="button" class="action pick-add" id="pickAdd" data-confirm-color="${esc(p.id)}" disabled>Elige un color</button>
     <button type="button" class="pick-now" id="pickNow" data-confirm-color="${esc(p.id)}" data-now="1" disabled>Comprar ahora</button>`);
 }
-const unitFor = (p, qty) => p.wholesalePrice && qtyOf(p.id) + qty >= settings.wholesaleMin ? p.wholesalePrice : p.price;
+const unitFor = (p, qty) => p.wholesalePrice > 0 && wsCount(cart, wsStore(p)) + qty >= settings.wholesaleMin ? p.wholesalePrice : p.price;
 function syncQty() {
   const dot = document.querySelector('.dots .dot.on');
   if (!dot) return;
@@ -360,7 +363,7 @@ window.openProduct = id => {
     <p class="pd-by">Por <button type="button" class="pd-store" data-store="${esc(sn)}">${esc(sn)}</button> <span class="gok" title="${official ? 'Tienda oficial' : 'Vendedor verificado'}">✔</span></p>
     <div class="pd-namerow"><h2 class="pd-name">${esc(p.name)}</h2><button type="button" class="pd-share" data-share="${esc(p.id)}" aria-label="Compartir ${esc(p.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Compartir</button></div>
     <div class="pd-price"><strong>${money(p.price)}</strong> <small>MXN</small></div>
-    ${p.wholesalePrice ? `<span class="pd-chip">Mayoreo: ${money(p.wholesalePrice)} c/u (desde ${settings.wholesaleMin} pzas)</span>` : ''}
+    ${p.wholesalePrice ? `<span class="pd-chip">Mayoreo: ${money(p.wholesalePrice)} c/u (desde ${settings.wholesaleMin} pzas, combinables)</span>` : ''}
     ${p.details ? `<p class="pd-det">${esc(p.details)}</p>` : ''}
     <div class="pd-box"><h3>Opciones de compra</h3>
       ${list.length ? `<p class="pick-label"><b>1</b> Elige un color</p>` : ''}
@@ -374,7 +377,7 @@ window.openProduct = id => {
         <button type="button" class="pick-now" id="pickAdd" data-confirm-color="${esc(p.id)}" ${list.length ? 'disabled' : ''}>${list.length ? 'Elige un color' : 'Agregar al carrito'}</button></div>
     </div>
     <div class="pd-ship"><span class="pd-sico">🚚</span><div><b>Envío a todo México</b><small>Gratis desde ${money(settings.freeShippingMin)} MXN. El costo exacto se calcula al finalizar tu compra.</small></div></div>
-    <ul class="pd-trust"><li>🔒 ${p.sellerId && !(cashSet.has(p.sellerId) && LOCS[p.sellerId]) ? 'Pago por transferencia, con folio de tu pedido' : 'Pago por transferencia o en efectivo (recoges en el local)'}</li><li>📦 Rastreo de tu guía en Mis pedidos</li>${p.wholesalePrice ? `<li>🏷️ Precio de mayoreo desde ${settings.wholesaleMin} piezas</li>` : ''}<li>💧 Vinilo resistente al agua · ✂️ Corte a contorno</li></ul>
+    <ul class="pd-trust"><li>🔒 ${p.sellerId && !(cashSet.has(p.sellerId) && LOCS[p.sellerId]) ? 'Pago por transferencia, con folio de tu pedido' : 'Pago por transferencia o en efectivo (recoges en el local)'}</li><li>📦 Rastreo de tu guía en Mis pedidos</li>${p.wholesalePrice ? `<li>🏷️ Precio de mayoreo desde ${settings.wholesaleMin} piezas, combinando diseños de la misma tienda</li>` : ''}<li>💧 Vinilo resistente al agua · ✂️ Corte a contorno</li></ul>
     <button type="button" class="pd-seller-card" data-store="${esc(sn)}"><span class="sav">${esc(sn.trim()[0] || 'A').toUpperCase()}</span><span><b>${esc(sn)}</b><small>${official ? 'Tienda oficial' : '✔ Vendedor verificado'} · ver todos sus stickers</small></span><i>›</i></button>
     </div></div>
     ${more.length ? `<section class="pd-more"><h3>También te pueden gustar</h3><div class="pd-mgrid">${more.map(miniCard).join('')}</div></section>` : ''}
@@ -444,28 +447,32 @@ let cashSet = new Set(); // tiendas que aceptan efectivo en el local (las marca 
 const cashOK = () => { if (!cart.length) return false; const ss = new Set(cart.map(i => products.find(x => x.id === i.id)?.sellerId || '')); const [s] = [...ss]; return ss.size === 1 && (!s || (cashSet.has(s) && !!LOCS[s])); };
 const cartLoc = () => locFor(products.find(x => x.id === cart[0]?.id)?.sellerId); // una sola tienda (o ASTOZ) por pedido en efectivo
 function totals() {
-  // El precio de mayoreo depende de cuántas piezas lleva de ese sticker (sumando sus colores)
-  const perProduct = {};
-  cart.forEach(i => { perProduct[i.id] = (perProduct[i.id] || 0) + i.qty; });
-  const lines = cart.map(i => {
+  // Primero las piezas que sí se pueden vender; con ellas se decide el precio de mayoreo de cada tienda
+  const picked = cart.map(i => {
     const p = products.find(x => x.id === i.id);
     if (!p || !inStock(p)) return null;
     const color = i.color && colorsOf(p).includes(i.color) ? i.color : '';
     if (colorsOf(p).length && !color) return null; // el color ya no existe: hay que elegir otro
     if (color && colorLeft(p, color) <= 0) return null; // ese color se agotó
-    const qty = Math.min(i.qty, maxLine(p, color));
-    const wholesale = Math.min(perProduct[i.id], maxQty(p)) >= settings.wholesaleMin && p.wholesalePrice > 0;
+    return { id: p.id, p, color, qty: Math.min(i.qty, maxLine(p, color)) };
+  }).filter(Boolean);
+  const lines = picked.map(({ p, color, qty }) => {
+    const wholesale = p.wholesalePrice > 0 && wsCount(picked, wsStore(p)) >= settings.wholesaleMin;
     const price = wholesale ? p.wholesalePrice : p.price;
     return { id: p.id, name: p.name, color, qty, price, wholesale, amount: price * qty };
-  }).filter(Boolean);
+  });
+  // Cuánto falta en cada tienda para llegar al mayoreo
+  const wsLeft = [...new Set(picked.filter(l => l.p.wholesalePrice > 0).map(l => wsStore(l.p)))]
+    .map(store => ({ store: sellerName(picked.find(l => wsStore(l.p) === store).p), left: settings.wholesaleMin - wsCount(picked, store) })).filter(x => x.left > 0);
   const pieces = lines.reduce((n, l) => n + l.qty, 0);
   const subtotal = lines.reduce((n, l) => n + l.amount, 0);
   const free = subtotal >= settings.freeShippingMin;
-  const discount = coupon ? Math.round(subtotal * coupon.percent) / 100 : 0;
+  // El cupón no se junta con el mayoreo: solo descuenta las piezas a precio normal
+  const discount = coupon ? Math.round(lines.reduce((n, l) => n + (l.wholesale ? 0 : l.amount), 0) * coupon.percent) / 100 : 0;
   const rate = quote && quote.pieces === pieces ? quote : null;
   const pk = pickup && cashOK();
   const shipping = pk ? 0 : free ? 0 : rate ? rate.price : null;
-  return { lines, pieces, subtotal, discount, coupon, free, rate, shipping, pickup: pk, total: Math.round((subtotal - discount + (shipping || 0)) * 100) / 100, wholesale: lines.some(l => l.wholesale) };
+  return { lines, wsLeft, pieces, subtotal, discount, coupon, free, rate, shipping, pickup: pk, total: Math.round((subtotal - discount + (shipping || 0)) * 100) / 100, wholesale: lines.some(l => l.wholesale) };
 }
 
 let otherAddr = false; // el cliente eligió una dirección distinta a la guardada
@@ -559,6 +566,7 @@ function renderCart() {
     <div class="ck-head"><div><h2>Tu carrito</h2><span>${t.pieces} ${t.pieces === 1 ? 'producto' : 'productos'}</span></div>
       <button type="button" class="ck-clear" data-clear>${IC.trash}Vaciar carrito</button></div>
     ${freeBar(t)}
+    ${t.wsLeft.map(w => `<div class="fsb"><p>Te ${w.left === 1 ? 'falta <b>1 pieza</b>' : `faltan <b>${w.left} piezas</b>`} de <b>${esc(w.store)}</b> para <b>precio de mayoreo</b>. Puedes combinar diseños.</p></div>`).join('')}
     <div class="ck-items">${t.lines.map(l => `<div class="ck-item">
       <div class="ck-img">${thumb(l.id)}</div>
       <div class="ck-info">
@@ -570,7 +578,7 @@ function renderCart() {
       </div>
       <button type="button" class="ck-trash" data-step="-9999" data-id="${esc(l.id)}" data-color="${esc(l.color)}" aria-label="Quitar del carrito">${IC.trash}</button></div>`).join('')}</div>
     ${t.coupon
-      ? `<div class="ck-coupon on"><span class="ck-ico">${IC.tag}</span><span class="ck-ctext">${t.coupon.mine ? 'Tu cupón' : 'Cupón'} <strong>${esc(t.coupon.code)}</strong> aplicado<small><b>−${Number(t.coupon.percent)}%</b> en tu compra</small></span><button type="button" data-coupon="remove">Eliminar</button></div>`
+      ? `<div class="ck-coupon on"><span class="ck-ico">${IC.tag}</span><span class="ck-ctext">${t.coupon.mine ? 'Tu cupón' : 'Cupón'} <strong>${esc(t.coupon.code)}</strong> aplicado<small>${t.discount ? `<b>−${Number(t.coupon.percent)}%</b> en ${t.wholesale ? 'las piezas a precio normal (no se junta con mayoreo)' : 'tu compra'}` : 'No se junta con el precio de mayoreo'}</small></span><button type="button" data-coupon="remove">Eliminar</button></div>`
       : `<details class="ck-coupon"><summary><span class="ck-ico">${IC.tag}</span>¿Tienes un cupón?</summary><div class="coupon-form"><input id="couponInput" maxlength="24" autocapitalize="characters" autocomplete="off" placeholder="Escribe tu código"><button type="button" data-coupon="apply">Aplicar</button></div><p id="couponMsg" class="muted" role="alert"></p></details>`}
     <div class="ck-sum">
       <div><span>Subtotal</span><span>${money(t.subtotal)}</span></div>

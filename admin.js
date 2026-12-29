@@ -318,15 +318,16 @@ function pickBox(totalPieces) {
 }
 
 function suspicious(o) {
-  let sum = 0;
-  for (const i of o.items) {
-    const p = products.find(x => x.id === i.id);
-    if (!p) return true;
-    const price = i.qty >= settings.wholesaleMin && p.wholesalePrice > 0 ? p.wholesalePrice : p.price;
-    sum += price * i.qty;
-  }
-  const noShipping = !o.shipping && sum < settings.freeShippingMin;
-  return noShipping || Math.abs(sum - Number(o.coupon?.discount || 0) + o.shipping - o.total) > 0.01;
+  const list = o.items.map(i => ({ ...i, p: products.find(x => x.id === i.id) }));
+  if (list.some(i => !i.p)) return true;
+  // Total con mayoreo según cómo se agrupen las piezas: por sticker (pedidos anteriores) o por tienda
+  const sumBy = key => {
+    const count = {};
+    list.forEach(i => { if (i.p.wholesalePrice > 0) count[key(i)] = (count[key(i)] || 0) + i.qty; });
+    return list.reduce((n, i) => n + (i.p.wholesalePrice > 0 && count[key(i)] >= settings.wholesaleMin ? i.p.wholesalePrice : i.p.price) * i.qty, 0);
+  };
+  const ok = sum => !(!o.shipping && sum < settings.freeShippingMin) && Math.abs(sum - Number(o.coupon?.discount || 0) + o.shipping - o.total) <= 0.01;
+  return !ok(sumBy(i => i.p.sellerId || '')) && !ok(sumBy(i => i.id));
 }
 
 const GROUPS = [

@@ -30,6 +30,7 @@ const text = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.lengt
 const cents = n => Math.round(n * 100) / 100;
 const fail = (code, error) => Object.assign(new Error(error), { code });
 
+// qty = piezas con precio de mayoreo que lleva de esa tienda, sumando diseños y colores
 function price(p, qty, wholesaleMin) {
   return qty >= wholesaleMin && Number(p.wholesalePrice) > 0 ? { price: Number(p.wholesalePrice), wholesale: true } : { price: Number(p.price), wholesale: false };
 }
@@ -88,7 +89,7 @@ module.exports = async (req, res) => {
     const cfg = { ...DEFAULTS, ...(sSnap.exists ? sSnap.data() : {}) };
     const ids = [...new Set(items.map(i => i.id))];
     const refs = ids.map(id => d.doc(`products/${id}`));
-    // Las piezas de un sticker se suman entre colores: el stock y el precio de mayoreo dependen del total
+    // El stock se cuenta por sticker (sumando colores); el mayoreo, por tienda (sumando sus diseños con precio de mayoreo)
     let planMap = null;
     const build = snaps => {
       const byId = Object.fromEntries(snaps.map(sn => [sn.id, sn]));
@@ -99,6 +100,8 @@ module.exports = async (req, res) => {
         if (!p || !p.available) throw fail(409, 'Un sticker de tu carrito ya no está disponible.');
         if (typeof p.stock === 'number' && p.stock < total[id]) throw fail(409, p.stock > 0 ? `De "${p.name}" solo quedan ${p.stock}.` : `"${p.name}" se agotó.`);
       }
+      const byStore = {};
+      items.forEach(i => { const p = byId[i.id].data(); if (Number(p.wholesalePrice) > 0) byStore[String(p.sellerId || '')] = (byStore[String(p.sellerId || '')] || 0) + i.qty; });
       const perColor = p => p.colorStock && typeof p.colorStock === 'object' && Array.isArray(p.colors) && p.colors.length;
       const lines = items.map(i => {
         const p = byId[i.id].data();
@@ -110,7 +113,7 @@ module.exports = async (req, res) => {
           const left = Number(p.colorStock[i.color]) || 0;
           if (left < i.qty) throw fail(409, left > 0 ? `De "${p.name}" en ${i.color} solo quedan ${left}.` : `"${p.name}" en ${i.color} se agotó.`);
         }
-        const { price: unit, wholesale } = price(p, total[i.id], Number(cfg.wholesaleMin));
+        const { price: unit, wholesale } = price(p, byStore[String(p.sellerId || '')] || 0, Number(cfg.wholesaleMin));
         return { id: i.id, name: hasColors ? `${p.name} · ${i.color}` : String(p.name), color: hasColors ? i.color : '', qty: i.qty, price: unit, wholesale, amount: cents(unit * i.qty), sellerId: String(p.sellerId || '') };
       });
       // Qué se actualiza en cada sticker: el total y, si lleva stock por color, el de cada color
@@ -153,7 +156,10 @@ module.exports = async (req, res) => {
       if (!couponForUser(c.data(), await userFromToken(b.idToken))) throw fail(409, 'Ese cupón es de otra cuenta. Quítalo para continuar.');
       coupon = { code, percent: Number(c.data().percent) };
     }
-    const discount = coupon ? cents(subtotal * coupon.percent / 100) : 0;
+    // El cupón no se junta con el mayoreo; si no hay nada a precio normal no se gasta su uso
+    const fullPrice = cents(pre.reduce((n, l) => n + (l.wholesale ? 0 : l.amount), 0));
+    if (!fullPrice) coupon = null;
+    const discount = coupon ? cents(fullPrice * coupon.percent / 100) : 0;
 
     let shipping = 0, carrier = pickup ? 'Recoge en el local · pago en efectivo' : 'Envío gratis', place;
     if (pickup) place = 'Recoge en el local';
