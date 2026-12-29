@@ -267,46 +267,73 @@ const pdfLib = () => libs ||= loadScript('/vendor/jspdf.umd.min.js').then(() => 
 // La letra del PDF no tiene emojis ni otros alfabetos: se quitan para que no salgan símbolos raros
 const clean = v => String(v ?? '').replace(/[^\x20-\x7e\xa0-\xff]/g, '').trim();
 const cash = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-async function makePdf(name, title, subtitle, tables, landscape) {
+const INK = [12, 31, 38], PET = [15, 92, 99], MUTED = [90, 107, 112], LINE = [216, 224, 225], AMBER = [138, 83, 0], GREEN = [18, 107, 70], RED = [168, 38, 43];
+const TONE = { Verificado: GREEN, Liquidada: GREEN, Pendiente: AMBER, Abierta: AMBER, Rechazado: RED };
+// Hoja vertical (se lee bien en el celular): franja con el título, tres cifras grandes y las tablas
+async function makePdf(name, title, subtitle, figures, tables) {
   await pdfLib();
-  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'letter', orientation: landscape ? 'landscape' : 'portrait' });
-  const w = doc.internal.pageSize.getWidth(), h = doc.internal.pageSize.getHeight();
-  doc.setFont('helvetica', 'bold').setFontSize(16).text('PAY CONTROL', 14, 16);
-  doc.setFontSize(12).text(clean(title), 14, 24);
-  doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(100).text(clean(subtitle), 14, 30);
-  let y = 35;
+  const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'letter' });
+  const w = doc.internal.pageSize.getWidth(), h = doc.internal.pageSize.getHeight(), M = 12;
+  const text = (t, x, y, size, color, bold, opt) => doc.setFont('helvetica', bold ? 'bold' : 'normal').setFontSize(size).setTextColor(...color).text(t, x, y, opt);
+  doc.setFillColor(...INK).rect(0, 0, w, 34, 'F');
+  text('PAY CONTROL', M, 13, 11, [159, 190, 196], true);
+  text(clean(title), M, 25, 22, [255, 255, 255], true);
+  text(made(), w - M, 13, 10, [159, 190, 196], false, { align: 'right' });
+  const box = (w - M * 2 - 8) / 3;
+  figures.forEach(([label, value, color], i) => {
+    const x = M + i * (box + 4);
+    doc.setDrawColor(...LINE).setLineWidth(0.3).roundedRect(x, 40, box, 24, 2, 2, 'S');
+    text(label, x + 5, 48, 10, MUTED);
+    let size = 19; doc.setFont('helvetica', 'bold').setFontSize(size);
+    while (size > 9 && doc.getTextWidth(value) > box - 10) doc.setFontSize(--size);
+    text(value, x + 5, 58, size, color, true);
+  });
+  let y = 72;
+  if (subtitle) { const lines = doc.setFontSize(10).splitTextToSize(clean(subtitle), w - M * 2); text(lines, M, y, 10, MUTED); y += lines.length * 4.6 + 3; }
   tables.forEach(t => {
-    const right = Object.fromEntries(t.money.map(i => [i, { halign: 'right' }]));
-    doc.autoTable({ startY: y, head: [t.head], body: t.body.map(r => r.map(clean)), foot: t.foot ? [t.foot] : undefined, showFoot: 'lastPage',
-      styles: { fontSize: 8.5, cellPadding: 1.8, overflow: 'linebreak' }, headStyles: { fillColor: [14, 138, 130] }, footStyles: { fillColor: [232, 244, 243], textColor: 20 }, columnStyles: right,
-      didParseCell: c => { if (c.section !== 'body' && t.money.includes(c.column.index)) c.cell.styles.halign = 'right'; }, margin: { left: 14, right: 14 } });
-    y = doc.lastAutoTable.finalY + 8;
+    if (y > h - 45) { doc.addPage(); y = 16; }
+    text(t.title, M, y + 2, 13, INK, true);
+    doc.autoTable({ startY: y + 5, head: [t.head], body: t.body.map(r => r.map(c => String(c).split('\n').map(clean).filter(Boolean).join('\n'))), foot: t.foot ? [t.foot] : undefined, showFoot: 'lastPage', theme: 'plain', rowPageBreak: 'avoid',
+      styles: { font: 'helvetica', fontSize: 10.5, textColor: INK, cellPadding: { top: 2.8, bottom: 2.8, left: 2.2, right: 2.2 }, overflow: 'linebreak', lineColor: LINE, valign: 'top' },
+      headStyles: { textColor: MUTED, fontSize: 9.5, fontStyle: 'bold', lineWidth: { bottom: 0.6 }, lineColor: INK },
+      bodyStyles: { lineWidth: { bottom: 0.2 } }, footStyles: { fillColor: [238, 242, 242], fontStyle: 'bold' }, columnStyles: t.widths || {}, margin: { left: M, right: M, top: 16, bottom: 18 },
+      didParseCell: c => {
+        if (t.money.includes(c.column.index)) c.cell.styles.halign = 'right';
+        if (c.section !== 'body') return;
+        const tone = TONE[c.cell.raw]; if (tone) { c.cell.styles.textColor = tone; c.cell.styles.fontStyle = 'bold'; }
+        if (c.column.index === t.strong) c.cell.styles.fontStyle = 'bold';
+      } });
+    y = doc.lastAutoTable.finalY + 12;
   });
   const pages = doc.getNumberOfPages();
-  for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8).setTextColor(130).text(`Página ${i} de ${pages}`, w - 14, h - 8, { align: 'right' }); }
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i); doc.setDrawColor(...LINE).setLineWidth(0.3).line(M, h - 12, w - M, h - 12);
+    text('PAY CONTROL S.A. DE C.V.', M, h - 7, 8.5, MUTED); text(`Página ${i} de ${pages}`, w - M, h - 7, 8.5, MUTED, false, { align: 'right' });
+  }
   doc.save(name);
 }
 const made = () => `Generado el ${fdate(today())}`;
 // Cuánto debe, cuánto ha pagado y cuánto falta, por usuario y en total (saldo de la cuenta completa, sin filtro de mes)
 function accounts(list) {
   const rows = list.map(d => ({ d, s: stats(d) })).sort((a, b) => b.s.left - a.s.left);
-  const t = f => cash(sum(rows, f));
-  return { rows, foot: [t(u => u.d.owed), t(u => u.s.paid), t(u => u.s.left)] };
+  const n = [sum(rows, u => u.d.owed), sum(rows, u => u.s.paid), sum(rows, u => u.s.left)];
+  return { rows, foot: n.map(cash), figures: [['Debe', cash(n[0]), INK], ['Pagado', cash(n[1]), GREEN], ['Falta', cash(n[2]), AMBER]] };
 }
 function exportPays() {
-  const l = filtered(), ok = sum(l.filter(p => p.status === 'verificado'), p => p.amount), pend = sum(l.filter(p => p.status === 'pendiente'), p => p.amount);
+  const l = filtered(), pend = sum(l.filter(p => p.status === 'pendiente'), p => p.amount);
   const filters = [pm && fmonth(pm), ps && ST[ps][0], pd && byId(pd)?.name, pq && `búsqueda "${pq}"`].filter(Boolean).join(', ');
   const ids = new Set(l.map(p => p.debtorId)), acc = accounts(D.filter(d => pd ? d.id === pd : pm || ps || pq ? ids.has(d.id) : true));
-  return makePdf(`pagos-${today()}.pdf`, 'Pagos', `${made()}. ${l.length} pago${l.length === 1 ? '' : 's'}${filters ? `. Filtro: ${filters}` : ''}. Verificado: ${cash(ok)}. Pendiente: ${cash(pend)}.`,
-    [{ head: ['Usuario (cuenta completa)', 'Debe', 'Pagó', 'Falta'], money: [1, 2, 3], body: acc.rows.map(({ d, s }) => [d.name, cash(d.owed), cash(s.paid), cash(s.left)]), foot: ['Total', ...acc.foot] },
-     { head: ['Fecha', 'Usuario', 'Concepto', 'Monto', 'Banco', 'Referencia', 'Estado'], money: [3], body: l.map(p => [fdate(p.date), byId(p.debtorId)?.name || '', p.concept, cash(p.amount), p.bank, p.reference, (ST[p.status] || [''])[0]]) }], true);
+  return makePdf(`pagos-${today()}.pdf`, 'Estado de pagos', `${l.length} pago${l.length === 1 ? '' : 's'}${filters ? `. Filtro: ${filters}` : ''}. Las cifras de arriba son de la cuenta completa.${pend ? ` Por verificar: ${cash(pend)}.` : ''}`, acc.figures, [
+    { title: 'Por usuario', head: ['Usuario', 'Debe', 'Pagó', 'Falta'], money: [1, 2, 3], strong: 3, body: acc.rows.map(({ d, s }) => [d.name, cash(d.owed), cash(s.paid), cash(s.left)]), foot: ['Total', ...acc.foot] },
+    { title: 'Pagos', head: ['Fecha', 'Usuario y concepto', 'Banco y referencia', 'Estado', 'Monto'], money: [4], strong: 4, widths: { 0: { cellWidth: 27 }, 3: { cellWidth: 27 }, 4: { cellWidth: 29 } },
+      body: l.map(p => [fdate(p.date), `${clean(byId(p.debtorId)?.name)}\n${clean(p.concept)}`, `${clean(p.bank)}\n${clean(p.reference)}`, (ST[p.status] || [''])[0], cash(p.amount)]) }
+  ]);
 }
 function exportSummary() {
-  const users = D.map(d => ({ d, s: stats(d) })).sort((a, b) => b.s.left - a.s.left);
-  const open = users.filter(u => !u.d.closed), all = accounts(D);
+  const acc = accounts(D), open = D.filter(d => !d.closed);
   const M = {}; P.forEach(p => { if (p.status === 'rechazado') return; const k = p.date.slice(0, 7); (M[k] ||= { v: 0, p: 0, n: 0 }); M[k][p.status === 'verificado' ? 'v' : 'p'] += p.amount; M[k].n++; });
-  return makePdf(`resumen-pagos-${today()}.pdf`, 'Resumen de pagos', `${made()}. Te deben (cuentas abiertas): ${cash(sum(open, u => u.s.left))}.`, [
-    { head: ['Usuario', 'Concepto', 'Debe', 'Pagó', 'Por verificar', 'Falta', 'Cuenta'], money: [2, 3, 4, 5], body: users.map(({ d, s }) => [d.name, d.concept, cash(d.owed), cash(s.paid), cash(s.pend), cash(s.left), d.closed ? 'Cerrada' : s.done ? 'Liquidada' : 'Abierta']), foot: ['Total', '', all.foot[0], all.foot[1], cash(sum(users, u => u.s.pend)), all.foot[2], ''] },
-    { head: ['Mes', 'Verificado', 'Pendiente', 'Pagos'], money: [1, 2, 3], body: Object.keys(M).sort().reverse().map(k => [fmonth(k), cash(M[k].v), cash(M[k].p), M[k].n]) }
-  ], true);
+  return makePdf(`resumen-pagos-${today()}.pdf`, 'Resumen de cuentas', `Falta en cuentas abiertas: ${cash(sum(open, d => stats(d).left))}.`, acc.figures, [
+    { title: 'Por usuario', head: ['Usuario y concepto', 'Debe', 'Pagó', 'Falta', 'Cuenta'], money: [1, 2, 3], strong: 3, body: acc.rows.map(({ d, s }) => [`${clean(d.name)}\n${clean(d.concept)}`, cash(d.owed), cash(s.paid), cash(s.left), d.closed ? 'Cerrada' : s.done ? 'Liquidada' : 'Abierta']), foot: ['Total', ...acc.foot, ''] },
+    { title: 'Por mes', head: ['Mes', 'Verificado', 'Pendiente', 'Pagos'], money: [1, 2, 3], body: Object.keys(M).sort().reverse().map(k => [fmonth(k), cash(M[k].v), cash(M[k].p), M[k].n]) }
+  ]);
 }
