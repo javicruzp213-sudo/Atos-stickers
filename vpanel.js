@@ -40,8 +40,17 @@ document.querySelectorAll('[data-ic]').forEach(e => e.insertAdjacentHTML('afterb
 const TABS = ['home', 'products', 'orders', 'money', 'ship', 'config', 'chat'];
 const WA = t => 'https://wa.me/529841343905?text=' + encodeURIComponent(t);
 const sold = o => !o.pickup || o.status === 'entregado'; // el efectivo cuenta como venta hasta que se cobra
+// Seguimiento en el local: 0 pedido realizado, 1 en preparación, 2 listo para recoger, 3 entregado
+const pickStep = o => o.status === 'entregado' ? 3 : o.status !== 'en preparación' ? 0 : o.ready ? 2 : 1;
+const track = o => `<ol class="pks">${['Pedido realizado', 'En preparación', 'Listo para recoger', 'Entregado'].map((t, i) => `<li class="${i < pickStep(o) || pickStep(o) === 3 ? 'done' : i === pickStep(o) ? 'now' : ''}">${t}</li>`).join('')}</ol>`;
+function pickActions(o) {
+  if (o.status === 'entregado') return `${track(o)}<p class="note">Cobrado en efectivo y entregado. Ese dinero es tuyo: ASTOZ no lo deposita.</p>`;
+  const step = pickStep(o);
+  if (step < 2) return `${track(o)}<button class="main" type="button" data-step="${step ? 'listo' : 'preparando'}" data-id="${esc(o.id)}">${step ? 'Ya está listo para recoger' : 'Empezar a preparar'}</button><p class="muted">Al tocarlo le avisamos al cliente.</p>`;
+  return `${track(o)}<form data-cash="${esc(o.id)}"><p class="muted">Cuando llegue, pídele su <strong>código de pedido</strong> (empieza con REF), escríbelo y cóbrale ${money(o.amount)}.</p><input name="code" required maxlength="14" placeholder="Código del cliente (REF…)" autocomplete="off" autocapitalize="characters" class="up"><button class="main" type="submit">Verificar código y entregar</button></form>`;
+}
 const thumb = o => { const p = products.find(x => x.name === o.items[0]?.name); return `<span class="th">${p?.image ? `<img src="${esc(p.image)}" alt="">` : I('box')}</span>`; };
-function ostat(o) { return o.status === 'entregado' ? ['Entregado', 'ok', 'done'] : o.pickup ? ['Por cobrar', 'wait', 'pick'] : o.ship ? ['Enviado', 'sent', 'sent'] : ['Por enviar', 'todo', 'todo']; }
+function ostat(o) { return o.status === 'entregado' ? ['Entregado', 'ok', 'done'] : o.pickup ? [['Pedido nuevo', 'wait', 'pick'], ['En preparación', 'todo', 'pick'], ['Listo para recoger', 'sent', 'pick']][pickStep(o)] : o.ship ? ['Enviado', 'sent', 'sent'] : ['Por enviar', 'todo', 'todo']; }
 const when = ms => ms ? new Date(ms).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) + ' · ' + new Date(ms).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
 const total = (list, f) => list.reduce((n, o) => n + f(o), 0);
 const DAY = 86400000;
@@ -387,7 +396,7 @@ function renderHome() {
   const needLoc = me.cash && !me.hasLoc ? '<div class="card warn"><strong>Falta la ubicación de tu local</strong><p class="muted">Tus clientes no verán el pago en efectivo hasta que la registres.</p><button class="line" data-go="ship" type="button">Configurar mi local</button></div>' : '';
   const offer = bioOK && huellaUid() !== curUser.uid ? '<div class="card install"><div><strong>Entra con tu huella</strong>Sin escribir tu contraseña cada vez</div><button type="button" data-bio="on">Activar</button></div>' : '';
   $('kg').innerHTML = `<div class="hero"><p>Vendido</p><b>${money(gross)}</b>${state}</div>${helpCard()}${offer}${needLoc}
-    ${group('Por enviar', 'todo', 'Generar guía')}${group('Por cobrar', 'pick', 'Cobrar y entregar')}
+    ${group('Por enviar', 'todo', 'Generar guía')}${group('Para recoger en tu local', 'pick', 'Ver seguimiento')}
     <button class="line add" type="button" data-new>+ &nbsp;Agregar sticker</button>`;
 }
 function openOrder(id) {
@@ -493,7 +502,7 @@ const mx = n => money(Math.abs(n));
 let ofil = 'all', range = '30';
 function drawOrders() {
   const cnt = k => orders.filter(o => ostat(o)[2] === k).length, q = $('oq').value.trim().toLowerCase();
-  const chips = [['all', 'Todos', orders.length], ['todo', 'Por enviar', cnt('todo')], ['sent', 'Enviados', cnt('sent')], ['pick', 'Por cobrar', cnt('pick')], ['done', 'Entregados', cnt('done')]].filter(c => c[0] === 'all' || c[2] || c[0] === 'todo' || c[0] === 'done');
+  const chips = [['all', 'Todos', orders.length], ['todo', 'Por enviar', cnt('todo')], ['sent', 'Enviados', cnt('sent')], ['pick', 'En local', cnt('pick')], ['done', 'Entregados', cnt('done')]].filter(c => c[0] === 'all' || c[2] || c[0] === 'todo' || c[0] === 'done');
   if (!chips.some(c => c[0] === ofil)) ofil = 'all';
   const list = orders.filter(o => (ofil === 'all' || ostat(o)[2] === ofil) && (!q || [o.folio, o.name, ...o.items.map(i => i.name)].join(' ').toLowerCase().includes(q)));
   const open = new Set([...$('olist').querySelectorAll('details.oc[open]')].map(d => d.dataset.id));
@@ -503,7 +512,7 @@ function drawOrders() {
     return `<details class="card oc" data-id="${esc(o.id)}"${open.has(o.id) ? ' open' : ''}><summary class="ro">${thumb(o)}<span class="ro-t"><strong>${esc(o.folio)}</strong><small>${when(o.createdAt)}</small></span><span class="ro-a"><b>${money(o.amount)}</b><span class="pill ${st[1]}">${st[0]}</span></span>${I('go')}</summary><div class="oc-b">
     <ul>${o.items.map(i => `<li><b>${Number(i.qty)}×</b> ${esc(i.name)}${i.color ? ' (' + esc(i.color) + ')' : ''}</li>`).join('')}</ul>
     <div class="to"><small>${o.pickup ? 'Cliente' : 'Enviar a'}</small><strong>${esc(o.name)}</strong><span>${esc(o.address)}<br>${esc(o.phone)}</span></div>
-    ${o.pickup && o.status === 'entregado' ? `<p class="note">Cobrado en efectivo y entregado. Ese dinero es tuyo: ASTOZ no lo deposita.</p>` : o.pickup ? `<form data-cash="${esc(o.id)}"><p class="muted">El cliente recoge y paga en efectivo en tu local. Pídele su <strong>código de pedido</strong> (empieza con REF), escríbelo y cóbrale ${money(o.amount)}.</p><input name="code" required maxlength="14" placeholder="Código del cliente (REF…)" autocomplete="off" autocapitalize="characters" class="up"><button class="main" type="submit">Cobrar y entregar</button></form>` : o.ship ? `<p class="muted">${esc(o.ship.carrier)}${o.ship.tracking ? ' · ' + esc(o.ship.tracking) : ' · preparando guía…'}</p>
+    ${o.pickup ? pickActions(o): o.ship ? `<p class="muted">${esc(o.ship.carrier)}${o.ship.tracking ? ' · ' + esc(o.ship.tracking) : ' · preparando guía…'}</p>
       <div class="acts">${o.ship.labelUrl ? `<a class="main" href="${esc(o.ship.labelUrl)}" target="_blank" rel="noopener">Descargar guía</a>` : ''}${o.ship.trackingUrl ? `<a class="alt" href="${esc(o.ship.trackingUrl)}" target="_blank" rel="noopener">Rastrear</a>` : ''}</div>`
     : `${boxSelect(o)}<button class="main" data-guide="${esc(o.id)}" type="button">${o.buying ? 'Generando guía…' : 'Generar guía'}</button>
       <details class="own"><summary>Ya tengo mi propia guía</summary><form data-ship="${esc(o.id)}"><label>Paquetería</label><input name="carrier" required maxlength="40" placeholder="Estafeta"><label>No. de guía</label><input name="tracking" required maxlength="40"><button class="alt" type="submit">Guardar guía</button></form></details>`}
@@ -574,6 +583,12 @@ $('olist').onsubmit = async e => {
 };
 $('olist').onclick = async e => {
   const fc = e.target.closest('[data-f]'); if (fc) { ofil = fc.dataset.f; return drawOrders(); }
+  const st = e.target.closest('[data-step]');
+  if (st) {
+    st.disabled = true; err();
+    try { await api({ action: 'cashstep', orderId: st.dataset.id, step: st.dataset.step }); } catch (x) { err(x.message); st.disabled = false; return; }
+    return loadOrders();
+  }
   const b = e.target.closest('[data-guide]'); if (!b) return;
   const box = b.parentElement.querySelector('[data-box]')?.value;
   if (!confirm(`Se generará la guía${box ? ` para la caja "${box}"` : ''} con la paquetería más barata y su costo se descontará de tus ganancias. ¿Continuar?`)) return;

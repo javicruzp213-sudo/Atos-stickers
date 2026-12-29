@@ -103,7 +103,7 @@ async function finance(b, col) {
   ps.docs.forEach(d => { const p = d.data(); if (p.sellerId && by[p.sellerId]) { by[p.sellerId].products++; tot.products++; if (p.pending) { by[p.sellerId].pending++; tot.pendingProducts++; } } });
   const os = await db().collection('orders').get(), months = {};
   os.docs.forEach(d => {
-    const o = d.data(); if (!PAID.includes(o.status)) return;
+    const o = d.data(); if (!PAID.includes(o.status) || (o.pickup && o.status !== 'entregado')) return; // en el local cuenta como venta al entregarse
     const t = o.createdAt?.toMillis?.() || 0, seen = new Set(), all = (o.items || []).reduce((n, i) => n + Number(i.price) * Number(i.qty), 0);
     const mine = {};
     (o.items || []).forEach(i => { if (by[i.sellerId]) mine[i.sellerId] = (mine[i.sellerId] || 0) + (Number(i.price) * Number(i.qty) || 0); });
@@ -477,7 +477,7 @@ async function panel(b) {
       // Sin guía todavía queda apartado; si la guía la puso ASTOZ, se queda en ASTOZ.
       const shipPaid = sh && !sh.buying ? share : 0, shipHold = !sh?.tracking && !o.pickup && o.status === 'en preparación' ? share - shipPaid : 0, fee = cents(amount * commission / 100);
       return {
-        id: o.id, folio: o.folio, pickup: !!o.pickup, status: o.status, createdAt: o.createdAt?.toMillis?.() || 0, name: o.name, phone: o.phone, address: o.address, items, amount,
+        id: o.id, folio: o.folio, pickup: !!o.pickup, ready: !!o.ready, status: o.status, createdAt: o.createdAt?.toMillis?.() || 0, name: o.name, phone: o.phone, address: o.address, items, amount,
         fee, shipPaid, shipHold, guideCost, cash: !!o.pickup, net: o.pickup ? 0 : cents(amount - fee + shipPaid - guideCost), // en efectivo el vendedor se queda el dinero: ASTOZ no le debe nada
         ship: sh && !sh.buying ? { carrier: sh.carrier, tracking: sh.tracking, trackingUrl: sh.trackingUrl || '', labelUrl: sh.labelUrl || '', auto: !!sh.auto, incomplete: !!(sh.shipmentId && (!sh.tracking || !sh.labelUrl)) } : null, buying: !!sh?.buying
       };
@@ -499,6 +499,22 @@ async function panel(b) {
     if (old?.status !== 'pendiente' || old.amount !== rec.amount)
       await require('./push').toAdmins('💰 Solicitud de depósito', `${vendor.storeName} pide el depósito de $${rec.amount.toFixed(2)}.`, '/admin.html#depositos').catch(e => console.warn('Push:', e.message));
     return { deposit: { amount: rec.amount, at: rec.createdAt } };
+  }
+  if (b.action === 'cashstep') {
+    // Seguimiento del pedido que se recoge en el local: en preparación y después listo para recoger
+    const ref = db().doc(`orders/${String(b.orderId || '')}`), s = await ref.get();
+    if (!s.exists || !(s.data().sellerIds || []).includes(uid) || s.data().pickup !== true) throw fail(404, 'Pedido no disponible');
+    const ready = await db().runTransaction(async tx => {
+      const c = (await tx.get(ref)).data();
+      if (!c || !['pendiente', 'en preparación'].includes(c.status)) return null;
+      const next = b.step === 'listo' || c.ready === true;
+      tx.update(ref, { status: 'en preparación', ready: next });
+      return next;
+    });
+    if (ready === null) throw fail(409, 'Este pedido ya no se puede cambiar.');
+    await db().doc(`settings/estado_${ref.id}`).set({ status: 'en preparación', ready, folio: s.data().folio }, { merge: true });
+    await require('./notify')(ref.id).catch(() => {});
+    return { ok: true, ready };
   }
   if (b.action === 'cashdone') {
     // El cliente llega al local, dice su codigo y el vendedor cobra en efectivo y entrega

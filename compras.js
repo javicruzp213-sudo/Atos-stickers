@@ -171,18 +171,21 @@ function label(o) {
   if (delivered(o)) return ['Entregado', 'ok'];
   if (s.trackingNumber) return [s.label || 'Envío registrado', 'ok'];
   if (s.status === 'enviado') return ['Enviado', 'ok'];
-  if (isPickup(o)) return s.status === 'en preparación' ? ['Listo para recoger', 'ok'] : ['Pagas al recoger', 'wait'];
+  if (isPickup(o)) return s.status === 'en preparación' ? [s.ready ? 'Listo para recoger' : 'En preparación', 'ok'] : ['Pedido realizado', 'wait'];
   if (s.status === 'en preparación') return ['En preparación', 'ok'];
   return [o.receipt ? 'Verificando pago' : 'Falta tu comprobante', 'wait'];
 }
 
-function rating(o) {
+// Paso del pedido en el local: 0 realizado, 1 en preparación, 2 listo, 3 entregado
+const pickStep = o => delivered(o) ? 3 : live[o.id]?.status !== 'en preparación' ? 0 : live[o.id].ready ? 2 : 1;
+
+function rating(o, k = '') {
   if (!delivered(o)) return '';
   if (o.stars) return `<div class="rating"><span class="stars-done" aria-label="${o.stars} de 5 estrellas">${'★'.repeat(o.stars)}${'☆'.repeat(5 - o.stars)}</span> ¡Gracias por calificar!</div>`;
   return `<form class="rating" data-rate="${o.id}">
     <strong>¿Cómo calificas tu compra?</strong>
-    <div class="stars">${[5, 4, 3, 2, 1].map(n => `<input type="radio" name="stars" id="s${n}-${o.id}" value="${n}" required><label for="s${n}-${o.id}" title="${n} estrellas">★</label>`).join('')}</div>
-    <input type="text" name="comment" maxlength="300" placeholder="Comentario (opcional)" aria-label="Comentario">
+    <div class="stars">${[5, 4, 3, 2, 1].map(n => `<input type="radio" name="stars" id="${k}s${n}-${o.id}" value="${n}" required><label for="${k}s${n}-${o.id}" title="${n} estrellas">★</label>`).join('')}</div>
+    <input type="text" name="comment" maxlength="300" placeholder="Cuenta cómo te fue" aria-label="Comentario">
     <button type="submit" class="rate-select-btn">Enviar calificación</button>
     <small class="bad-text"></small>
   </form>`;
@@ -191,7 +194,7 @@ function rating(o) {
 const sentOut = o => !delivered(o) && (!!live[o.id]?.trackingNumber || live[o.id]?.status === 'enviado');
 const stageOf = o => delivered(o) ? 4 : sentOut(o) ? 3 : (live[o.id]?.status === 'en preparación' ? 3 : 2); // paso activo (1 pedido, 2 pago, 3 en ruta, 4 entregado)
 const inTab = o => tab === 'todos' || (tab === 'ent' ? finished(o) : tab === 'camino' ? sentOut(o) : !finished(o) && !sentOut(o));
-const progress = o => { const a = stageOf(o), alert = a === 2 && !o.receipt && !isPickup(o); return `<ol class="op-steps">${(isPickup(o) ? ['Pedido', 'Pago al recoger', 'Listo', 'Entregado'] : ['Pedido', 'Pago', 'En ruta', 'Entregado']).map((t, i) => { const n = i + 1, cls = n < a || a === 4 ? 'done' : n === a ? (alert ? 'alert' : 'now') : ''; return `<li class="${cls}"><i>${cls === 'done' ? '✓' : cls === 'alert' ? '!' : ''}</i><span>${n}. ${t}</span></li>`; }).join('')}</ol>`; };
+const progress = o => { const a = isPickup(o) ? pickStep(o) + 1 : stageOf(o), alert = a === 2 && !o.receipt && !isPickup(o); return `<ol class="op-steps">${(isPickup(o) ? ['Realizado', 'Preparando', 'Listo', 'Entregado'] : ['Pedido', 'Pago', 'En ruta', 'Entregado']).map((t, i) => { const n = i + 1, cls = n < a || a === 4 ? 'done' : n === a ? (alert ? 'alert' : 'now') : ''; return `<li class="${cls}"><i>${cls === 'done' ? '✓' : cls === 'alert' ? '!' : ''}</i><span>${n}. ${t}</span></li>`; }).join('')}</ol>`; };
 const finished = o => delivered(o) || live[o.id]?.status === 'cancelado';
 const canCancel = o => !delivered(o) && !live[o.id]?.trackingNumber && !['enviado', 'cancelado'].includes(live[o.id]?.status);
 
@@ -289,7 +292,9 @@ function renderBar() {
   bar.hidden = !o && !toRate; // sin compras no se muestra: así el inicio queda limpio
   if (bar.hidden) return;
   const s5 = o ? (label(o)[0] === 'Falta tu comprobante' || label(o)[0] === 'Verificando pago' ? 1 : stepOf(o)) : 5;
-  const cur = Math.min(3, Math.max(0, s5 === 5 ? 3 : s5 === 4 ? 2 : s5 - 1)); // Recibido, Preparación, Enviado, Entregado
+  const pk = o && isPickup(o);
+  const cur = pk ? pickStep(o) : Math.min(3, Math.max(0, s5 === 5 ? 3 : s5 === 4 ? 2 : s5 - 1)); // Recibido, Preparación, Enviado o Listo, Entregado
+  bar.querySelectorAll('.ob-steps span')[2].lastChild.textContent = pk ? 'Listo' : 'Enviado';
   $('orderBarTitle').textContent = o ? `Tu pedido ${folioOf(o) || reference(o.id)}` : 'Tu pedido llegó';
   $('orderBarText').textContent = o ? label(o)[0] : 'Califícalo';
   bar.querySelectorAll('.ob-steps span').forEach((el, i) => {
@@ -333,12 +338,23 @@ async function refresh() {
       const d = snap.data();
       const s = live[o.id] ||= {};
       if (s.trackingNumber !== d.trackingNumber) Object.assign(s, { checked: 0, step: 0, label: '', event: '', eventDate: null });
-      Object.assign(s, { pickup: !!d.pickup, pickupLoc: d.pickupLoc, status: d.status, folio: d.folio, trackingNumber: d.trackingNumber, carrier: d.carrier || 'Paquetería', deliveredAt: d.deliveredAt?.toMillis?.() });
+      Object.assign(s, { pickup: !!d.pickup, pickupLoc: d.pickupLoc, status: d.status, ready: !!d.ready, folio: d.folio, trackingNumber: d.trackingNumber, carrier: d.carrier || 'Paquetería', deliveredAt: d.deliveredAt?.toMillis?.() });
       if (s.trackingNumber) await track(s);
     } catch (err) { console.error('Estado:', err); }
   }));
   render();
   if (open && $('modal').classList.contains('open') && folioOf(find(open))) stepFolio(open);
+  askReview();
+}
+
+// Al entregarse el pedido se le pide una vez su calificación y comentario
+function askReview() {
+  if ($('modal').classList.contains('open')) return;
+  const o = orders.find(x => delivered(x) && !x.stars && !x.asked);
+  if (!o) return;
+  o.asked = true;
+  store();
+  modal(`<h2>¡Gracias por tu compra!</h2><p class="muted">¿Cómo te fue? Elige tus estrellas y deja un comentario para que otros conozcan la tienda. Las reseñas se publican sin tu nombre.</p>${rating(o, 'm')}`);
 }
 
 // Abre un pedido desde su enlace (?pedido=ID): se agrega a "Mis compras" de este teléfono
@@ -393,6 +409,7 @@ export function initCompras(database, settingsGetter) {
         await setDoc(doc(db, 'ratings', id), { stars, comment: new FormData(form).get('comment').trim(), createdAt: serverTimestamp() });
         find(id).stars = stars;
         store();
+        if (form.closest('#modalContent')) $('modalContent').innerHTML = '<h2>¡Gracias por calificar!</h2><p class="muted">Tu opinión nos ayuda mucho.</p>';
         document.activeElement?.blur();
         render();
       } catch (err) {

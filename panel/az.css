@@ -206,3 +206,8 @@ body:has(#login:not([hidden])) #err:not(:empty), body:has(#gate:not([hidden])) #
   body.in #logoH { visibility: hidden; }
   main { max-width: 640px; padding-bottom: 40px; }
 }
+/* Seguimiento del pedido que se recoge en el local */
+.pks{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0;padding:0;list-style:none;font-size:11.5px;line-height:1.25;color:#9a9ba3}
+.pks li{border-top:5px solid #34353c;border-radius:3px;padding-top:5px}
+.pks li.done{border-color:#b5f500;color:#fff}.pks li.now{border-color:#f2b33d;color:#fff;font-weight:700}
+.oc .pks + .main,.oc .pks ~ form .main{margin-bottom:8px}

@@ -6,17 +6,20 @@ const push = require('./push');
 function draft(o, stage, id) {
   const guide = o.trackingNumber ? `\nPaquetería: ${o.carrier || ''}\nGuía: ${o.trackingNumber}${o.trackingUrl ? `\nRastreo: ${o.trackingUrl}` : ''}` : '';
   const pk = o.pickup === true; // pedido en efectivo: se recoge en el local
+  const code = id ? `\nTu código para recoger: REF${id.slice(-6).toUpperCase()} (dilo en el local)` : '';
+  const review = `¿Cómo te fue? Califícanos de 1 a 5 estrellas y déjanos un comentario, así otros clientes conocen la tienda:\nhttps://astoz.online/${id ? '?pedido=' + id : '#compras'}`;
   const [subject, body] = {
-    preparacion: pk ? ['Tu pedido está listo para recoger', `Ya puedes pasar por tus stickers a ${o.pickupLoc?.s || 'ASTOZ'} y pagar en efectivo.${o.pickupLoc?.a ? '\nDirección: ' + o.pickupLoc.a : ''}${o.pickupLoc?.h ? '\nHorario: ' + o.pickupLoc.h : ''}\nUbicación: https://www.google.com/maps/search/?api=1&query=${o.pickupLoc?.lat ?? 20.677945},${o.pickupLoc?.lng ?? -87.127097}`] : ['Estamos preparando tu pedido', `Recibimos tu pago y ya estamos preparando tus stickers.${o.total - o.paid > 0.01 ? `\nSaldo pendiente: $${(o.total - o.paid).toFixed(2)}` : ''}`],
+    listo: ['Tu pedido está listo para recoger', `Ya puedes pasar por tus stickers a ${o.pickupLoc?.s || 'ASTOZ'} y pagar en efectivo.${o.pickupLoc?.a ? '\nDirección: ' + o.pickupLoc.a : ''}${o.pickupLoc?.h ? '\nHorario: ' + o.pickupLoc.h : ''}\nUbicación: https://www.google.com/maps/search/?api=1&query=${o.pickupLoc?.lat ?? 20.677945},${o.pickupLoc?.lng ?? -87.127097}${code}`],
+    preparacion: pk ? ['Estamos preparando tu pedido', `Ya estamos preparando tus stickers. Te avisamos cuando estén listos para recoger; los pagas en efectivo en el local.${code}`] : ['Estamos preparando tu pedido', `Recibimos tu pago y ya estamos preparando tus stickers.${o.total - o.paid > 0.01 ? `\nSaldo pendiente: $${(o.total - o.paid).toFixed(2)}` : ''}`],
     enviado: ['Tu guía de envío está lista', `Ya registramos el envío de tus stickers.${guide}`],
     reparto: ['Tu pedido está en reparto', `La paquetería ya lo lleva a tu domicilio.${guide}`],
-    entregado: pk ? ['Gracias por tu compra', 'Entregamos tu pedido en el local. ¡Que disfrutes tus stickers!\n\n¿Cómo te fue? Califica tu compra con estrellas en Mis compras, nos ayuda mucho:\nhttps://astoz.online/#compras'] : ['Tu pedido fue entregado', 'La paquetería reporta que tu pedido ya fue entregado. ¡Que disfrutes tus stickers!\n\n¿Cómo te fue? Califica tu compra con estrellas en Mis compras, nos ayuda mucho:\nhttps://astoz.online/#compras']
+    entregado: pk ? ['Gracias por tu compra', `Entregamos tu pedido en el local. ¡Que disfrutes tus stickers!\n\n${review}`] : ['Tu pedido fue entregado', `La paquetería reporta que tu pedido ya fue entregado. ¡Que disfrutes tus stickers!\n\n${review}`]
   }[stage];
   return [`${subject} · ${o.folio}`, `Hola ${o.name},\n\n${body}\n\n${id ? `Ve el estado de tu pedido aquí (sin cuenta): https://astoz.online/?pedido=${id}\n\n` : ''}Gracias por comprar en ASTOZ.`];
 }
 
 function stageOf(o) {
-  if (o.status === 'en preparación') return 'preparacion';
+  if (o.status === 'en preparación') return o.pickup === true && o.ready === true ? 'listo' : 'preparacion';
   if (o.status === 'enviado') return o.trackingNumber ? 'enviado' : null;
   return o.status === 'entregado' ? 'entregado' : null;
 }
@@ -36,12 +39,13 @@ function claim(ref, forced, prefix, usable) {
 function pushText(o, stage) {
   const f = o.folio, pk = o.pickup === true;
   return {
-    preparacion: pk ? ['🛍️ Tu pedido está listo', `Ya puedes recoger el pedido ${f} en ${o.pickupLoc?.s || 'ASTOZ'} y pagar en efectivo.`]
+    listo: ['🛍️ Tu pedido está listo', `Ya puedes recoger el pedido ${f} en ${o.pickupLoc?.s || 'ASTOZ'} y pagar en efectivo.`],
+    preparacion: pk ? ['📦 Estamos preparando tu pedido', `Te avisamos cuando el pedido ${f} esté listo para recoger.`]
       : ['📦 Estamos preparando tu pedido', `Recibimos tu pago. Ya preparamos los stickers del pedido ${f}.`],
     enviado: ['🏷️ Tu guía está lista', `Registramos el envío del pedido ${f}.${o.trackingNumber ? ` Guía: ${o.trackingNumber}.` : ''}`],
     reparto: ['🚚 Tu pedido va en camino', `La paquetería lleva el pedido ${f} a tu domicilio.`],
-    entregado: pk ? ['💚 ¡Gracias por tu compra!', `Entregamos el pedido ${f}. Cuéntanos cómo te fue en Mis compras.`]
-      : ['✅ Tu pedido fue entregado', `El pedido ${f} ya llegó. Cuéntanos cómo te fue en Mis compras.`]
+    entregado: pk ? ['💚 ¡Gracias por tu compra!', `Entregamos el pedido ${f}. Califícanos con estrellas y un comentario.`]
+      : ['✅ Tu pedido fue entregado', `El pedido ${f} ya llegó. Califícanos con estrellas y un comentario.`]
   }[stage];
 }
 
@@ -59,7 +63,7 @@ async function pushStage(orderId, ref, forced) {
 // Avisa por correo a cada vendedor cuando su pedido ya está pagado (una sola vez)
 async function vendorMail(orderId, ref) {
   const c = await claim(ref, undefined, 'vendor_', () => true);
-  if (!c || c.stage !== 'preparacion') return;
+  if (!c || c.stage !== 'preparacion' || c.o.pickup === true) return; // en el local no se genera guía
   try {
     for (const uid of c.o.sellerIds || []) {
       const v = (await db().doc(`vendors/${uid}`).get()).data();

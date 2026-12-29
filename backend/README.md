@@ -41,3 +41,5 @@ Root Directory: `backend` · variable `DATABASE_URL` (la dirección de Neon) · 
    comprobantes, borradores y resúmenes.
 3. Tienda en React y panel de administración nuevo.
 4. Volver a copiar los datos el día del cambio.
+5. Seguimiento en el local (en preparación → listo para recoger → código): pasarlo al servidor nuevo, igual que la
+   tienda actual.

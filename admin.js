@@ -353,7 +353,10 @@ function leftText(i) {
   return n === null ? '' : ` <small class="${n <= 3 ? 'warn' : 'muted'}">(quedan ${n}${color && p.colorStock ? ' en ' + esc(color) : ''})</small>`;
 }
 function orderCard(o, isOpen) {
-  const [text, tone] = CHIPS[o.status] || [o.status, ''];
+  // En el local: 0 pedido realizado, 1 en preparación, 2 listo para recoger, 3 entregado
+  const ps = o.status === 'entregado' ? 3 : o.status !== 'en preparación' ? 0 : o.ready ? 2 : 1;
+  const [text, tone] = o.pickup && ps < 3 && o.status !== 'cancelado' ? [['Pedido nuevo', 'wait'], ['En preparación', 'go'], ['Listo para recoger', 'go']][ps] : CHIPS[o.status] || [o.status, ''];
+  const trail = o.pickup && o.status !== 'cancelado' ? `<ol class="pks">${['Pedido realizado', 'En preparación', 'Listo para recoger', 'Entregado'].map((t, i) => `<li class="${i < ps || ps === 3 ? 'done' : i === ps ? 'now' : ''}">${t}</li>`).join('')}</ol>` : '';
   const rest = o.total - o.paid;
   const btn = (attr, label, cls = '') => `<button type="button" class="${cls}" data-${attr}="${o.id}">${label}</button>`;
   const label = cls => o.labelUrl
@@ -364,14 +367,16 @@ function orderCard(o, isOpen) {
   // Cada pedido dice qué hacer y muestra solo los botones de ese paso
   let step = '', main = [], extra = [btn('wa', 'WhatsApp al cliente', 'alt'), btn('mail', 'Enviar mensaje', 'alt')];
   if (o.pickup && o.items.some(i => i.sellerId) && !['entregado', 'cancelado'].includes(o.status)) {
-    step = 'Efectivo en la tienda del vendedor: él cobra y entrega desde su panel con el código del cliente. Aquí se marca entregado solo.';
-  } else if (o.pickup && o.status === 'pendiente') {
+    step = 'Recoge en la tienda del vendedor: él avisa cada paso y entrega con el código del cliente desde su panel. Aquí se actualiza solo.';
+  } else if (o.pickup && ps === 0 && o.status === 'pendiente') {
+    step = 'Pedido nuevo para recoger. Al empezar a prepararlo se le avisa al cliente.';
+    main = [btn('prepare', 'Empezar a preparar'), btn('pay', 'Anotar pago parcial', 'alt')];
+  } else if (o.pickup && ps === 1) {
+    step = 'Cuando esté empacado, márcalo como listo: se le avisa al cliente con su código.';
+    main = [btn('ready', 'Ya está listo para recoger')];
+  } else if (o.pickup && ps === 2) {
     step = `Cuando el cliente llegue, pídele su código del pedido, escríbelo y cóbrale en efectivo.<input data-code="${o.id}" placeholder="Código del cliente (REF…)" autocomplete="off" autocapitalize="characters" maxlength="14" style="display:block;width:100%;margin-top:8px;text-transform:uppercase">`;
-    main = [btn('cashdone', 'Verificar código y cobrar'), btn('pay', 'Anotar pago parcial', 'alt')];
-    extra = [btn('wa', 'WhatsApp al cliente', 'alt'), btn('mail', 'Enviar mensaje', 'alt')];
-  } else if (o.pickup && o.status === 'en preparación') {
-    step = 'El pedido está listo en el local. Cuando lo recoja, márcalo como entregado.';
-    main = [btn('deliver', 'Marcar como entregado')];
+    main = [btn('cashdone', 'Verificar código y entregar')];
   } else if (o.status === 'pendiente') {
     step = o.paid > 0 ? `Ya dio ${money(o.paid)}. Si aceptas ese anticipo, pásalo a envío.` : 'Mira el comprobante, revisa tu banco y anota cuánto llegó.';
     main = [btn('receipt', '1. Ver comprobante', 'alt'), btn('pay', '2. Anotar pago')];
@@ -412,13 +417,13 @@ function orderCard(o, isOpen) {
     <p>${o.items.map(i => `${Number(i.qty)} × ${esc(i.name)}${['pendiente', 'en preparación'].includes(o.status) ? leftText(i) : ''}`).join('<br>')}</p>
     <div class="money"><span>Total ${money(o.total)}</span>${rest > 0.01 ? `<span>Resta ${money(rest)}</span>` : '<span class="paid">Pagado ✓</span>'}</div>
     ${o.coupon ? `<p class="muted">Cupón <strong>${esc(o.coupon.code)}</strong> · −${Number(o.coupon.percent)}% (${money(o.coupon.discount)})</p>` : ''}
-    ${o.status === 'pendiente' ? `<p class="muted">Concepto: <strong>${reference(o.id)}</strong> · Debe transferir ${money(o.due)}</p>` : ''}
+    ${o.status === 'pendiente' && !o.pickup ? `<p class="muted">Concepto: <strong>${reference(o.id)}</strong> · Debe transferir ${money(o.due)}</p>` : ''}
     ${tracking[o.id]?.text ? `<p class="muted">${esc(tracking[o.id].text)}</p>` : ''}
     ${suspicious(o) ? '<p class="warn">El total no coincide con tus precios actuales. Revisa antes de aceptar.</p>' : ''}
     ${stars ? `<p>${'★'.repeat(Number(stars.stars))} ${esc(stars.comment)}</p>` : ''}
     ${o.refundRequested && o.status !== 'cancelado' ? `<p class="warn">El cliente pide reembolso${o.refundReason ? ': “' + esc(o.refundReason) + '”' : '.'} Revisa la guía antes de decidir.</p><div class="actions two">${btn('refund', 'Anotar reembolso', 'danger')}${btn('norefund', 'Rechazar', 'alt')}</div>` : ''}
     ${o.cancelRequested && !['entregado', 'cancelado'].includes(o.status) ? `<p class="warn">El cliente pide cancelar.</p><div class="actions two">${btn('cancel', 'Sí, cancelar', 'danger')}${btn('keep', 'No cancelar', 'alt')}</div>` : ''}
-    ${step ? `<p class="next">${step}</p>` : ''}
+    ${trail}${step ? `<p class="next">${step}</p>` : ''}
     <div class="actions">${main.join('')}</div>
     <details ${isOpen ? 'open' : ''}>
       <summary>Más opciones y datos</summary>
@@ -740,11 +745,11 @@ async function applyStock(o, status) {
   await updateDoc(doc(db, 'orders', o.id), { stockDeducted: hold });
 }
 
-async function setStatus(o, status) {
-  await updateDoc(doc(db, 'orders', o.id), { status });
+async function setStatus(o, status, ready = false) {
+  await updateDoc(doc(db, 'orders', o.id), { status, ...(o.pickup && { ready }) });
   await applyStock(o, status).catch(console.error);
   const done = !['pendiente', 'cancelado'].includes(status);
-  await setDoc(doc(db, 'settings', 'estado_' + o.id), { status, ...(done && { folio: o.folio }) }, { merge: true });
+  await setDoc(doc(db, 'settings', 'estado_' + o.id), { status, ...(o.pickup && { ready }), ...(done && { folio: o.folio }) }, { merge: true });
   await autoMail(o.id);
 }
 
@@ -1148,7 +1153,7 @@ document.addEventListener('click', async e => {
       const o = orders.find(x => x.id === d.cashdone), rest = Math.max(0, Math.round((o.total - o.paid) * 100) / 100);
       const typed = String(document.querySelector(`input[data-code="${o.id}"]`)?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), want = reference(o.id);
       if (typed !== want && 'REF' + typed !== want) return alert('El código no coincide. Escribe el código que el cliente ve en su pedido (empieza con REF).');
-      if (confirm(`¿Ya cobraste ${money(rest)} en efectivo a ${o.name} y le entregaste el pedido?`)) {
+      if (confirm(rest ? `¿Ya cobraste ${money(rest)} en efectivo a ${o.name} y le entregaste el pedido?` : `¿Ya le entregaste el pedido a ${o.name}?`)) {
         await runTransaction(db, async tx => {
           const ref = doc(db, 'orders', o.id), current = (await tx.get(ref)).data();
           const left = Math.max(0, Math.round((current.total - current.paid) * 100) / 100);
@@ -1159,13 +1164,8 @@ document.addEventListener('click', async e => {
         await setDoc(doc(db, 'settings', 'estado_' + o.id), { deliveredAt: serverTimestamp() }, { merge: true });
         await load();
       }
-    } else if (d.deliver) {
-      const o = orders.find(x => x.id === d.deliver);
-      if (confirm(`¿${o.name} ya recogió su pedido?`)) {
-        await setStatus(o, 'entregado');
-        await setDoc(doc(db, 'settings', 'estado_' + o.id), { deliveredAt: serverTimestamp() }, { merge: true });
-        await load();
-      }
+    } else if (d.prepare || d.ready) {
+      await setStatus(orders.find(x => x.id === (d.prepare || d.ready)), 'en preparación', !!d.ready); await load();
     } else if (d.advance && confirm('¿Pasar a envío con este anticipo? Quedará un saldo por cobrar.')) {
       await setStatus(orders.find(o => o.id === d.advance), 'en preparación'); await load();
     } else if (d.cancel) {

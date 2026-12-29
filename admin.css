@@ -215,3 +215,8 @@ body:has(#login:not([hidden])) #msg{position:fixed;left:12px;right:12px;top:10px
  .pushbar{left:224px;bottom:0;padding:10px 28px}
  .signin{grid-template-columns:minmax(360px,44%) 1fr}.in-side{padding:44px 52px}.in-side h1{font-size:42px}
 }
+
+/* Seguimiento del pedido que se recoge en el local */
+.pks{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0;padding:0;list-style:none;font-size:11.5px;line-height:1.25;color:#6b7280}
+.pks li{border-top:5px solid #e3e5ea;border-radius:3px;padding-top:5px}
+.pks li.done{border-color:#0f5c63;color:#0c1f26}.pks li.now{border-color:#f2b33d;color:#0c1f26;font-weight:700}
