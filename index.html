@@ -1,0 +1,1917 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="apple-touch-icon" href="./logo-astoz.png">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <meta name="description" content="ASTOZ México: ropa urbana, tenis, accesorios y stickers de vinilo por menudeo, mayoreo y personalizados. Envíos a todo México con DHL, FedEx y Estafeta.">
+  <title>ASTOZ | Ropa, Tenis, Accesorios y Stickers de Vinilo en México</title>
+  <link rel="canonical" href="https://astoz.online/">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ASTOZ">
+  <meta property="og:locale" content="es_MX">
+  <meta property="og:title" content="ASTOZ | Ropa, Tenis, Accesorios y Stickers en México">
+  <meta property="og:description" content="Streetwear, calzado, accesorios y stickers de vinilo personalizados o por mayoreo. Envíos a todo México.">
+  <meta property="og:url" content="https://astoz.online/">
+  <meta property="og:image" content="https://astoz.online/logo-astoz.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="ASTOZ | Ropa, Tenis, Accesorios y Stickers">
+  <meta name="twitter:description" content="Ropa, tenis, accesorios y stickers de vinilo con envíos a todo México.">
+  <meta name="twitter:image" content="https://astoz.online/logo-astoz.png">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://astoz.online/#org","name":"ASTOZ","alternateName":["ASTOZ México","ASTOZ Stickers","astoz.online"],"url":"https://astoz.online/","logo":"https://astoz.online/logo-astoz.png","contactPoint":{"@type":"ContactPoint","contactType":"customer service","url":"https://wa.me/529841343905","areaServed":"MX","availableLanguage":"es"}},{"@type":"WebSite","@id":"https://astoz.online/#web","url":"https://astoz.online/","name":"ASTOZ","inLanguage":"es-MX","publisher":{"@id":"https://astoz.online/#org"}},{"@type":"Store","name":"ASTOZ","url":"https://astoz.online/","image":"https://astoz.online/logo-astoz.png","description":"Tienda en línea de ropa, tenis, accesorios y stickers de vinilo con envíos a todo México.","areaServed":"MX","parentOrganization":{"@id":"https://astoz.online/#org"}}]}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+/* ==========================================================================
+   ASTOZ · Tema Bento Industrial Oscuro (Opción C)
+   Ropa, Tenis, Accesorios y Stickers de Vinilo
+   ========================================================================== */
+
+:root {
+  --bg: #080808;
+  --surface: #111111;
+  --surface-2: #17171a;
+  --surface-3: #1f1f24;
+  --line: #26262b;
+  --line-strong: #3e3e46;
+  --ink: #f5f5f7;
+  --muted: #9a9aa4;
+  --accent: #ffffff;
+  --accent-ink: #080808;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --bad: #ef4444;
+  --r: 6px;
+  --r-sm: 4px;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: auto; background: var(--bg); }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: 76px;
+}
+@media (min-width: 900px) { body { padding-bottom: 0; } }
+
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img { max-width: 100%; display: block; }
+[hidden] { display: none !important; }
+[data-view]:not(.view-on) { display: none !important; }
+
+.wrap { width: min(1320px, 94%); margin: 0 auto; }
+main { min-height: calc(100dvh - 180px); }
+section { padding: 24px 0; }
+.section-tight { padding-top: 12px; }
+.muted { color: var(--muted); font-size: 13px; }
+.mono { font-family: var(--font-mono); }
+
+/* ==================== HEADER ==================== */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 64px;
+  background: rgba(8, 8, 8, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+header .nav {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.brand-word {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.brand-word small {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.desk-nav {
+  display: none;
+  align-items: center;
+  gap: 22px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.desk-nav a, .desk-nav button {
+  background: none;
+  border: 0;
+  padding: 6px 2px;
+  color: var(--muted);
+  transition: color .15s;
+  white-space: nowrap;
+}
+.desk-nav a:hover, .desk-nav button:hover,
+.desk-nav a.active, .desk-nav button.active { color: #fff; }
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.iconbtn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #fff;
+  height: 40px;
+  min-width: 40px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  position: relative;
+  transition: border-color .15s, background .15s;
+}
+.iconbtn:hover { border-color: var(--line); background: var(--surface); }
+.iconbtn svg { width: 20px; height: 20px; flex-shrink: 0; }
+
+.cart-btn {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.cart-btn .count { font-weight: 700; color: #fff; }
+.cart-btn .count::before { content: "["; color: var(--muted); }
+.cart-btn .count::after { content: "]"; color: var(--muted); }
+
+.hd-fav.has::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.accountbtn {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.accountbtn:hover { border-color: var(--line-strong); }
+.accountbtn.user { padding: 0 8px; }
+.acc-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  color: #080808;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+}
+.acc-avatar.big { width: 46px; height: 46px; font-size: 18px; }
+
+/* Barra de búsqueda desplegable */
+.hd-search {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  background: #0c0c0e;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 3%;
+  align-items: center;
+  gap: 10px;
+  z-index: 42;
+}
+header.searching .hd-search { display: flex; }
+.hd-search svg { width: 18px; height: 18px; color: var(--muted); flex-shrink: 0; }
+.hd-search input {
+  flex: 1;
+  min-width: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+  color: #fff;
+  font-size: 14px;
+  outline: none;
+}
+.hd-search input:focus { border-color: #fff; }
+.hd-search input::placeholder { color: var(--muted); }
+
+/* Menú desplegable */
+#mainNav {
+  display: none;
+  position: absolute;
+  top: calc(100% + 1px);
+  right: 3%;
+  width: min(290px, 94vw);
+  flex-direction: column;
+  padding: 6px;
+  background: #0e0e11;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+  z-index: 45;
+}
+#mainNav.open { display: flex; }
+#mainNav a {
+  padding: 11px 12px;
+  border-radius: var(--r-sm);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #d4d4dc;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#mainNav a:hover, #mainNav a.active { background: var(--surface-2); color: #fff; }
+
+@media (min-width: 900px) {
+  header { height: 68px; }
+  .desk-nav { display: flex; }
+  .accountbtn { display: inline-flex; }
+  .hd-search { padding: 12px max(3%, calc((100vw - 1320px)/2)); }
+}
+
+/* ==================== PORTADA BENTO (OPCIÓN C) ==================== */
+.bento-wrap { padding: 12px 0 0; }
+.bento-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.bento-col-right {
+  display: grid;
+  grid-template-rows: auto auto;
+  gap: 1px;
+  background: var(--line);
+}
+.bento-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--line);
+}
+
+.bento-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  background: var(--surface);
+  color: #fff;
+  text-align: left;
+  border: 0;
+  padding: 18px;
+  min-height: 190px;
+  isolation: isolate;
+}
+.bento-card.hero-cell {
+  min-height: 330px;
+  background:
+    radial-gradient(circle at 72% 28%, rgba(255, 255, 255, 0.08), transparent 55%),
+    linear-gradient(180deg, #17171b 0%, #0b0b0d 100%);
+}
+.bento-card.stickers-cell {
+  min-height: 165px;
+  background:
+    radial-gradient(circle at 80% 30%, rgba(255, 255, 255, 0.07), transparent 55%),
+    linear-gradient(135deg, #141418 0%, #0c0c0f 100%);
+}
+.bento-card.sub-cell {
+  min-height: 168px;
+  padding: 14px;
+  background: linear-gradient(160deg, #151519 0%, #0b0b0d 100%);
+}
+
+.bento-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  opacity: 0.72;
+  transition: transform .45s ease, opacity .3s ease;
+}
+.bento-card:hover .bento-bg { transform: scale(1.03); opacity: 0.85; }
+.bento-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(8, 8, 8, 0.18) 0%, rgba(8, 8, 8, 0.5) 55%, rgba(8, 8, 8, 0.92) 100%);
+}
+
+.bento-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #c6c6ce;
+  background: rgba(8, 8, 8, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 3px 7px;
+  border-radius: 2px;
+}
+.bento-card h1, .bento-card h2, .bento-card h3 {
+  font-family: var(--font-display);
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+.bento-card.hero-cell h1 { font-size: clamp(26px, 6.2vw, 44px); font-weight: 700; }
+.bento-card.stickers-cell h2 { font-size: clamp(15px, 3.8vw, 20px); font-weight: 700; }
+.bento-card.sub-cell h3 { font-size: clamp(13.5px, 3.4vw, 18px); font-weight: 700; }
+
+.bento-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #b4b4be;
+  margin-top: 6px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.bento-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 22px;
+  background: #fff;
+  color: #080808;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 2px;
+  width: max-content;
+  transition: opacity .15s;
+}
+.bento-cta:hover { opacity: 0.88; }
+.bento-link {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #d0d0d8;
+  margin-top: 5px;
+  letter-spacing: 0.05em;
+}
+
+.bento-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  background: #0b0b0d;
+  border: 1px solid var(--line);
+  border-top: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.bento-strip a { color: #e5e5ec; }
+.bento-strip a:hover { color: #fff; text-decoration: underline; }
+
+@media (min-width: 900px) {
+  .bento-wrap { padding-top: 18px; }
+  .bento-grid { grid-template-columns: 1.05fr 1fr; min-height: 540px; }
+  .bento-card.hero-cell { min-height: 540px; padding: 32px; }
+  .bento-card.stickers-cell { min-height: 255px; padding: 24px; }
+  .bento-card.sub-cell { min-height: 284px; padding: 22px; }
+}
+
+/* ==================== HEADINGS & CHIPS ==================== */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.section-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(18px, 3vw, 22px);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.see-link, .dark-link {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  padding: 0;
+  white-space: nowrap;
+}
+.see-link:hover, .dark-link:hover { color: #fff; }
+
+.pg-head { margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.pg-head h1 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 4vw, 30px);
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+.pg-head p { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+.chips, .ctabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 14px;
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar, .ctabs::-webkit-scrollbar { display: none; }
+.chip, .ctab {
+  flex: none;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.chip:hover, .ctab:hover { border-color: var(--line-strong); color: #fff; }
+.chip.on, .ctab.on {
+  background: #fff;
+  border-color: #fff;
+  color: #080808;
+  font-weight: 700;
+}
+
+/* ==================== CATÁLOGO Y TARJETAS ==================== */
+.ggrid, #products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+@media (min-width: 720px) { .ggrid, #products { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1040px) { .ggrid, #products { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+#products.by-rows { display: block; background: transparent; border: 0; }
+
+.gcard {
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  min-width: 0;
+  transition: background .15s;
+}
+.gcard:hover { background: var(--surface-2); }
+.gcard.out .gimg img { filter: grayscale(1); opacity: 0.45; }
+
+.gimg {
+  position: relative;
+  aspect-ratio: 1;
+  background: #141418;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+}
+.gimg img, .gimg .no-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
+.gcard.is-sticker .gimg img { object-fit: contain; padding: 12px; }
+
+.gtag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(8, 8, 8, 0.85);
+  border: 1px solid var(--line-strong);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 2px;
+}
+.gtag.low { border-color: var(--bad); color: #fca5a5; }
+.gdept {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: rgba(8, 8, 8, 0.78);
+  color: #c8c8d0;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 2px;
+}
+.fav {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: rgba(8, 8, 8, 0.82);
+  color: var(--muted);
+}
+.fav svg { width: 16px; height: 16px; }
+.fav.on { color: #ef4444; border-color: #ef4444; }
+.fav.on svg { fill: currentColor; }
+
+.gbody { padding: 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.gcard h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.gprice { font-family: var(--font-display); font-size: 16px; font-weight: 700; color: #fff; }
+.gprice small { font-family: var(--font-mono); font-size: 10px; color: var(--muted); font-weight: 400; }
+.gmay {
+  display: inline-block;
+  width: max-content;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #d4d4dc;
+  background: var(--surface-3);
+  border: 1px solid var(--line);
+  padding: 2px 6px;
+  border-radius: 2px;
+}
+.gsizes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.gsizes span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #c8c8d2;
+  border: 1px solid var(--line);
+  padding: 1px 5px;
+  border-radius: 2px;
+}
+.gship { font-size: 11px; color: var(--muted); margin-top: auto; padding-top: 4px; }
+.gcash { color: #86efac; }
+.gseller { font-size: 11px; color: var(--muted); }
+.gsell { background: none; border: 0; padding: 0; color: #d4d4dc; text-decoration: underline; }
+.gok { color: #fff; font-size: 10px; }
+
+.crow { margin-bottom: 24px; }
+.crow-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.crow-h h3 { margin: 0; font-family: var(--font-display); font-size: 16px; text-transform: uppercase; }
+.crow-h small { font-family: var(--font-mono); color: var(--muted); font-size: 11px; }
+.crow-h a { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.crow-w { position: relative; }
+.crow-s {
+  display: flex;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.crow-s::-webkit-scrollbar { display: none; }
+.crow-s .gcard { flex: 0 0 54%; scroll-snap-align: start; }
+@media (min-width: 720px) { .crow-s .gcard { flex: 0 0 30%; } }
+@media (min-width: 1040px) { .crow-s .gcard { flex: 0 0 24%; } }
+.crow-b {
+  display: none;
+  position: absolute;
+  top: 40%;
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  background: #080808;
+  color: #fff;
+  border: 1px solid var(--line-strong);
+  font-size: 20px;
+}
+.crow-w.more .crow-b { display: grid; place-items: center; }
+.crow-b.prev { left: 6px; }
+.crow-b.next { right: 6px; }
+
+.cat-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.cat-bar select, .search {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 9px 12px;
+  color: #fff;
+  font-size: 13px;
+}
+.search { width: 100%; margin-bottom: 12px; }
+#catCount { display: block; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); margin-bottom: 10px; }
+
+.empty-catalog {
+  grid-column: 1 / -1;
+  background: var(--surface);
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+.empty-catalog strong {
+  display: block;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+.stores { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.scard {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+.scard:hover { border-color: var(--line-strong); }
+.sav {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff;
+  color: #080808;
+  font-family: var(--font-display);
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.scard b { display: block; font-size: 13.5px; }
+.scard small { color: var(--muted); font-size: 11.5px; }
+
+.store-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.store-head .sh-ava {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #fff;
+  color: #080808;
+  font-family: var(--font-display);
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.store-head strong { display: block; font-size: 16px; }
+.store-head .sh-ok { font-style: normal; font-family: var(--font-mono); font-size: 11px; color: #86efac; display: block; }
+.store-head small { color: var(--muted); font-size: 12px; }
+.store-head button { margin-left: auto; background: var(--surface-2); border: 1px solid var(--line); color: #fff; padding: 8px 12px; font-size: 12px; }
+
+/* ==================== BOTONES PRINCIPALES ==================== */
+.action, .ck-go, .cc-btn, .sb-btn, .op-main {
+  border: 1px solid #fff;
+  border-radius: var(--r-sm);
+  background: #fff;
+  color: #080808;
+  padding: 12px 18px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: opacity .15s;
+}
+.action:hover:not(:disabled), .ck-go:hover:not(:disabled), .cc-btn:hover, .sb-btn:hover { opacity: 0.88; }
+.action:disabled, .pick-now:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.action.ghost, .pick-now, .op-sec, .ck-login-btn {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: #fff;
+  padding: 12px 16px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 13.5px;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.see-all { display: flex; width: 100%; margin-top: 14px; }
+
+/* ==================== MÓDULOS DE INICIO Y PERSONALIZACIÓN ==================== */
+.custom-card, .sellband, .order-bar, .reviews-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.cc-ico, .ob-ico {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  flex-shrink: 0;
+}
+.cc-text { flex: 1; min-width: 200px; }
+.cc-text strong { display: block; font-family: var(--font-display); font-size: 16px; text-transform: uppercase; }
+.cc-text small { color: var(--muted); font-size: 13px; }
+.sellband h2 { margin: 0 0 4px; font-family: var(--font-display); font-size: 19px; text-transform: uppercase; }
+.sellband p { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 560px; }
+
+.cz-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  margin: 16px 0;
+}
+.cz-s { background: var(--surface); padding: 18px; }
+.cz-s b { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.cz-s h3 { margin: 6px 0; font-family: var(--font-display); font-size: 16px; }
+.cz-s p { margin: 0; color: var(--muted); font-size: 13px; }
+.cz-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
+
+.order-bar { display: block; }
+.ob-head { display: flex; align-items: center; gap: 10px; }
+.ob-head strong { flex: 1; font-size: 14.5px; }
+.ob-chip { font-family: var(--font-mono); font-size: 11px; padding: 4px 8px; background: var(--surface-2); border: 1px solid var(--line-strong); color: #fff; }
+.ob-steps { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 14px; position: relative; }
+.ob-steps span { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); position: relative; }
+.ob-steps i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--bg); }
+.ob-steps .done i { background: #fff; border-color: #fff; }
+.ob-steps .now i { border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.2); }
+.ob-steps .done, .ob-steps .now { color: #fff; font-weight: 600; }
+
+/* ==================== MAYOREO ==================== */
+.ws-wrap { grid-column: 1 / -1; background: var(--bg); padding: 4px 0; }
+.ws-banner { padding: 18px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 4px; }
+.ws-banner strong { font-family: var(--font-display); font-size: 18px; }
+.ws-banner span { color: var(--muted); font-size: 13px; }
+.ws-scale { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin: 12px 0; }
+.ws-scale > div { background: var(--surface); padding: 12px 8px; text-align: center; position: relative; display: grid; gap: 3px; }
+.ws-scale small { color: var(--muted); font-size: 11px; }
+.ws-scale .rec { background: var(--surface-2); }
+.ws-scale .rec em { font-style: normal; font-family: var(--font-mono); font-size: 9px; color: #080808; background: #fff; padding: 2px 6px; margin: 0 auto 2px; }
+.ws-title { font-family: var(--font-display); font-size: 16px; margin: 14px 0 10px; }
+.ws-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+@media (min-width: 900px) { .ws-grid { grid-template-columns: repeat(4, 1fr); } }
+.wcard { position: relative; background: var(--surface); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.ws-min { position: absolute; top: 12px; left: 12px; background: #080808; border: 1px solid var(--line); padding: 2px 6px; font-family: var(--font-mono); font-size: 10px; }
+.ws-img { height: 130px; background: #141418; display: grid; place-items: center; overflow: hidden; }
+.ws-img img { width: 100%; height: 100%; object-fit: contain; }
+.wcard h4 { margin: 2px 0 0; font-size: 13px; }
+.ws-price strong { font-size: 15px; }
+.ws-price s { color: var(--muted); font-size: 12px; margin-left: 4px; }
+.ws-add { margin-top: auto; padding: 9px; background: #fff; color: #080808; border: 0; font-weight: 700; font-size: 12px; }
+
+/* ==================== RASTREO, COMPRAS Y RESEÑAS ==================== */
+.track-box { max-width: 560px; }
+.trk-card { background: var(--surface); border: 1px solid var(--line); padding: 18px; }
+.trk-tip { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.trk-tip a { color: #fff; text-decoration: underline; }
+
+.tracking { background: var(--surface); border: 1px solid var(--line); padding: 20px; display: grid; gap: 18px; }
+.tracking-title h2 { margin: 0 0 4px; font-family: var(--font-display); font-size: 18px; }
+.tracking-title p { margin: 2px 0; font-size: 13px; color: var(--muted); }
+.steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.step { text-align: center; font-size: 10.5px; color: var(--muted); }
+.step i { width: 34px; height: 34px; margin: 0 auto 6px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--bg); display: grid; place-items: center; font-style: normal; }
+.step.done { color: #fff; }
+.step.done i { background: #fff; color: #080808; border-color: #fff; }
+
+.orders-tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; }
+.orders-tabs button { flex: none; padding: 8px 14px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
+.orders-tabs button.on { background: #fff; border-color: #fff; color: #080808; font-weight: 700; }
+.orders { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.order { background: var(--surface); border: 1px solid var(--line); padding: 16px; overflow-wrap: anywhere; }
+.order p { margin: 8px 0 0; font-size: 13px; color: #d4d4dc; }
+.order-top { display: flex; justify-content: space-between; gap: 10px; }
+.order-top small { display: block; color: var(--muted); font-size: 12px; }
+.order-state { font-family: var(--font-mono); font-size: 10.5px; padding: 3px 8px; border: 1px solid var(--line); }
+.order-state.ok { border-color: var(--ok); color: #86efac; }
+.order-state.wait { border-color: var(--warn); color: #fcd34d; }
+.order-state.bad { border-color: var(--bad); color: #fca5a5; }
+.op-steps { display: grid; grid-template-columns: repeat(4, 1fr); list-style: none; padding: 0; margin: 12px 0; text-align: center; font-size: 10.5px; color: var(--muted); }
+.op-steps li { display: grid; justify-items: center; gap: 4px; }
+.op-steps i { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-strong); display: grid; place-items: center; font-style: normal; font-size: 11px; }
+.op-steps .done i { background: #fff; color: #080808; border-color: #fff; }
+.op-steps .done, .op-steps .now { color: #fff; }
+.rating { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; display: grid; gap: 8px; }
+.stars { display: flex; flex-direction: row-reverse; justify-content: flex-end; }
+.stars input { position: absolute; opacity: 0; }
+.stars label { font-size: 28px; color: #3a3a44; cursor: pointer; }
+.stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { color: #f5b301; }
+.stars-done, .rev-stars { color: #f5b301; }
+.reviews-list { display: grid; gap: 10px; }
+.review, .rev-empty { background: var(--surface); border: 1px solid var(--line); padding: 16px; }
+.rev-empty { text-align: center; }
+.rev-go { display: inline-block; margin-top: 8px; padding: 8px 14px; background: #fff; color: #080808; font-weight: 700; font-size: 13px; }
+.bad-text, .refund-btn { color: #fca5a5; }
+.delivered { color: #86efac; font-weight: 700; }
+
+/* ==================== MODALES, CARRITO Y DETALLE ==================== */
+.modal-bg {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(4px);
+  z-index: 65;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.modal-bg.open { display: flex; }
+.modal {
+  background: #0e0e11;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 20px;
+  width: min(560px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  position: relative;
+}
+.modal-bg.cart-mode { top: 64px; padding: 0; background: var(--bg); align-items: stretch; z-index: 55; }
+.cart-mode .modal { width: min(760px, 100%); height: 100%; max-height: none; border: 0; border-radius: 0; background: var(--bg); padding: 16px 16px calc(34px + env(safe-area-inset-bottom)); }
+.cart-mode .close { display: none; }
+.close { position: absolute; right: 12px; top: 10px; border: 1px solid var(--line); background: var(--surface); color: #fff; width: 34px; height: 34px; font-size: 20px; line-height: 1; }
+
+.field { display: grid; gap: 6px; margin: 12px 0; }
+.field label { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; color: var(--muted); }
+.field input, .field select, .field textarea { width: 100%; padding: 11px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); color: #fff; outline: none; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: #fff; }
+.notice { margin-top: 12px; padding: 12px; background: var(--surface-2); border: 1px solid var(--line-strong); font-size: 13px; }
+.notice.error { border-color: var(--bad); color: #fecaca; }
+
+.ck-back, .ck-more, .cart-more { border: 0; background: none; color: var(--muted); font-family: var(--font-mono); font-size: 12px; padding: 6px 0; text-transform: uppercase; }
+.ck-back:hover, .ck-more:hover { color: #fff; }
+.ck-head { display: flex; align-items: flex-end; justify-content: space-between; margin: 6px 0 14px; }
+.ck-head h2 { margin: 0; font-family: var(--font-display); font-size: 22px; text-transform: uppercase; }
+.ck-head span { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.ck-clear { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; color: #fca5a5; font-size: 12px; }
+.ck svg { width: 17px; height: 17px; }
+
+.pd-grid { display: grid; gap: 18px; }
+@media (min-width: 720px) { .pd-grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+.pd-img { position: relative; background: var(--surface); border: 1px solid var(--line); min-height: 240px; display: grid; place-items: center; overflow: hidden; }
+.pd-img img { width: 100%; max-height: 360px; object-fit: contain; cursor: zoom-in; }
+.pd-img .tag { position: absolute; top: 10px; left: 10px; font-family: var(--font-mono); font-size: 10.5px; padding: 3px 8px; background: #080808; border: 1px solid var(--line-strong); color: #fff; }
+.pd-by { margin: 0 0 6px; font-size: 12px; color: var(--muted); }
+.pd-store { background: none; border: 0; padding: 0; color: #fff; font-weight: 700; text-decoration: underline; }
+.pd-namerow { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.pd-name { margin: 0; font-family: var(--font-display); font-size: 22px; line-height: 1.15; }
+.pd-share { display: inline-flex; align-items: center; gap: 5px; background: var(--surface); border: 1px solid var(--line); padding: 6px 10px; font-size: 12px; color: #d4d4dc; flex-shrink: 0; }
+.pd-price { margin: 8px 0; font-family: var(--font-display); }
+.pd-price strong { font-size: 26px; }
+.pd-price small { font-family: var(--font-mono); color: var(--muted); }
+.pd-chip { display: inline-block; padding: 4px 9px; background: var(--surface-2); border: 1px solid var(--line-strong); font-family: var(--font-mono); font-size: 11px; color: #e4e4ec; }
+.pd-det { color: #c4c4ce; font-size: 13.5px; margin: 10px 0; }
+.pd-box { background: var(--surface); border: 1px solid var(--line); padding: 14px; margin: 12px 0; }
+.pd-box h3 { margin: 0 0 10px; font-family: var(--font-mono); font-size: 11.5px; text-transform: uppercase; color: var(--muted); }
+.pick-label { margin: 10px 0 8px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.pick-label b { width: 20px; height: 20px; background: #fff; color: #080808; font-family: var(--font-mono); font-size: 11px; display: inline-grid; place-items: center; }
+
+.size-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.size-pill { min-width: 48px; padding: 9px 12px; background: var(--surface-2); border: 1px solid var(--line); color: #fff; font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; }
+.size-pill.on { background: #fff; border-color: #fff; color: #080808; }
+.size-pill.out { opacity: 0.3; text-decoration: line-through; cursor: not-allowed; }
+
+.dots { display: flex; flex-wrap: wrap; gap: 10px; }
+.dot { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface-2); padding: 3px; }
+.dot span { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.dot.on { border-color: #fff; }
+.dot.out { opacity: 0.3; cursor: not-allowed; }
+.pick-name { margin: 8px 0; font-size: 12.5px; color: var(--muted); }
+
+.qty-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); background: var(--surface-2); }
+.stepper button { width: 34px; height: 34px; border: 0; background: transparent; color: #fff; font-size: 18px; }
+.stepper input { width: 44px; height: 34px; border: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line); background: transparent; color: #fff; text-align: center; font-weight: 700; }
+.qty-total { font-size: 14px; margin: 6px 0; }
+.pd-bar { display: grid; gap: 8px; margin-top: 12px; }
+.pd-ship { display: flex; gap: 10px; padding: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 12.5px; }
+.pd-ship small { display: block; color: var(--muted); }
+.pd-trust { list-style: none; padding: 12px 0 0; margin: 12px 0; border-top: 1px solid var(--line); display: grid; gap: 6px; font-size: 12.5px; color: #c4c4ce; }
+.pd-seller-card { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--surface); border: 1px solid var(--line); text-align: left; }
+.pd-seller-card b { display: block; font-size: 14px; }
+.pd-seller-card small { color: var(--muted); font-size: 12px; }
+.pd-seller-card i { margin-left: auto; font-style: normal; font-size: 20px; color: var(--muted); }
+.pd-more { margin-top: 22px; }
+.pd-more h3 { font-family: var(--font-display); font-size: 15px; text-transform: uppercase; margin: 0 0 10px; }
+.pd-mgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+@media (min-width: 720px) { .pd-mgrid { grid-template-columns: repeat(4, 1fr); } }
+
+.fsb { background: var(--surface); border: 1px solid var(--line); padding: 10px 12px; margin-bottom: 10px; font-size: 12.5px; }
+.fsb p { margin: 0 0 6px; }
+.fsb-t { height: 4px; background: var(--surface-3); overflow: hidden; }
+.fsb-t i { display: block; height: 100%; background: #fff; }
+.fsb.done .fsb-t i { background: var(--ok); }
+.ck-items { display: grid; gap: 8px; margin-bottom: 12px; }
+.ck-item { position: relative; display: flex; gap: 12px; padding: 12px; background: var(--surface); border: 1px solid var(--line); }
+.ck-img { width: 76px; height: 76px; background: #141418; border: 1px solid var(--line); flex-shrink: 0; overflow: hidden; }
+.ck-img img { width: 100%; height: 100%; object-fit: cover; }
+.ck-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding-right: 28px; }
+.ck-name { font-size: 14px; }
+.ck-color { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.ck-color i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line-strong); }
+.ck-price { font-size: 16px; }
+.ck-trash { position: absolute; top: 10px; right: 10px; background: none; border: 0; color: var(--muted); }
+.ck-coupon { margin: 12px 0; padding: 12px; background: var(--surface); border: 1px dashed var(--line-strong); }
+.ck-coupon summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; list-style: none; }
+.ck-coupon.on { display: flex; align-items: center; gap: 10px; border-style: solid; }
+.coupon-form { display: flex; gap: 8px; margin-top: 8px; }
+.coupon-form input { flex: 1; background: var(--surface-2); border: 1px solid var(--line); padding: 9px; color: #fff; text-transform: uppercase; }
+.coupon-form button { background: #fff; color: #080808; border: 0; padding: 0 14px; font-weight: 700; }
+.ck-sum { background: var(--surface); border: 1px solid var(--line); padding: 14px; display: grid; gap: 8px; margin-bottom: 12px; }
+.ck-sum > div { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--muted); }
+.ck-sum .disc { color: #86efac; }
+.ck-sum .grand { border-top: 1px solid var(--line); padding-top: 10px; color: #fff; font-weight: 700; }
+.ck-sum .grand strong { font-family: var(--font-display); font-size: 20px; }
+.ck-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+.ck-mode button { padding: 12px; text-align: left; background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+.ck-mode button small { color: var(--muted); font-size: 11.5px; }
+.ck-mode button.on { border-color: #fff; background: var(--surface-2); }
+.ck-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--surface); border: 1px solid var(--line); text-align: left; margin-bottom: 10px; }
+.ck-rt { flex: 1; display: flex; flex-direction: column; }
+.ck-rt small { color: var(--muted); font-size: 12px; }
+.ck-mini { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--surface); border: 1px solid var(--line); margin-bottom: 12px; font-size: 13px; }
+.ck-choice { display: grid; gap: 8px; }
+.ck-choice p { margin: 4px 0; text-align: center; font-size: 13px; color: var(--muted); }
+.guarantee { text-align: center; font-size: 12px; color: var(--muted); margin: 12px 0; }
+.ck-legal { text-align: center; font-size: 11.5px; color: var(--muted); margin-top: 10px; }
+.ck-legal a { color: #fff; text-decoration: underline; }
+.az-steps { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0 0 14px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.az-steps li { flex: 1; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+.az-steps li.on { color: #fff; border-color: #fff; }
+.addr-card, .pk, .pay-data, .pay-link { background: var(--surface); border: 1px solid var(--line); padding: 12px; margin: 10px 0; }
+.pk iframe { width: 100%; height: 180px; border: 0; }
+.pk-go { display: inline-block; margin-top: 8px; padding: 8px 12px; background: #fff; color: #080808; font-weight: 700; font-size: 12.5px; }
+.addr-change { background: none; border: 0; color: #fff; text-decoration: underline; padding: 4px 0; font-size: 12px; }
+.check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; margin: 10px 0; }
+.pay-step { font-family: var(--font-mono); font-size: 11px; color: var(--muted); text-transform: uppercase; }
+.pay-data { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pay-data small { display: block; color: var(--muted); font-size: 11px; }
+.rate-select-btn { background: #fff; color: #080808; border: 0; padding: 7px 12px; font-weight: 700; font-size: 12px; }
+.pay-main { width: 100%; margin-top: 12px; }
+.chp { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.chp input { position: absolute; opacity: 0; }
+.chp span { display: inline-block; padding: 8px 12px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12.5px; cursor: pointer; }
+.chp input:checked + span { background: #fff; border-color: #fff; color: #080808; font-weight: 700; }
+.fav-list { display: grid; gap: 8px; margin-top: 12px; }
+.fav-row { display: flex; align-items: center; gap: 10px; padding: 8px; background: var(--surface); border: 1px solid var(--line); }
+.fav-row img, .fav-ph { width: 50px; height: 50px; object-fit: cover; background: var(--surface-2); }
+.fav-info { flex: 1; display: flex; flex-direction: column; font-size: 13.5px; }
+.fav-info span { color: var(--muted); font-size: 12px; }
+.fav-x { background: none; border: 0; color: var(--muted); font-size: 20px; }
+
+/* ==================== CUENTA ==================== */
+.auth-bg { position: fixed; inset: 0; z-index: 90; display: none; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(4px); }
+.auth-bg.open { display: flex; }
+.auth-sheet { width: min(440px, 100%); max-height: 92vh; overflow-y: auto; padding: 20px; color: #fff; background: #0e0e11; border: 1px solid var(--line); }
+@media (min-width: 700px) { .auth-bg { align-items: center; } }
+.a-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.a-top img { height: 26px; }
+.a-x { width: 34px; height: 34px; border: 1px solid var(--line); background: var(--surface); color: #fff; font-size: 20px; }
+.a-hero { text-align: center; }
+.a-hero img { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 8px; border: 1px solid var(--line-strong); }
+.a-sub { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; }
+.a-perks { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 8px; }
+.a-perks li { display: flex; align-items: center; gap: 10px; padding: 10px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; }
+.a-google, .a-main { width: 100%; min-height: 46px; border: 0; background: #fff; color: #080808; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; }
+.a-or { display: flex; align-items: center; gap: 10px; margin: 14px 0; color: var(--muted); font-size: 12px; }
+.a-or::before, .a-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.a-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--surface); padding: 4px; border: 1px solid var(--line); }
+.a-tabs button { min-height: 38px; border: 0; background: none; color: var(--muted); font-weight: 600; }
+.a-tabs button.on { background: #fff; color: #080808; }
+.a-field { margin-top: 12px; }
+.a-field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.a-field input { width: 100%; min-height: 44px; padding: 0 12px; background: var(--surface-2); border: 1px solid var(--line); color: #fff; }
+.a-two { display: grid; grid-template-columns: 1fr 100px; gap: 8px; }
+.a-pass { position: relative; }
+.a-pass button { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: var(--muted); font-size: 12px; }
+.a-link { background: none; border: 0; color: #fff; text-decoration: underline; font-size: 12.5px; margin-top: 8px; }
+.a-msg { font-size: 12.5px; color: #fca5a5; margin-top: 8px; }
+.a-msg.ok { color: #86efac; }
+.a-who { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.a-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.a-ghost { display: flex; align-items: center; justify-content: center; min-height: 42px; border: 1px solid var(--line-strong); background: var(--surface); color: #fff; font-size: 13px; }
+.a-coupon { padding: 10px; border: 1px dashed var(--line-strong); background: var(--surface); margin: 10px 0; font-size: 13px; }
+
+/* ==================== SUGERENCIAS, ZOOM, TOAST, DON PULPO ==================== */
+.sg { display: none; position: fixed; z-index: 60; background: #0e0e11; border: 1px solid var(--line-strong); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75); }
+.sg.on { display: block; }
+.sg-i { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; }
+.sg-i:hover, .sg-i.act { background: var(--surface-2); }
+.sg-i img, .sg-ph { width: 40px; height: 40px; object-fit: cover; background: var(--surface-2); flex-shrink: 0; }
+.sg-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sg-t b { font-size: 13.5px; color: #fff; }
+.sg-t small { font-size: 11.5px; color: var(--muted); }
+.sg-p { font-family: var(--font-mono); font-size: 12.5px; }
+.sg-all { width: 100%; padding: 10px; border: 0; background: var(--surface); color: #fff; font-size: 12.5px; font-weight: 700; }
+.sg-none { padding: 14px; font-size: 13px; color: var(--muted); }
+
+.zoom-bg { display: none; position: fixed; inset: 0; z-index: 95; background: rgba(0, 0, 0, 0.92); place-items: center; padding: 20px; }
+.zoom-bg.on { display: grid; }
+.zoom-bg img { max-width: 94vw; max-height: 86vh; object-fit: contain; }
+.zoom-x { position: fixed; top: 16px; right: 16px; width: 40px; height: 40px; border: 1px solid var(--line-strong); background: #080808; color: #fff; font-size: 24px; }
+
+.sk { background: var(--surface); padding: 12px; display: grid; gap: 8px; }
+.sk i { display: block; height: 14px; background: var(--surface-2); }
+.sk i:first-child { height: 150px; }
+.sk-fail { grid-column: 1 / -1; padding: 30px; text-align: center; background: var(--surface); color: var(--muted); }
+.sk-fail button { margin-top: 10px; padding: 8px 16px; background: #fff; color: #080808; border: 0; font-weight: 700; }
+
+#toast {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(74px + env(safe-area-inset-bottom));
+  max-width: 440px;
+  margin: 0 auto;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #141418;
+  border: 1px solid var(--line-strong);
+  color: #fff;
+  padding: 12px 14px;
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+}
+#toast.show { opacity: 1; transform: none; pointer-events: auto; }
+#toast .t-ok { width: 22px; height: 22px; border-radius: 50%; background: var(--ok); color: #080808; display: grid; place-items: center; font-weight: 800; flex-shrink: 0; }
+#toast .t-txt { flex: 1; display: flex; flex-direction: column; font-size: 13px; }
+#toast small { color: var(--muted); font-size: 11.5px; }
+#toast button { border: 0; background: #fff; color: #080808; padding: 7px 11px; font-weight: 700; font-size: 12px; }
+@media (min-width: 900px) { #toast { bottom: 20px; } }
+
+.totop { display: none; position: fixed; left: 16px; bottom: 84px; z-index: 44; width: 38px; height: 38px; background: var(--surface); border: 1px solid var(--line-strong); color: #fff; place-items: center; }
+.totop.on { display: grid; }
+@media (min-width: 900px) { .totop { bottom: 20px; } }
+
+.ai-launcher {
+  position: fixed;
+  right: 14px;
+  bottom: calc(74px + env(safe-area-inset-bottom));
+  z-index: 48;
+  border: 1px solid var(--line-strong);
+  background: #111114;
+  color: #fff;
+  border-radius: 999px;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+}
+.ai-launcher span { display: none; padding-right: 10px; font-size: 12.5px; font-weight: 700; }
+.ai-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line-strong); }
+.ai-panel {
+  display: none;
+  position: fixed;
+  right: 14px;
+  bottom: calc(126px + env(safe-area-inset-bottom));
+  width: min(360px, calc(100vw - 28px));
+  height: 440px;
+  max-height: calc(100vh - 150px);
+  background: #0c0c0f;
+  border: 1px solid var(--line-strong);
+  z-index: 50;
+  flex-direction: column;
+}
+.ai-panel.open { display: flex; }
+.ai-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.ai-head strong { display: block; font-size: 13.5px; }
+.ai-head small { color: var(--muted); font-size: 11px; }
+.ai-close { background: none; border: 0; color: var(--muted); font-size: 22px; }
+.ai-messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.ai-msg { max-width: 86%; padding: 9px 12px; border: 1px solid var(--line); }
+.ai-msg.bot { align-self: flex-start; background: var(--surface); white-space: pre-wrap; }
+.ai-msg.user { align-self: flex-end; background: #fff; color: #080808; border-color: #fff; font-weight: 500; }
+.ai-chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; border-top: 1px solid var(--line); background: #0a0a0c; }
+.ai-chip { flex: none; background: var(--surface); border: 1px solid var(--line); color: #d4d4dc; padding: 5px 10px; font-size: 11px; }
+.ai-form { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--line); background: var(--surface); }
+.ai-form input { flex: 1; background: var(--bg); border: 1px solid var(--line); padding: 9px 10px; color: #fff; font-size: 13px; }
+.ai-form button { background: #fff; color: #080808; border: 0; padding: 0 14px; font-weight: 700; font-size: 12.5px; }
+@media (min-width: 900px) {
+  .ai-launcher { bottom: 20px; right: 20px; padding: 5px 12px 5px 5px; }
+  .ai-launcher span { display: inline; }
+  .ai-panel { bottom: 76px; right: 20px; }
+}
+
+/* ==================== FOOTER Y TABBAR MÓVIL ==================== */
+footer { border-top: 1px solid var(--line); background: #060607; padding: 28px 0 22px; margin-top: 32px; }
+.footer-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.footer-links { display: flex; flex-wrap: wrap; gap: 18px; font-size: 13px; color: var(--muted); }
+.footer-links a:hover { color: #fff; }
+.footer-bottom { padding-top: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 46;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: rgba(8, 8, 8, 0.96);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--line);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+.tabbar a, .tabbar button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 0; border: 0; background: none; color: var(--muted); font-size: 10.5px; font-weight: 500; }
+.tabbar svg { width: 21px; height: 21px; }
+.tabbar .on { color: #fff; }
+@media (min-width: 900px) { .tabbar { display: none; } }
+  </style>
+</head>
+<body>
+  <noscript><h1>ASTOZ · Ropa, Tenis, Accesorios y Stickers</h1><p>Activa JavaScript para explorar el catálogo y comprar con envío a todo México.</p></noscript>
+
+  <header>
+    <div class="wrap nav">
+      <a class="brand-word" href="#inicio" aria-label="ASTOZ — Inicio">ASTOZ</a>
+
+      <div class="desk-nav" aria-label="Departamentos">
+        <button type="button" data-dept="Ropa">Ropa</button>
+        <button type="button" data-dept="Tenis">Tenis</button>
+        <button type="button" data-dept="Accesorios">Accesorios</button>
+        <button type="button" data-dept="Stickers">Stickers</button>
+        <a href="#personaliza">Personalizar</a>
+        <a href="/vender.html">Vende en ASTOZ</a>
+      </div>
+
+      <div class="nav-actions">
+        <button type="button" class="iconbtn hd-searchbtn" id="hdSearchBtn" aria-label="Buscar productos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        </button>
+
+        <button type="button" class="accountbtn" id="accountBtn" aria-label="Iniciar sesión o crear cuenta"><span class="acc-text">Entrar</span></button>
+
+        <button type="button" class="iconbtn hd-fav" id="favBtn" aria-label="Mis favoritos" onclick="openFavs()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.4 4.8 6.6 4.8c2 0 3.7 1.1 5.4 3.2 1.7-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.4-1.8 4.7-9.3 9.3-9.3 9.3z"/></svg>
+        </button>
+
+        <button type="button" class="iconbtn cart-btn" aria-label="Abrir carrito" onclick="openCart()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 12H5L6 8z"/><path d="M9 8a3 3 0 016 0"/></svg>
+          <span class="count" id="cartCount">0</span>
+        </button>
+
+        <button type="button" class="iconbtn menu" id="menuBtn" aria-label="Abrir menú" aria-expanded="false" aria-controls="mainNav" onclick="toggleMenu()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <label class="hd-search" id="hdSearchBox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="hdSearch" placeholder="Buscar ropa, tenis, accesorios o stickers..." autocomplete="off" enterkeyhint="search" aria-label="Buscar productos">
+    </label>
+
+    <nav id="mainNav" aria-label="Navegación principal">
+      <a href="#" id="menuAccount" onclick="closeMenu();openAccount();return false">Entrar / Crear cuenta</a>
+      <a href="#inicio" class="active" onclick="closeMenu()">Inicio</a>
+      <a href="#catalogo" onclick="closeMenu()">Catálogo completo</a>
+      <a href="#catalogo" onclick="closeMenu();openDept('Ropa');return false">Ropa</a>
+      <a href="#catalogo" onclick="closeMenu();openDept('Tenis');return false">Tenis</a>
+      <a href="#catalogo" onclick="closeMenu();openDept('Accesorios');return false">Accesorios</a>
+      <a href="#catalogo" onclick="closeMenu();openDept('Stickers');return false">Stickers de vinilo</a>
+      <a href="#personaliza" onclick="closeMenu()">Personalizar stickers</a>
+      <a href="#" onclick="closeMenu();openFavs();return false">Mis favoritos</a>
+      <a href="#compras" onclick="closeMenu()">Mis compras</a>
+      <a href="#rastreo" onclick="closeMenu()">Rastrear envío</a>
+      <a href="/vender.html">Vende en ASTOZ</a>
+      <a href="#contacto" onclick="closeMenu()">Contacto</a>
+    </nav>
+  </header>
+
+  <div class="auth-bg" id="authBg"></div>
+
+  <main>
+    <!-- PORTADA BENTO INDUSTRIAL (OPCIÓN C) -->
+    <section class="bento-wrap" id="inicio" data-view="inicio">
+      <div class="wrap">
+        <div class="bento-grid">
+          <button type="button" class="bento-card hero-cell" data-dept="Todos">
+            <img class="bento-bg" src="./bento/drop.jpg" alt="" onerror="this.hidden=true">
+            <span class="bento-tag">[01 // FEATURED]</span>
+            <h1>ASTOZ · DROP 01</h1>
+            <span class="bento-meta">[2026 // EST. MX] · ROPA, TENIS, ACCESORIOS Y STICKERS</span>
+            <span class="bento-cta">Explorar</span>
+          </button>
+
+          <div class="bento-col-right">
+            <button type="button" class="bento-card stickers-cell" onclick="openWholesale()">
+              <img class="bento-bg" src="./bento/stickers.jpg" alt="" onerror="this.src='./movil/personaliza.jpg';this.onerror=function(){this.hidden=true}">
+              <span class="bento-tag">[02 // STICKERS]</span>
+              <h2>Personaliza tus stickers · <span class="hc-may">Mayoreo desde <b id="heroMay">$23</b> c/u</span> →</h2>
+              <span class="bento-meta">Mate · Brillante · Holográfico · Corte a contorno</span>
+            </button>
+
+            <div class="bento-split">
+              <button type="button" class="bento-card sub-cell" data-dept="Ropa">
+                <img class="bento-bg" src="./bento/ropa.jpg" alt="" onerror="this.hidden=true">
+                <span class="bento-tag">[03 // ROPA]</span>
+                <h3>Ropa &amp; Accesorios →</h3>
+                <span class="bento-link">Ver más →</span>
+              </button>
+
+              <button type="button" class="bento-card sub-cell" data-dept="Tenis">
+                <img class="bento-bg" src="./bento/tenis.jpg" alt="" onerror="this.hidden=true">
+                <span class="bento-tag">[04 // TENIS]</span>
+                <h3>Tenis →</h3>
+                <span class="bento-link">Ver más →</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-strip">
+          <span>Envíos nacionales · DHL · FedEx · Estafeta · Gratis desde <b data-free-min>$799</b></span>
+          <a href="/vender.html">Vende en ASTOZ · $300/mes sin comisión [Únete]</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-tight" id="tiendasRow" data-view="inicio" hidden>
+      <div class="wrap">
+        <div class="section-head"><h2>Tiendas en ASTOZ</h2></div>
+        <div class="stores" id="storesList"></div>
+      </div>
+    </section>
+
+    <section class="section-tight" id="destacados" data-view="inicio">
+      <div class="wrap">
+        <div class="chips" id="chips" role="tablist" aria-label="Categorías"></div>
+        <div class="section-head">
+          <h2>Nuestros Productos</h2>
+          <a class="see-link" id="featuredAll" href="#catalogo">Ver catálogo →</a>
+        </div>
+        <div class="products ggrid" id="featured"></div>
+        <a class="action see-all" id="featuredMore" href="#catalogo" hidden>Ver todo el catálogo →</a>
+      </div>
+    </section>
+
+    <section class="section-tight" id="recientes" data-view="inicio" hidden>
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Vistos recientemente</h2>
+          <button type="button" class="see-link" id="rvClear">Borrar</button>
+        </div>
+        <div class="products ggrid" id="recGrid"></div>
+      </div>
+    </section>
+
+    <section class="section-tight" id="resenasResumen" data-view="inicio" hidden>
+      <div class="wrap">
+        <a class="reviews-strip" href="#resenas">
+          <span class="rev-stars" id="revStars" aria-hidden="true"></span>
+          <strong id="revAvg"></strong>
+          <small id="revCount"></small>
+          <span class="see-link">Ver reseñas →</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section-tight" id="resenas" data-view="resenas">
+      <div class="wrap">
+        <div class="pg-head"><h1>Reseñas de clientes</h1><p>Opiniones verificadas de quienes ya compraron en ASTOZ.</p></div>
+        <div class="reviews-score"><strong id="revAvg2"></strong> <span class="rev-stars" id="revStars2" aria-hidden="true"></span> <small id="revCount2" class="muted"></small></div>
+        <div class="reviews-list" id="revList">
+          <div class="rev-empty">
+            <b>Aún no hay reseñas</b>
+            <p class="muted">Cuando recibas tu pedido, califícalo desde Mis compras y aparecerá aquí.</p>
+            <a class="rev-go" href="#compras">Ir a Mis compras</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="personaliza" class="section-tight" data-view="inicio personaliza">
+      <div class="wrap">
+        <div class="pg-head cz-head"><h1>Personaliza tus stickers</h1><p>Vinilo resistente al agua con corte a contorno: logos, marcas, autos y diseños propios.</p></div>
+        <div class="custom-card">
+          <span class="cc-ico" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z"/></svg>
+          </span>
+          <div class="cc-text">
+            <strong>Crea tu sticker personalizado</strong>
+            <small>Acabados brillante, mate u holográfico · Mayoreo desde 10 piezas.</small>
+          </div>
+          <button type="button" class="cc-btn" onclick="openWholesale()">Enviar foto y cotizar →</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-tight cz-page" data-view="personaliza">
+      <div class="wrap">
+        <div class="cz-steps">
+          <div class="cz-s"><b>[01]</b><h3>Envíanos tu diseño</h3><p>Sube tu foto, logo o imagen e indícanos la medida y cuántas piezas necesitas.</p></div>
+          <div class="cz-s"><b>[02]</b><h3>Te cotizamos</h3><p>Revisamos tu archivo y te mandamos el precio por WhatsApp sin compromiso.</p></div>
+          <div class="cz-s"><b>[03]</b><h3>Impresión y envío</h3><p>Vinilo resistente al agua, corte a contorno y guía nacional con Skydropx.</p></div>
+        </div>
+        <div class="cz-cta">
+          <button type="button" class="cc-btn" onclick="openWholesale()">Enviar foto y cotizar →</button>
+          <small class="muted">Pedidos desde 10 piezas tienen precio de mayoreo.</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-tight" data-view="inicio">
+      <div class="wrap">
+        <a class="order-bar" id="orderBar" href="#compras" hidden>
+          <div class="ob-head">
+            <span class="ob-ico" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg>
+            </span>
+            <strong id="orderBarTitle">Tu pedido</strong>
+            <span class="ob-chip" id="orderBarText"></span>
+          </div>
+          <div class="ob-steps" id="obSteps">
+            <span><i></i>Recibido</span><span><i></i>Preparación</span><span><i></i>Enviado</span><span><i></i>Entregado</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <section id="catalogo" data-view="catalogo">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="catHeading">Catálogo ASTOZ</h2>
+          <a class="dark-link" href="https://wa.me/529841343905?text=Hola%20ASTOZ%2C%20quiero%20informaci%C3%B3n%20del%20cat%C3%A1logo" target="_blank" rel="noopener noreferrer">WhatsApp →</a>
+        </div>
+        <input type="search" id="searchInput" class="search" placeholder="Buscar ropa, tenis, accesorios o stickers..." aria-label="Buscar producto" oninput="filterProducts()">
+        <div class="store-head" id="storeHead" hidden></div>
+        <div class="ctabs" id="deptTabs" role="tablist" aria-label="Departamentos"></div>
+        <div class="ctabs" id="catTabs" role="tablist" aria-label="Subcategorías" hidden></div>
+        <span id="catCount"></span>
+        <div class="cat-bar">
+          <select id="catSeller" aria-label="Tienda" hidden></select>
+          <select id="catSort" aria-label="Ordenar">
+            <option value="recientes">Recomendados</option>
+            <option value="menor">Precio: menor a mayor</option>
+            <option value="mayor">Precio: mayor a menor</option>
+          </select>
+        </div>
+        <p class="muted" id="searchEmpty" hidden>No encontramos productos con esa búsqueda.</p>
+        <div class="products" id="products">
+          <div class="empty-catalog">
+            <strong>Cargando catálogo...</strong>
+            En un momento verás los productos disponibles.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-tight" id="rastreo" data-view="rastreo">
+      <div class="wrap track-box">
+        <div class="pg-head"><h1>Rastrear envío</h1><p>Escribe tu número de guía y elige la paquetería.</p></div>
+        <form class="trk-card" onsubmit="fetchRealTracking(event)">
+          <div class="field"><label for="trackNumber">Número de guía</label><input type="text" id="trackNumber" required></div>
+          <div class="field"><label for="trackCarrier">Paquetería</label><select id="trackCarrier"><option>DHL</option><option>FedEx</option><option>Estafeta</option></select></div>
+          <button type="submit" class="action" style="width:100%">Consultar guía</button>
+        </form>
+        <div id="trackingResult"></div>
+        <p class="trk-tip">¿Compraste en ASTOZ? Tu guía aparece en automático en <a href="#compras">Mis compras</a>.</p>
+      </div>
+    </section>
+
+    <section class="section-tight" id="estadoEnvio" data-view="rastreo" hidden>
+      <div class="wrap tracking">
+        <div class="tracking-title">
+          <h2>Estado de tu envío</h2>
+          <p id="envioTexto"></p>
+          <p id="envioEvento" aria-live="polite"></p>
+        </div>
+        <div class="steps" id="envioPasos">
+          <div class="step"><i>1</i>Pago<br>confirmado</div>
+          <div class="step"><i>2</i>En<br>preparación</div>
+          <div class="step"><i>3</i>Envío<br>registrado</div>
+          <div class="step"><i>4</i>En camino</div>
+          <div class="step"><i>5</i>Entregado</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-tight" id="compras" data-view="compras">
+      <div class="wrap">
+        <div class="pg-head"><h1>Mis compras</h1><p>Sigue el estado de tus pedidos, sube tu comprobante y consulta tu folio.</p></div>
+        <div class="orders-tabs" id="comprasTabs"></div>
+        <div class="orders" id="listaCompras"></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="section-tight sell-wrap" data-view="inicio">
+    <div class="wrap">
+      <div class="sellband">
+        <div>
+          <h2>Vende en ASTOZ</h2>
+          <p>Abre tu tienda, publica tus productos y genera guías con DHL, FedEx y Estafeta. Solo $300 al mes, sin comisión por venta.</p>
+        </div>
+        <a class="sb-btn" href="/vender.html">Abrir mi tienda →</a>
+      </div>
+    </div>
+  </section>
+
+  <footer id="contacto">
+    <div class="wrap">
+      <div class="footer-top">
+        <a class="brand-word" href="#inicio">ASTOZ <small>MX</small></a>
+        <div class="footer-links">
+          <a href="#inicio">Inicio</a>
+          <a href="#catalogo">Catálogo</a>
+          <a href="#personaliza">Personalizar</a>
+          <a href="#compras">Mis compras</a>
+          <a href="#rastreo">Rastrear envío</a>
+          <a href="/vender.html">Vende en ASTOZ</a>
+          <a href="https://wa.me/529841343905?text=Hola%20ASTOZ%2C%20necesito%20ayuda" target="_blank" rel="noopener">WhatsApp</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="year"></span> ASTOZ · ROPA, TENIS, ACCESORIOS Y STICKERS.</span>
+        <span><a href="/terminos.html">Términos</a> · <a href="/privacidad.html">Privacidad</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Barra inferior móvil (Opción C) -->
+  <nav class="tabbar" id="tabbar" aria-label="Menú inferior">
+    <a href="#inicio" data-v="inicio">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>
+      <span>Inicio</span>
+    </a>
+    <a href="#catalogo" data-v="catalogo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      <span>Catálogo</span>
+    </a>
+    <a href="#personaliza" data-v="personaliza">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z"/></svg>
+      <span>Personalizar</span>
+    </a>
+    <a href="#compras" data-v="compras">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg>
+      <span>Pedidos</span>
+    </a>
+    <button type="button" onclick="openAccount()" aria-label="Mi perfil">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.6-4 5-6 8-6s6.4 2 8 6"/></svg>
+      <span>Perfil</span>
+    </button>
+  </nav>
+  <em id="cartCount2" hidden>0</em>
+
+  <!-- Modal general -->
+  <div class="modal-bg" id="modal" role="dialog" aria-modal="true" aria-label="Ventana emergente">
+    <div class="modal">
+      <button type="button" class="close" aria-label="Cerrar" onclick="closeModal()">×</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <!-- Asistente Don Pulpo -->
+  <button type="button" class="ai-launcher" id="aiLauncher" aria-expanded="false" aria-controls="aiPanel" onclick="toggleAI()">
+    <img class="ai-avatar" src="don-pulpo.jpg" alt="" width="40" height="40">
+    <span>Don Pulpo</span>
+  </button>
+
+  <aside class="ai-panel" id="aiPanel" aria-label="Don Pulpo, asistente virtual de ASTOZ">
+    <div class="ai-head">
+      <img class="ai-avatar" src="don-pulpo.jpg" alt="" width="40" height="40">
+      <div style="flex:1">
+        <strong>Don Pulpo</strong>
+        <small>Tallas, envíos Skydropx y stickers personalizados</small>
+      </div>
+      <button type="button" class="ai-close" aria-label="Cerrar asistente" onclick="toggleAI()">×</button>
+    </div>
+    <div class="ai-messages" id="aiMessages">
+      <div class="ai-msg bot">¡Hola! Soy <strong>Don Pulpo</strong>, el asistente de <strong>ASTOZ</strong>. Te ayudo con dudas de tallas en ropa y tenis, envíos nacionales con <strong>Skydropx</strong> o cotizaciones de stickers personalizados y mayoreo.</div>
+    </div>
+    <div class="ai-chips">
+      <button type="button" class="ai-chip" onclick="sendQuickAI('¿Qué tallas manejan en ropa y tenis?')">Tallas ropa/tenis</button>
+      <button type="button" class="ai-chip" onclick="sendQuickAI('Quiero cotizar stickers personalizados')">Cotizar stickers</button>
+      <button type="button" class="ai-chip" onclick="sendQuickAI('¿Cómo funciona el mayoreo?')">Mayoreo</button>
+      <button type="button" class="ai-chip" onclick="sendQuickAI('¿Cuánto cuesta el envío con Skydropx?')">Envíos Skydropx</button>
+    </div>
+    <form class="ai-form" onsubmit="handleAISubmit(event)">
+      <input type="text" id="aiInput" placeholder="Escribe tu duda aquí..." autocomplete="off" required>
+      <button type="submit">Enviar</button>
+    </form>
+  </aside>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    window.atosAIConfig = {
+      endpoint: '/api/ai',
+      skydropxQuoteEndpoint: '/api/skydropx/quote',
+      skydropxTrackEndpoint: '/api/skydropx/track'
+    };
+
+    function escapeHTML(value) {
+      return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    (function () {
+      const input = document.getElementById('hdSearch');
+      const hd = document.querySelector('header');
+      input.addEventListener('input', () => {
+        document.getElementById('searchInput').value = input.value;
+        if (input.value.trim() && location.hash !== '#catalogo') location.hash = 'catalogo';
+        filterProducts();
+      });
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { location.hash = 'catalogo'; hd.classList.remove('searching'); input.blur(); }
+      });
+      document.addEventListener('click', e => {
+        if (hd.classList.contains('searching') && !e.target.closest('header') && !e.target.closest('#sg')) {
+          hd.classList.remove('searching');
+        }
+      });
+      document.getElementById('hdSearchBtn').addEventListener('click', () => {
+        closeMenu();
+        const on = hd.classList.toggle('searching');
+        if (on) input.focus(); else input.blur();
+      });
+    })();
+
+    function filterProducts() {
+      const normalize = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      const q = normalize(document.getElementById('searchInput').value.trim());
+      const cards = document.querySelectorAll('#products .gcard');
+      let visible = 0;
+      cards.forEach(card => {
+        const match = normalize(card.textContent).includes(q);
+        card.style.display = match ? '' : 'none';
+        if (match) visible++;
+      });
+      document.getElementById('searchEmpty').hidden = !q || visible > 0;
+    }
+
+    function toggleMenu() {
+      const nav = document.getElementById('mainNav');
+      const btn = document.getElementById('menuBtn');
+      document.querySelector('header').classList.remove('searching');
+      const isOpen = nav.classList.toggle('open');
+      btn.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    function closeMenu() {
+      const nav = document.getElementById('mainNav');
+      const btn = document.getElementById('menuBtn');
+      nav.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function openRealTracking() { location.hash = 'rastreo'; }
+
+    async function fetchRealTracking(e) {
+      e.preventDefault();
+      const trackingNumber = document.getElementById('trackNumber').value.trim();
+      const carrier = document.getElementById('trackCarrier').value;
+      const box = document.getElementById('trackingResult');
+
+      box.innerHTML = '<div class="notice">Consultando guía <strong>' + escapeHTML(trackingNumber) + '</strong> en Skydropx...</div>';
+
+      try {
+        const url = `${window.atosAIConfig.skydropxTrackEndpoint}?tracking_number=${encodeURIComponent(trackingNumber)}&carrier=${encodeURIComponent(carrier)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'No se pudo consultar la guía');
+
+        const stepIndex = Math.min(Math.max(Number(data.step || 1), 1), 5);
+        const sec = document.getElementById('estadoEnvio');
+        if (sec) sec.hidden = false;
+        document.getElementById('envioTexto').textContent = `${carrier} · Guía ${trackingNumber}`;
+        document.getElementById('envioEvento').textContent = data.last_event || data.status_label || '';
+        document.querySelectorAll('#envioPasos .step').forEach((el, idx) => {
+          el.classList.toggle('done', idx < stepIndex);
+        });
+
+        box.innerHTML = `
+          <div class="notice">
+            <strong>Estatus actual (${escapeHTML(carrier)}):</strong> ${escapeHTML(data.status_label)}<br>
+            <small>${escapeHTML(data.last_event || 'Sin movimientos adicionales registrados.')}</small>
+          </div>
+        `;
+      } catch (err) {
+        console.error('Rastreo Skydropx:', err);
+        box.innerHTML = `<div class="notice error"><strong>No pudimos rastrear tu guía.</strong><br>Revisa el número o <a href="https://wa.me/529841343905?text=${encodeURIComponent('Hola ASTOZ, quiero rastrear la guía ' + trackingNumber)}" target="_blank" rel="noopener noreferrer"><u>escríbenos por WhatsApp</u></a>.</div>`;
+      }
+    }
+
+    function toggleAI() {
+      const panel = document.getElementById('aiPanel');
+      const launcher = document.getElementById('aiLauncher');
+      const isOpen = panel.classList.toggle('open');
+      launcher.setAttribute('aria-expanded', String(isOpen));
+      if (isOpen) document.getElementById('aiInput').focus();
+    }
+
+    function appendAIMessage(text, sender, isTrustedHTML = false) {
+      const box = document.getElementById('aiMessages');
+      const div = document.createElement('div');
+      div.className = 'ai-msg ' + sender;
+      if (isTrustedHTML) div.innerHTML = text;
+      else div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendQuickAI(promptText) {
+      document.getElementById('aiInput').value = promptText;
+      handleAISubmit(new Event('submit'));
+    }
+
+    async function handleAISubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('aiInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      appendAIMessage(text, 'user');
+      input.value = '';
+
+      if (window.atosAIConfig.endpoint) {
+        try {
+          const res = await fetch(window.atosAIConfig.endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode: 'chat', message: text, history: window.aiHist || [] })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.reply) {
+              (window.aiHist = window.aiHist || []).push({ role: 'user', text }, { role: 'bot', text: data.reply });
+              appendAIMessage(data.reply, 'bot');
+              return;
+            }
+          }
+        } catch (err) {
+          console.warn('Fallback local del asistente:', err);
+        }
+      }
+
+      const q = text.toLowerCase();
+      let reply = 'Puedo ayudarte con <strong>tallas de ropa y tenis</strong>, <strong>envíos nacionales con Skydropx</strong> o <strong>stickers personalizados y mayoreo</strong>. ¿Qué necesitas?';
+      if (q.includes('talla') || q.includes('ropa') || q.includes('tenis')) {
+        reply = 'En <strong>ropa</strong> manejamos tallas CH, M, G y XG, y en <strong>tenis</strong> numeración MX disponible en la ficha de cada modelo. Toca cualquier producto para ver sus tallas en stock.';
+      } else if (q.includes('mayoreo') || q.includes('50%') || q.includes('volumen')) {
+        reply = 'El <strong>mayoreo en stickers aplica desde 10 piezas</strong> combinando diseños de la misma tienda. Se inicia con <strong>50% de anticipo</strong>.';
+      } else if (q.includes('envio') || q.includes('envío') || q.includes('skydropx') || q.includes('cp')) {
+        reply = 'Enviamos a todo México con <strong>Skydropx</strong> (DHL, FedEx y Estafeta). Agrega tus productos al carrito y escribe tu dirección para ver el costo exacto.';
+      } else if (q.includes('cotiz') || q.includes('personaliz') || q.includes('sticker')) {
+        reply = 'Para cotizar tus stickers indícanos: <strong>1) Medida en cm</strong>, <strong>2) Cantidad de piezas</strong> y <strong>3) Acabado (brillante, mate u holográfico)</strong>.';
+      }
+      setTimeout(() => appendAIMessage(reply, 'bot', true), 200);
+    }
+
+    document.getElementById('modal').addEventListener('click', (e) => {
+      if (e.target.id === 'modal') {
+        if (typeof window.closeModal === 'function') window.closeModal();
+        else e.target.classList.remove('open');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (document.getElementById('modal').classList.contains('open')) {
+          if (typeof window.closeModal === 'function') window.closeModal();
+          else document.getElementById('modal').classList.remove('open');
+        }
+        if (document.getElementById('aiPanel').classList.contains('open')) toggleAI();
+      }
+    });
+  </script>
+  <script>
+    /* views.js integrado */
+    (function () {
+      const VIEWS = ['inicio', 'catalogo', 'personaliza', 'compras', 'rastreo', 'resenas'];
+      function show() {
+        const h = location.hash.slice(1);
+        const store = h.startsWith('tienda/') ? decodeURIComponent(h.slice(7)) : null;
+        const name = store ? 'catalogo' : VIEWS.includes(h) ? h : 'inicio';
+        if (name === 'catalogo') {
+          if (window.openStore) window.openStore(store || '');
+          else window.__store = store || '';
+        }
+        document.body.dataset.view = name;
+        document.querySelectorAll('[data-view]').forEach(el => el.classList.toggle('view-on', el.dataset.view.split(' ').includes(name)));
+        document.querySelectorAll('#mainNav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + name));
+        document.querySelectorAll('#tabbar [data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === name));
+        window.closeMenu?.();
+        scrollTo(0, 0);
+        requestAnimationFrame(() => scrollTo(0, 0));
+        if (!['inicio', 'catalogo'].includes(name)) {
+          [60, 220].forEach(t => setTimeout(() => { if (location.hash.slice(1) === name && scrollY < 400) scrollTo(0, 0); }, t));
+        }
+      }
+      addEventListener('hashchange', show);
+      show();
+    })();
+  </script>
+  <script>
+    /* ui4.js integrado: buscador predictivo, zoom y volver arriba */
+    (function () {
+      const $ = id => document.getElementById(id);
+      const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const hasImg = src => typeof src === 'string' && /^(data:image\/|https?:\/\/|\.?\/)/i.test(src.trim());
+      const money = n => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(n) || 0);
+      const data = () => (window.astozData ? window.astozData() : { products: [] });
+
+      const feat = $('featured');
+      if (feat && !feat.children.length) {
+        feat.classList.add('ggrid');
+        feat.innerHTML = '<div class="sk"><i></i><i></i><i></i></div>'.repeat(4);
+        setTimeout(() => {
+          if (feat.querySelector('.sk')) {
+            feat.innerHTML = '<div class="sk-fail">No pudimos cargar el catálogo. Revisa tu conexión.<br><button type="button" id="skRetry">Reintentar</button></div>';
+          }
+          $('skRetry')?.addEventListener('click', () => location.reload());
+        }, 14000);
+      }
+
+      const input = $('hdSearch'), box = $('hdSearchBox');
+      if (input && box) {
+        const sg = document.createElement('div');
+        sg.className = 'sg'; sg.setAttribute('role', 'listbox'); sg.id = 'sg';
+        document.body.appendChild(sg);
+        let act = -1;
+        const place = () => {
+          const r = box.getBoundingClientRect(), w = Math.max(r.width, 280);
+          sg.style.top = (r.bottom + 4) + 'px';
+          sg.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+          sg.style.width = Math.min(w, innerWidth - 16) + 'px';
+        };
+        const close = () => { sg.classList.remove('on'); act = -1; };
+        const items = () => [...sg.querySelectorAll('.sg-i')];
+        const render = () => {
+          const q = norm(input.value.trim());
+          if (q.length < 2) return close();
+          const list = data().products
+            .filter(p => norm([p.name, p.department, p.category, p.seller, p.details].join(' ')).includes(q))
+            .sort((a, b) => (norm(b.name).startsWith(q)) - (norm(a.name).startsWith(q)))
+            .slice(0, 6);
+          sg.innerHTML = list.length
+            ? list.map(p => `<button type="button" class="sg-i" role="option" data-sg="${esc(p.id)}">${hasImg(p.image) ? `<img src="${esc(p.image)}" alt="">` : '<span class="sg-ph"></span>'}<span class="sg-t"><b>${esc(p.name)}</b><small>${esc((p.department || p.category || '').trim() || 'Producto')} · ${esc((p.seller || '').trim() || 'ASTOZ')}</small></span><span class="sg-p">${money(p.price)}</span></button>`).join('') + '<button type="button" class="sg-all" data-sgall>Ver todos los resultados</button>'
+            : '<div class="sg-none">No encontramos productos con esa búsqueda.</div>';
+          place(); act = -1; sg.classList.add('on');
+        };
+        input.addEventListener('input', render);
+        input.addEventListener('focus', render);
+        input.addEventListener('keydown', e => {
+          const it = items();
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            if (!it.length) return; e.preventDefault();
+            act = (act + (e.key === 'ArrowDown' ? 1 : -1) + it.length) % it.length;
+            it.forEach((x, i) => x.classList.toggle('act', i === act));
+            it[act].scrollIntoView({ block: 'nearest' });
+          } else if (e.key === 'Enter' && act >= 0) { e.preventDefault(); it[act].click(); }
+          else if (e.key === 'Escape') close();
+        });
+        sg.addEventListener('mousedown', e => e.preventDefault());
+        sg.addEventListener('click', e => {
+          const b = e.target.closest('[data-sg]');
+          if (b) { close(); input.blur(); document.querySelector('header')?.classList.remove('searching'); window.openProduct?.(b.dataset.sg); return; }
+          if (e.target.closest('[data-sgall]')) { close(); input.blur(); document.querySelector('header')?.classList.remove('searching'); location.hash = 'catalogo'; }
+        });
+        document.addEventListener('click', e => { if (!e.target.closest('#sg, #hdSearchBox, #hdSearchBtn')) close(); });
+        addEventListener('resize', () => sg.classList.contains('on') && place());
+        addEventListener('scroll', () => sg.classList.contains('on') && place(), { passive: true });
+      }
+
+      const zb = document.createElement('div');
+      zb.className = 'zoom-bg'; zb.setAttribute('role', 'dialog'); zb.setAttribute('aria-label', 'Foto ampliada');
+      zb.innerHTML = '<button type="button" class="zoom-x" aria-label="Cerrar foto">×</button><img alt="">';
+      document.body.appendChild(zb);
+      const zoomOff = () => zb.classList.remove('on');
+      document.addEventListener('click', e => {
+        const im = e.target.closest('.pd-img img');
+        if (im) { const z = zb.querySelector('img'); z.src = im.src; z.alt = im.alt; zb.classList.add('on'); return; }
+        if (e.target.closest('.zoom-x') || e.target === zb) zoomOff();
+      });
+      addEventListener('keydown', e => { if (e.key === 'Escape' && zb.classList.contains('on')) { zoomOff(); e.stopPropagation(); } }, true);
+
+      const up = document.createElement('button');
+      up.type = 'button'; up.className = 'totop'; up.setAttribute('aria-label', 'Volver arriba');
+      up.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+      document.body.appendChild(up);
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      up.addEventListener('click', () => scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }));
+      let tick = false;
+      addEventListener('scroll', () => {
+        if (tick) return;
+        tick = true;
+        requestAnimationFrame(() => { up.classList.toggle('on', scrollY > 700); tick = false; });
+      }, { passive: true });
+    })();
+  </script>
+  <script type="module" src="./app.js"></script>
+  <script type="module" src="./vendedor.js"></script>
+</body>
+</html>
