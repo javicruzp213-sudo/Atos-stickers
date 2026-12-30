@@ -576,7 +576,7 @@ function render() {
       <div class="stockrow"><small>Total: <strong>${p.stock}</strong> piezas</small></div>`
     : `<div class="stockrow"><label for="st_${p.id}">Stock</label><input id="st_${p.id}" type="number" inputmode="numeric" min="0" step="1" placeholder="∞" data-stock="${p.id}" value="${typeof p.stock === 'number' ? p.stock : ''}">
       <small class="${typeof p.stock === 'number' && p.stock <= 3 ? 'low' : ''}">${typeof p.stock !== 'number' ? 'sin límite' : p.stock === 0 ? 'agotado' : p.stock <= 3 ? 'quedan pocos' : 'piezas'}</small></div>`}
-    ${p.pending ? `<p class="notice" style="margin:8px 0">Pendiente de aprobar · vendedor: ${esc(p.seller || '')}</p><button type="button" class="btn" style="width:100%;margin-bottom:8px" data-approve="${p.id}">Aprobar y publicar</button>` : ''}
+    ${p.pending ? `<p class="notice" style="margin:8px 0">Pendiente de aprobar · vendedor: ${esc(p.seller || '')}${p.aiNote ? `<br><small>Motivo: ${esc(p.aiNote)}</small>` : ''}</p><button type="button" class="alt" style="width:100%;margin-bottom:8px" data-recheck="${p.id}">Revisar con IA</button><button type="button" class="btn" style="width:100%;margin-bottom:8px" data-approve="${p.id}">Aprobar y publicar</button>` : ''}
     <div class="actions two"><button class="alt" data-edit="${p.id}">Editar</button><button class="danger" data-del="${p.id}">Eliminar</button></div></div>`).join('') || '<p class="empty">Sin stickers todavía.</p>';
 
   renderOrders();
@@ -1368,6 +1368,20 @@ document.addEventListener('click', async e => {
     }
     if (purge && confirm('¿Eliminar para siempre los datos y documentos de este vendedor? Sus stickers dejan de venderse.')) { await vcall({ action: 'purge', id: purge }); $('vendDialog').close(); loadVendors(); }
   } catch (err) { alert(err.message); }
+});
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-recheck]');
+  if (!b) return;
+  b.disabled = true; b.textContent = 'Revisando…';
+  try {
+    const res = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser.getIdToken()}` }, body: JSON.stringify({ mode: 'recheck', id: b.dataset.recheck }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    if (data.approved) announce(b.dataset.recheck);
+    alert(data.approved ? 'La IA lo aprobó: ya está publicado.' : `Sigue pendiente. ${data.why}.${data.detail ? '\n\nDetalle: ' + data.detail : ''}`);
+    await load();
+  } catch (err) { alert(err.message); b.disabled = false; b.textContent = 'Revisar con IA'; }
 });
 
 document.addEventListener('click', async e => {

@@ -164,6 +164,17 @@ async function categorize(d) {
   return { done, left: todo.length - done, error };
 }
 
+// El administrador pide revisar otra vez un sticker pendiente
+async function recheck(d, id) {
+  const ref = d.collection('products').doc(clip(id, 60) || '-'), s = await ref.get();
+  if (!s.exists || !s.data().pending) throw Object.assign(new Error('Ese sticker ya no está pendiente'), { code: 404 });
+  const r = await require('./_lib/moderate')(s.data(), []);
+  const approved = r.verdict === 'apto';
+  const why = approved ? '' : r.verdict === 'adulto' ? 'La IA ve contenido sexual (+18)' : r.why;
+  await ref.update({ pending: !approved, aiNote: why, ...(approved && !s.data().category && r.category && { category: r.category }) });
+  return { approved, why, detail: r.detail || '' };
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'client_error' });
   try {
@@ -183,6 +194,7 @@ module.exports = async (req, res) => {
     if (mode === 'draft') return res.json(await draft(db(), body));
     if (mode === 'summary') return res.json(await summary(db()));
     if (mode === 'categorize') return res.json(await categorize(db()));
+    if (mode === 'recheck') return res.json(await recheck(db(), body.id));
     res.status(400).json({ error: 'Modo no válido' });
   } catch (err) {
     console.error('IA:', err.message);
