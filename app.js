@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, defaults, WHATSAPP, money, esc } from './config.js';
-import { withPacks } from './pack.js';
+import { withPacks, choosePack, pickedParts, pickStock } from './pack.js';
 import { initCompras, startPayment } from './compras.js';
 import { tellAdmin } from './push-client.js';
 import { initAccount } from './account.js';
@@ -76,7 +76,7 @@ const stockOf = p => (typeof p.stock === 'number' ? p.stock : Infinity);
 const inStock = p => p.available && stockOf(p) > 0;
 const maxQty = p => Math.min(1000, stockOf(p));
 // Stock de un color (si el admin lo anotó por color); si no, el del sticker completo
-const colorLeft = (p, color) => p.colorStock && typeof p.colorStock === 'object' && color ? Math.min(stockOf(p), Number(p.colorStock[color]) || 0) : stockOf(p);
+const colorLeft = (p, color) => p.choose && String(color).startsWith('@') ? Math.min(stockOf(p), pickStock(p, color, products)) : p.colorStock && typeof p.colorStock === 'object' && color ? Math.min(stockOf(p), Number(p.colorStock[color]) || 0) : stockOf(p);
 const maxLine = (p, color) => Math.min(1000, colorLeft(p, color));
 // Etiqueta de stock: verde (+50), naranja "Por agotarse" (11 a 50), rojo "Últimas piezas" (1 a 10), gris agotado
 function stockLevel(p) {
@@ -162,7 +162,7 @@ const miniCard = p => {
   const img = String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : '<div class="no-image">Sin imagen</div>';
   const tag = out ? '<span class="gtag">Agotado</span>' : lv.cls === 'low' ? '<span class="gtag low">¡Últimas piezas!</span>' : '';
   return `<article class="gcard${out ? ' out' : ''}" data-open="${esc(p.id)}"><div class="gimg" data-open="${esc(p.id)}">${img}${tag}<button type="button" class="fav${isFav(p.id) ? ' on' : ''}" data-fav="${esc(p.id)}" aria-pressed="${isFav(p.id)}" aria-label="Guardar ${esc(p.name)} en favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.4 4.8 6.6 4.8c2 0 3.7 1.1 5.4 3.2 1.7-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.4-1.8 4.7-9.3 9.3-9.3 9.3z"/></svg></button></div>
-    <div class="gbody"><h3 data-open="${esc(p.id)}">${esc(p.name)}</h3><div class="gprice">${money(p.price)} <small>MXN</small></div>${p.pack ? `<div class="gmay">Incluye ${Number(p.pieces)} stickers</div>` : offers(p) ? `<div class="gmay">Mayoreo desde ${money(wsp(p))} c/u</div>` : ''}
+    <div class="gbody"><h3 data-open="${esc(p.id)}">${esc(p.name)}</h3><div class="gprice">${money(p.price)} <small>MXN</small></div>${p.pack ? `<div class="gmay">${p.choose ? 'Elige' : 'Incluye'} ${Number(p.pieces)} stickers</div>` : offers(p) ? `<div class="gmay">Mayoreo desde ${money(wsp(p))} c/u</div>` : ''}
     <div class="gship">Envío a todo México${cashFor(p) ? ' · <span class="gcash">Efectivo</span>' : ''}</div>
     <div class="gseller">${own ? 'Por <b>ASTOZ</b> · Tienda oficial' : `Por <button type="button" class="gsell" data-store="${esc(sellerName(p))}">${esc(sellerName(p))}</button> <span class="gok" title="Vendedor verificado">✔</span>`}</div></div></article>`;
 };
@@ -273,13 +273,15 @@ const wsCount = (lines, store) => lines.reduce((n, l) => { const p = products.fi
 // Agrega al carrito respetando el stock de cada color y avisa con un mensaje corto
 function addMany(id, picks, now) {
   const p = products.find(x => x.id === id);
+  // Paquete a elegir: primero escoge sus stickers
+  if (p?.choose && !String(picks[0]?.color).startsWith('@')) return choosePack({ pack: p, products, done: key => addMany(id, [{ color: key, qty: picks[0]?.qty || 1 }], now) });
   const done = [];
   picks.forEach(({ color, qty }) => {
     const have = cart.find(i => sameLine(i, id, color))?.qty || 0;
     const n = Math.max(0, Math.min(qty, p ? maxLine(p, color) - have : qty, p ? maxQty(p) - qtyOf(id) : qty));
     if (!n) return;
     if (have) cart.find(i => sameLine(i, id, color)).qty += n; else cart.push({ id, qty: n, ...(color && { color }) });
-    done.push(`${n} × ${esc(p?.name || 'Sticker')}${color ? ` · ${esc(color)}` : ''}`);
+    done.push(`${n} × ${esc(p?.name || 'Sticker')}${color && !p?.choose ? ` · ${esc(color)}` : ''}`);
   });
   save();
   window.closeModal();
@@ -377,8 +379,8 @@ window.openProduct = id => {
         <div class="qty-row"><span class="muted">Cantidad${n !== Infinity && n <= 50 ? ` (${n} disponibles)` : ''}</span><span class="stepper big"><button type="button" data-qstep="-1" aria-label="Quitar uno">−</button><input id="qtyInput" type="number" inputmode="numeric" min="1" value="1" aria-label="Cantidad"><button type="button" data-qstep="1" aria-label="Agregar uno">+</button></span></div>
         <div class="qty-total" id="qtyTotal"></div><p class="muted" id="qtyHint"></p>
       </div>
-      <div class="pd-bar"><button type="button" class="action pick-add" id="pickNow" data-confirm-color="${esc(p.id)}" data-now="1" ${list.length ? 'disabled' : ''}>Comprar ahora</button>
-        <button type="button" class="pick-now" id="pickAdd" data-confirm-color="${esc(p.id)}" ${list.length ? 'disabled' : ''}>${list.length ? 'Elige un color' : 'Agregar al carrito'}</button></div>
+      <div class="pd-bar"><button type="button" class="action pick-add" id="pickNow" data-confirm-color="${esc(p.id)}" data-now="1" ${list.length ? 'disabled' : ''}>${p.choose ? 'Elegir y comprar' : 'Comprar ahora'}</button>
+        <button type="button" class="pick-now" id="pickAdd" data-confirm-color="${esc(p.id)}" ${list.length ? 'disabled' : ''}>${list.length ? 'Elige un color' : p.choose ? 'Elegir mis stickers' : 'Agregar al carrito'}</button></div>
     </div>
     <div class="pd-ship"><span class="pd-sico">🚚</span><div><b>Envío a todo México</b><small>Gratis desde ${money(settings.freeShippingMin)} MXN. El costo exacto se calcula al finalizar tu compra.</small></div></div>
     <ul class="pd-trust"><li>🔒 ${p.sellerId && !(cashSet.has(p.sellerId) && LOCS[p.sellerId]) ? 'Pago por transferencia, con folio de tu pedido' : 'Pago por transferencia o en efectivo (recoges en el local)'}</li><li>📦 Rastreo de tu guía en Mis pedidos</li>${offers(p) ? `<li>🏷️ Precio de mayoreo desde ${settings.wholesaleMin} piezas, combinando diseños de la misma tienda</li>` : ''}<li>💧 Vinilo resistente al agua · ✂️ Corte a contorno</li></ul>
@@ -455,7 +457,9 @@ function totals() {
   const picked = cart.map(i => {
     const p = products.find(x => x.id === i.id);
     if (!p || !inStock(p)) return null;
-    const color = i.color && colorsOf(p).includes(i.color) ? i.color : '';
+    const picks = p.choose ? pickedParts(p, i.color) : null;
+    if (p.choose && !picks) return null; // cambió el paquete: hay que volver a elegir
+    const color = p.choose ? i.color : i.color && colorsOf(p).includes(i.color) ? i.color : '';
     if (colorsOf(p).length && !color) return null; // el color ya no existe: hay que elegir otro
     if (color && colorLeft(p, color) <= 0) return null; // ese color se agotó
     return { id: p.id, p, color, qty: Math.min(i.qty, maxLine(p, color)) };
@@ -463,7 +467,7 @@ function totals() {
   const lines = picked.map(({ p, color, qty }) => {
     const wholesale = offers(p) && wsCount(picked, wsStore(p)) >= settings.wholesaleMin;
     const price = wholesale ? wsp(p) : p.price;
-    return { id: p.id, name: p.name, color, qty, price, wholesale, amount: price * qty, ...(p.pack && { pack: true, pieces: p.pieces }) };
+    return { id: p.id, name: p.name, color, qty, price, wholesale, amount: price * qty, ...(p.pack && { pack: true, pieces: p.pieces }), ...(p.choose && { contents: pickedParts(p, color).map(x => `${x.qty}× ${products.find(y => y.id === x.id)?.name || 'Sticker'}`).join(', ') }) };
   });
   // Cuánto falta en cada tienda para llegar al mayoreo
   const wsLeft = [...new Set(picked.filter(l => offers(l.p)).map(l => wsStore(l.p)))]
@@ -575,7 +579,7 @@ function renderCart() {
       <div class="ck-img">${thumb(l.id)}</div>
       <div class="ck-info">
         <strong class="ck-name">${esc(l.name)}</strong>
-        ${l.color ? `<span class="ck-color"><i style="background:${esc(colorHex(l.color))}"></i>${esc(l.color)}</span>` : ''}
+        ${l.contents ? `<span class="ck-color">${esc(l.contents)}</span>` : l.color ? `<span class="ck-color"><i style="background:${esc(colorHex(l.color))}"></i>${esc(l.color)}</span>` : ''}
         <b class="ck-price">${money(l.amount)}</b>
         <small>${money(l.price)} c/u${l.wholesale ? ' · mayoreo' : ''}</small>
         <span class="stepper ck-step"><button type="button" data-step="-1" data-id="${esc(l.id)}" data-color="${esc(l.color)}" aria-label="Quitar uno">−</button><input type="number" inputmode="numeric" min="0" max="1000" value="${l.qty}" data-qty="${esc(l.id)}" data-color="${esc(l.color)}" aria-label="Cantidad"><button type="button" data-step="1" data-id="${esc(l.id)}" data-color="${esc(l.color)}" aria-label="Agregar uno">+</button></span>

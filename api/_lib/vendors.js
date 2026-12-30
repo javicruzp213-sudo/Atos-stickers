@@ -503,7 +503,9 @@ async function panel(b) {
       if ((p.colors || []).length && !color) throw fail(400, `Elige el color de "${p.name}".`);
       if (qty) parts.push({ id: String(x.id), color, qty, name: p.name });
     }
-    const pieces = parts.reduce((n, x) => n + x.qty, 0);
+    const choose = int(b.choose, 50);
+    if (choose) { if (choose < 2 || parts.length < 2) throw fail(400, 'Marca al menos 2 stickers y deja elegir 2 o más.'); parts.forEach(x => { x.qty = 1; }); }
+    const pieces = choose || parts.reduce((n, x) => n + x.qty, 0);
     if (pieces < 2) throw fail(400, 'El paquete necesita al menos 2 stickers.');
     const old = b.id ? await mine(b.id) : null, o = old?.data();
     if (old && !o.pack) throw fail(400, 'Ese producto no es un paquete.');
@@ -511,7 +513,7 @@ async function panel(b) {
     const image = photoOk(b.image) ? b.image : o?.image || '';
     if (!image) throw fail(400, 'No se pudo crear la foto del paquete. Sube una.');
     const data = { name, price, image, available: b.available !== false, category: 'Paquetes', seller: vendor.storeName, sellerId: uid, wholesalePrice: 0, noWholesale: true, stock: null, colorStock: null, colors: [],
-      pack: parts.map(({ id, color, qty }) => ({ id, color, qty })), pieces, details: `Incluye ${pieces} stickers: ${parts.map(x => `${x.qty}× ${x.name}${x.color ? ' ' + x.color : ''}`).join(', ')}`.slice(0, 500) };
+      pack: parts.map(({ id, color, qty }) => ({ id, color, qty })), pieces, ...(choose && { choose }), details: `${choose ? `Elige ${choose} stickers entre: ` : `Incluye ${pieces} stickers: `}${parts.map(x => `${choose ? '' : x.qty + '× '}${x.name}${x.color ? ' ' + x.color : ''}`).join(', ')}`.slice(0, 500) };
     data.pending = !o || !!o.pending || name !== o.name || image !== o.image;
     if (data.pending) {
       const { verdict, why } = await require('./moderate')(data, []);

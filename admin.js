@@ -573,7 +573,7 @@ $('syncNow').onclick = () => syncShipments(true).catch(fail);
 function editPack(pack) {
   openPack({ stickers: products.filter(p => !p.pack && !p.pending && (p.sellerId || '') === (pack?.sellerId || '')), pack, save: async ({ id, parts, ...x }) => {
     const old = products.find(p => p.id === id), ref = old ? doc(db, 'products', old.id) : doc(collection(db, 'products'));
-    await setDoc(ref, { name: x.name, price: x.price, details: x.details, image: x.image, available: x.available, pieces: x.pieces, pack: parts, category: 'Paquetes', wholesalePrice: 0, noWholesale: true, stock: null, colorStock: null, colors: [],
+    await setDoc(ref, { name: x.name, price: x.price, details: x.details, image: x.image, available: x.available, pieces: x.pieces, ...(x.choose && { choose: x.choose }), pack: parts, category: 'Paquetes', wholesalePrice: 0, noWholesale: true, stock: null, colorStock: null, colors: [],
       seller: old?.seller || '', ...(old?.sellerId && { sellerId: old.sellerId }), ...(old?.pending && { pending: true }) });
     if (!old) announce(ref.id);
     await load();

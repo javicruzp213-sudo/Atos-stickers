@@ -45,3 +45,4 @@ Root Directory: `backend` · variable `DATABASE_URL` (la dirección de Neon) · 
    tienda actual.
 6. Pasar al servidor nuevo: mayoreo combinando diseños de una tienda, cupón sin juntarse con mayoreo, saldo de vendedores
    solo por lo cobrado, pedidos sin pago que vencen, ocultar stickers de vendedor eliminado y avisos de cancelación.
+7. Pasar también: paquetes (armados y "elige N"), ver el panel de un vendedor como admin y el motivo de revisión de la IA.

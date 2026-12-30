@@ -80,7 +80,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ code, percent: Number(c.data().percent) });
     }
     if (!Array.isArray(b.items) || !b.items.length || b.items.length > 40) throw fail(400, 'Carrito no válido');
-    const items = b.items.map(i => ({ id: String(i.id || ''), qty: Math.floor(Number(i.qty)), color: String(i.color || '').slice(0, 24) }));
+    const items = b.items.map(i => ({ id: String(i.id || ''), qty: Math.floor(Number(i.qty)), color: String(i.color || '').slice(0, String(i.color || '').startsWith('@') ? 700 : 24) }));
     if (items.some(i => !/^[A-Za-z0-9_-]{1,60}$/.test(i.id) || !(i.qty >= 1 && i.qty <= 1000)) || new Set(items.map(i => i.id + '|' + i.color)).size !== items.length) throw fail(400, 'Carrito no válido');
     if (!text(b.name, 80) || !/^[0-9 +]{10,16}$/.test(b.phone || '') || !text(b.address, 150)) throw fail(400, 'Faltan datos del pedido');
     const email = typeof b.email === 'string' ? b.email.trim() : '';
@@ -97,6 +97,13 @@ module.exports = async (req, res) => {
     const refs = all.map(id => d.doc(`products/${id}`));
     // El stock se cuenta por sticker (sumando colores); el mayoreo, por tienda (sumando sus diseños con precio de mayoreo)
     let planMap = null;
+    // Paquete a elegir: la elección del cliente llega como "@id*cantidad,…" y debe sumar exactamente lo que dice
+    const partsOf = (p, key) => {
+      if (!p.choose) return p.pack;
+      const list = String(key).startsWith('@') ? key.slice(1).split(',').map(x => { const [id, q] = x.split('*'); return { qty: Number(q), part: p.pack.find(y => y.id === id) }; }) : [];
+      if (!list.length || list.some(x => !x.part || !Number.isInteger(x.qty) || x.qty < 1) || list.reduce((n, x) => n + x.qty, 0) !== p.choose) throw fail(409, `Vuelve a elegir los stickers de "${p.name}".`);
+      return list.map(x => ({ id: x.part.id, color: x.part.color || '', qty: x.qty }));
+    };
     const build = snaps => {
       const byId = Object.fromEntries(snaps.map(sn => [sn.id, sn]));
       const get = id => byId[id]?.exists ? byId[id].data() : null;
@@ -107,7 +114,7 @@ module.exports = async (req, res) => {
         const p = get(i.id);
         if (!p || !p.available) throw fail(409, 'Un sticker de tu carrito ya no está disponible.');
         if (!p.pack) return need(i.id, i.color, i.qty);
-        p.pack.forEach(x => {
+        partsOf(p, i.color).forEach(x => {
           const c = get(x.id);
           if (!c || !c.available || c.pending || c.pack || String(c.sellerId || '') !== String(p.sellerId || '')) throw fail(409, `"${p.name}" no está disponible por ahora.`);
           need(x.id, x.color || '', x.qty * i.qty);
@@ -131,9 +138,10 @@ module.exports = async (req, res) => {
         if (planMap && p.sellerId && !(Number(planMap[p.sellerId]) > Date.now())) throw fail(409, `"${p.name}" no está disponible por ahora.`);
         if (hasColors && !p.colors.includes(i.color)) throw fail(409, `Elige un color disponible para "${p.name}".`);
         const { price: unit, wholesale } = p.pack ? { price: Number(p.price), wholesale: false } : price(p, byStore[String(p.sellerId || '')] || 0, Number(cfg.wholesaleMin), cfg.wholesaleGeneral);
-        const pieces = p.pack ? p.pack.reduce((n, x) => n + x.qty, 0) : 1;
+        const inside = p.pack ? partsOf(p, i.color) : [];
+        const pieces = p.pack ? inside.reduce((n, x) => n + x.qty, 0) : 1;
         return { id: i.id, name: hasColors ? `${p.name} · ${i.color}` : String(p.name), color: hasColors ? i.color : '', qty: i.qty, price: unit, wholesale, amount: cents(unit * i.qty), sellerId: String(p.sellerId || ''), pieces,
-          ...(p.pack && { parts: p.pack.map(x => ({ id: x.id, color: x.color || '', qty: x.qty })), contents: p.pack.map(x => `${x.qty}× ${get(x.id).name}${x.color ? ' ' + x.color : ''}`).join(', ') }) };
+          ...(p.pack && { parts: inside.map(x => ({ id: x.id, color: x.color || '', qty: x.qty })), contents: inside.map(x => `${x.qty}× ${get(x.id).name}${x.color ? ' ' + x.color : ''}`).join(', ') }) };
       });
       // Qué se actualiza en cada sticker: el total y, si lleva stock por color, el de cada color
       const updates = all.map(id => {
