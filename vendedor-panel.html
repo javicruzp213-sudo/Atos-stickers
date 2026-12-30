@@ -1,0 +1,2601 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="apple-touch-icon" href="./logo-astoz.png">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0c">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ASTOZ Vendedor | Panel y Acceso de Tiendas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+/* ==========================================================================
+   ASTOZ VENDEDOR · Producción (Login Biométrico + Registro + Panel Completo)
+   Estética limpia, alto contraste, sin vectores ni elementos recargados
+   ========================================================================== */
+
+:root {
+  --bg: #f6f6f8;
+  --white: #ffffff;
+  --surface: #f1f1f4;
+  --surface-2: #e8e8ed;
+  --ink: #111114;
+  --ink-2: #2f2f37;
+  --muted: #6f6f7b;
+  --line: #e4e4ea;
+  --line-strong: #cfcfd8;
+  --dark: #0a0a0c;
+  --dark-2: #16161b;
+  --ok: #15803d;
+  --ok-bg: #e8f8ee;
+  --warn: #b45309;
+  --warn-bg: #fef6e4;
+  --bad: #b91c1c;
+  --bad-bg: #fdecec;
+  --shadow-sm: 0 1px 2px rgba(10, 10, 14, 0.04), 0 4px 12px rgba(10, 10, 14, 0.04);
+  --shadow-md: 0 8px 28px rgba(10, 10, 14, 0.09);
+  --r: 14px;
+  --r-sm: 10px;
+  --r-pill: 999px;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img { max-width: 100%; display: block; }
+[hidden] { display: none !important; }
+
+.muted { color: var(--muted); font-size: 13px; }
+.wrap { width: min(1160px, 92%); margin: 0 auto; }
+
+/* ==================== PANTALLAS DE ACCESO (LOGIN Y REGISTRO) ==================== */
+.auth-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.auth-header {
+  background: linear-gradient(180deg, #09090b 0%, #151519 100%);
+  color: #fff;
+  padding: 0 0 68px;
+}
+.auth-header.compact { padding-bottom: 18px; }
+.auth-topbar {
+  width: min(520px, 92%);
+  margin: 0 auto;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+.brand-word {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #fff;
+  line-height: 1;
+}
+.brand-pill {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #d0d0d8;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  text-transform: uppercase;
+}
+.top-link {
+  background: none;
+  border: 0;
+  color: #c8c8d2;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 2px;
+}
+.top-link:hover { color: #fff; }
+
+.auth-hero-copy {
+  width: min(460px, 90%);
+  margin: 26px auto 0;
+}
+.auth-hero-copy h1 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 6vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #fff;
+}
+.auth-hero-copy p {
+  margin: 0;
+  font-size: 14px;
+  color: #a8a8b4;
+}
+
+.auth-main {
+  flex: 1;
+  width: min(460px, 91%);
+  margin: -46px auto 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.auth-main.reg-main { margin-top: 20px; }
+
+.auth-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px 20px;
+  box-shadow: var(--shadow-md);
+}
+.auth-card h2 {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Banner resumen para nuevos vendedores */
+.reg-banner {
+  background: linear-gradient(135deg, #16161b 0%, #0b0b0e 100%);
+  color: #fff;
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+}
+.reg-banner strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.reg-banner span {
+  display: block;
+  font-size: 12.5px;
+  color: #c2c2cc;
+}
+
+/* Campos con íconos finos */
+.f-group { margin-bottom: 14px; }
+.f-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.input-wrap .i-left {
+  position: absolute;
+  left: 13px;
+  width: 18px;
+  height: 18px;
+  color: #7c7c88;
+  pointer-events: none;
+}
+.input-wrap input, .f-input, .f-select, .f-textarea {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  background: var(--white);
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  font-size: 14.5px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.input-wrap input { padding-left: 40px; padding-right: 42px; }
+.input-wrap input:focus, .f-input:focus, .f-select:focus, .f-textarea:focus {
+  border-color: var(--dark);
+  box-shadow: 0 0 0 3px rgba(10, 10, 12, 0.07);
+}
+.f-textarea { height: auto; min-height: 82px; padding: 11px 14px; resize: vertical; }
+.eye-btn {
+  position: absolute;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: transparent;
+  color: #7c7c88;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.eye-btn:hover { background: var(--surface); color: var(--ink); }
+.eye-btn svg { width: 18px; height: 18px; }
+
+.forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: -6px 0 16px;
+}
+.text-link {
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #4f4f5a;
+}
+.text-link:hover { color: var(--ink); text-decoration: underline; }
+
+/* Botón principal negro sólido */
+.btn-dark {
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--dark);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  position: relative;
+  transition: opacity .15s, transform .1s;
+}
+.btn-dark:hover:not(:disabled) { opacity: 0.92; }
+.btn-dark:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-dark .arr { position: absolute; right: 16px; font-size: 16px; }
+
+.btn-outline {
+  width: 100%;
+  height: 46px;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: background .15s, border-color .15s;
+}
+.btn-outline:hover:not(:disabled) { background: var(--surface); border-color: #b8b8c4; }
+.btn-outline:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.divider::before, .divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* Tarjeta biométrica de huella */
+.bio-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: #f8f8fa;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  text-align: left;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.bio-btn:hover:not(:disabled) {
+  background: #fff;
+  border-color: var(--dark);
+  box-shadow: var(--shadow-sm);
+}
+.bio-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.bio-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05), 0 2px 6px rgba(0, 0, 0, 0.05);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--ink);
+}
+.bio-ico svg { width: 23px; height: 23px; }
+.bio-copy { flex: 1; min-width: 0; }
+.bio-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bio-top strong { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--ink); }
+.bio-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #4f4f5b;
+  background: #ececf1;
+  border: 1px solid #d9d9e2;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+}
+.bio-copy small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+.auth-switch {
+  text-align: center;
+  font-size: 13.5px;
+  color: #4c4c58;
+  margin-top: 4px;
+}
+.auth-switch button {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.auth-foot {
+  margin-top: auto;
+  padding: 14px 16px 22px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* Selector de categorías en registro y alta */
+.pill-check-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pill-check {
+  position: relative;
+  display: inline-flex;
+}
+.pill-check input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.pill-check span {
+  padding: 8px 15px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.pill-check input:checked + span {
+  background: var(--dark);
+  border-color: var(--dark);
+  color: #fff;
+}
+
+.msg-box {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.msg-box.err { background: var(--bad-bg); border-color: #f8c6c6; color: var(--bad); }
+.msg-box.ok { background: var(--ok-bg); border-color: #bfe8ce; color: var(--ok); }
+
+/* Pantalla de solicitud en revisión */
+.pending-card {
+  text-align: center;
+  padding: 28px 20px;
+}
+.pending-dot {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: var(--warn-bg);
+  color: var(--warn);
+  display: grid;
+  place-items: center;
+}
+.pending-card h2 { margin-bottom: 8px; }
+.pending-card p { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; }
+.pending-actions { display: grid; gap: 10px; }
+
+/* ==================== PANEL DE VENDEDOR ==================== */
+.dash-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 78px;
+}
+@media (min-width: 900px) { .dash-shell { padding-bottom: 24px; } }
+
+.dash-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--dark);
+  color: #fff;
+  height: 58px;
+  border-bottom: 1px solid #1e1e24;
+}
+.dash-header-in {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.desk-tabs {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+.desk-tabs button {
+  background: transparent;
+  border: 0;
+  color: #a6a6b4;
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.desk-tabs button:hover { color: #fff; background: rgba(255, 255, 255, 0.07); }
+.desk-tabs button.on { color: #fff; background: rgba(255, 255, 255, 0.14); }
+@media (min-width: 900px) { .desk-tabs { display: flex; } }
+
+.dash-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bell-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #f4f4f6;
+  display: grid;
+  place-items: center;
+}
+.bell-btn:hover { background: rgba(255, 255, 255, 0.1); }
+.bell-btn svg { width: 20px; height: 20px; }
+.bell-dot {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 1.5px solid var(--dark);
+}
+.store-ava-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: #e9e9ef;
+  color: var(--dark);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+/* Barra blanca de estado de tienda + botón subir producto */
+.status-strip {
+  background: var(--white);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+.status-strip-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.plan-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.plan-status strong { color: var(--ink); font-weight: 700; }
+.plan-status span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #22c55e;
+  flex-shrink: 0;
+}
+.live-dot.warn { background: #f59e0b; }
+.live-dot.bad { background: #ef4444; }
+
+.add-prod-btn {
+  flex-shrink: 0;
+  height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--dark);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.add-prod-btn:hover { opacity: 0.9; }
+
+.dash-main { padding: 18px 0 28px; }
+.tab-pane { display: none; }
+.tab-pane.on { display: block; }
+
+/* KPIs 2x2 */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+@media (min-width: 900px) { .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } }
+.kpi-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kpi-label { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.kpi-val {
+  font-family: var(--font-display);
+  font-size: clamp(19px, 4.5vw, 24px);
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.kpi-sub { font-size: 11.5px; color: var(--muted); }
+.kpi-sub.ok { color: var(--ok); font-weight: 600; }
+.warn-dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; display: inline-block; }
+
+.sec-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.sec-row h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+}
+.sec-row button, .sec-row a {
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.sec-row button:hover { color: var(--ink); }
+
+/* Lista de pedidos */
+.orders-list { display: grid; gap: 10px; margin-bottom: 24px; }
+.ord-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 13px 14px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ord-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ord-thumb {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 11px;
+}
+.ord-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.ord-info { flex: 1; min-width: 0; }
+.ord-info strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ord-info small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-pill {
+  flex-shrink: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: var(--r-pill);
+  background: var(--dark);
+  color: #fff;
+}
+.st-pill.ok { background: var(--ok-bg); color: var(--ok); }
+.st-pill.wait { background: var(--warn-bg); color: var(--warn); }
+.st-pill.bad { background: var(--bad-bg); color: var(--bad); }
+.st-pill.soft { background: var(--surface); color: var(--ink-2); }
+
+.ord-meta {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 4px;
+}
+.ord-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+.sm-btn {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sm-btn:hover { background: var(--surface); }
+.sm-btn.dark { background: var(--dark); border-color: var(--dark); color: #fff; }
+.sm-btn.bad { color: var(--bad); border-color: #f3c4c4; }
+
+/* Chips de categorías */
+.cat-pills {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: none;
+}
+.cat-pills::-webkit-scrollbar { display: none; }
+.cat-pill {
+  flex: none;
+  padding: 8px 16px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.cat-pill.on { background: var(--dark); border-color: var(--dark); color: #fff; }
+
+/* Grid de productos del vendedor */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.toolbar input { flex: 1; min-width: 190px; }
+
+.vprod-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 680px) { .vprod-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1040px) { .vprod-grid { grid-template-columns: repeat(3, 1fr); } }
+
+.vprod-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 13px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vprod-card.paused { opacity: 0.65; }
+.vprod-top { display: flex; gap: 12px; align-items: flex-start; }
+.vprod-img {
+  width: 72px;
+  height: 72px;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 11px;
+}
+.vprod-img img { width: 100%; height: 100%; object-fit: cover; }
+.vprod-info { flex: 1; min-width: 0; }
+.vprod-dept {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+  background: var(--surface);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  margin-bottom: 4px;
+}
+.vprod-info h3 { margin: 0 0 3px; font-family: var(--font-display); font-size: 14.5px; font-weight: 700; line-height: 1.25; }
+.vprod-price { font-family: var(--font-display); font-size: 15px; font-weight: 800; }
+.vprod-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.vprod-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+/* Paneles de Ganancias y Envíos */
+.panel-box {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 16px;
+}
+.panel-box h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 800;
+}
+.two-col { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 680px) { .two-col { grid-template-columns: 1fr 1fr; } }
+
+.empty-box {
+  background: var(--white);
+  border: 1px dashed var(--line-strong);
+  border-radius: 15px;
+  padding: 32px 18px;
+  text-align: center;
+  color: var(--muted);
+}
+.empty-box strong { display: block; color: var(--ink); font-family: var(--font-display); font-size: 15px; margin-bottom: 4px; }
+
+/* Barra inferior móvil (5 accesos exactos a la referencia) */
+.v-tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 44;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+.v-tabbar button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: #767682;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.v-tabbar svg { width: 21px; height: 21px; }
+.v-tabbar button.on { color: var(--ink); font-weight: 700; }
+@media (min-width: 900px) { .v-tabbar { display: none; } }
+
+/* ==================== MODALES (SUBIR PRODUCTO Y PERFIL) ==================== */
+.modal-bg {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  background: rgba(10, 10, 14, 0.6);
+  backdrop-filter: blur(4px);
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+.modal-bg.open { display: flex; }
+.modal-card {
+  width: min(580px, 100%);
+  max-height: 92dvh;
+  overflow-y: auto;
+  background: var(--white);
+  border-radius: 20px 20px 0 0;
+  padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+  position: relative;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.22);
+}
+@media (min-width: 700px) {
+  .modal-bg { align-items: center; padding: 16px; }
+  .modal-card { border-radius: 18px; padding: 22px; }
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.modal-head h2 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 800; }
+.x-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.img-drop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.img-drop img {
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--white);
+  border: 1px solid var(--line);
+}
+.size-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.sz-cell {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px;
+  background: var(--bg);
+  display: grid;
+  gap: 5px;
+  text-align: center;
+}
+.sz-cell label { font-size: 12px; font-weight: 700; margin: 0; }
+.sz-cell input {
+  width: 100%;
+  height: 34px;
+  text-align: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--white);
+  font-weight: 600;
+}
+
+.color-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.color-chip {
+  position: relative;
+  display: inline-flex;
+}
+.color-chip input { position: absolute; opacity: 0; }
+.color-chip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--white);
+  cursor: pointer;
+}
+.color-chip i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.18); }
+.color-chip input:checked + span { background: var(--dark); border-color: var(--dark); color: #fff; }
+
+#toast {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  max-width: 420px;
+  margin: 0 auto;
+  z-index: 95;
+  background: var(--dark);
+  color: #fff;
+  padding: 12px 15px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity .2s, transform .2s;
+}
+#toast.show { opacity: 1; transform: none; pointer-events: auto; }
+@media (min-width: 900px) { #toast { bottom: 20px; } }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 1. LOGIN DE VALIDACIÓN (VENDEDORES REGISTRADOS) ==================== -->
+  <div class="auth-shell" id="loginView">
+    <div class="auth-header">
+      <div class="auth-topbar">
+        <a class="brand-lockup" href="/">
+          <span class="brand-word">ASTOZ</span>
+          <span class="brand-pill">Vendedor</span>
+        </a>
+        <a class="top-link" href="/">← Tienda</a>
+      </div>
+      <div class="auth-hero-copy">
+        <h1>Iniciar sesión</h1>
+        <p>Acceso seguro para vendedores registrados</p>
+      </div>
+    </div>
+
+    <div class="auth-main">
+      <div class="auth-card">
+        <form id="loginForm" autocomplete="on">
+          <div class="f-group">
+            <label for="loginEmail">Correo</label>
+            <div class="input-wrap">
+              <svg class="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+              <input id="loginEmail" name="email" type="email" required autocomplete="email" placeholder="Correo">
+            </div>
+          </div>
+
+          <div class="f-group">
+            <label for="loginPass">Contraseña</label>
+            <div class="input-wrap">
+              <svg class="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+              <input id="loginPass" name="password" type="password" required autocomplete="current-password" placeholder="Contraseña">
+              <button type="button" class="eye-btn" data-toggle-pass="loginPass" aria-label="Mostrar u ocultar contraseña">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="forgot-row">
+            <button type="button" class="text-link" id="forgotBtn">¿Olvidaste tu contraseña?</button>
+          </div>
+
+          <button type="submit" class="btn-dark" id="loginSubmit">
+            Entrar al panel
+            <span class="arr" aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <div class="divider">o acceso rápido</div>
+
+        <button type="button" class="bio-btn" id="bioLoginBtn">
+          <span class="bio-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 10.5v4.5"/><path d="M9.5 11.5a2.5 2.5 0 015 0v2.8c0 1.8-.6 3.5-1.6 4.7"/><path d="M7 12.2a5 5 0 0110 0v1.8c0 2.6-.9 5-2.5 6.8"/><path d="M4.8 11.5a7.2 7.2 0 0114.4 0v1.5c0 2-.3 3.9-1 5.6"/><path d="M6.8 16.5c.8 1.4 1.9 2.6 3.2 3.4"/><path d="M9.6 15.2c.2 1.5.7 2.8 1.5 3.9"/></svg>
+          </span>
+          <span class="bio-copy">
+            <span class="bio-top">
+              <strong>Entrar con huella</strong>
+              <span class="bio-badge">Biométrico</span>
+            </span>
+            <small id="bioSubText">Toca el sensor de huella de tu dispositivo</small>
+          </span>
+        </button>
+
+        <button type="button" class="btn-outline" id="googleLoginBtn">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59a14.5 14.5 0 010-9.18l-7.98-6.19a24.0 24.0 0 000 21.56l7.98-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+          Continuar con Google
+        </button>
+
+        <div id="loginMsg" class="msg-box" hidden role="alert"></div>
+      </div>
+
+      <div class="auth-switch">
+        ¿Aún no vendes en ASTOZ? <button type="button" data-go-auth="register">Registrar mi tienda</button>
+      </div>
+    </div>
+
+    <div class="auth-foot">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+      Conexión cifrada de extremo a extremo · ASTOZ
+    </div>
+  </div>
+
+  <!-- ==================== 2. REGISTRO DE NUEVOS VENDEDORES ==================== -->
+  <div class="auth-shell" id="registerView" hidden>
+    <div class="auth-header compact">
+      <div class="auth-topbar">
+        <a class="brand-lockup" href="/">
+          <span class="brand-word">ASTOZ</span>
+          <span class="brand-pill">Vendedor</span>
+        </a>
+        <button type="button" class="top-link" data-go-auth="login">Entrar</button>
+      </div>
+    </div>
+
+    <div class="auth-main reg-main">
+      <div class="reg-banner">
+        <strong>Abre tu tienda en ASTOZ</strong>
+        <span>$300 MXN/mes · 0% comisión · Guías DHL, FedEx y Estafeta</span>
+      </div>
+
+      <div class="auth-card">
+        <h2>Registrar mi tienda</h2>
+        <form id="registerForm" autocomplete="on">
+          <div class="f-group">
+            <label for="regStore">Nombre de tu tienda</label>
+            <input id="regStore" name="storeName" class="f-input" required maxlength="60" placeholder="Ej. Urban MX">
+          </div>
+
+          <div class="f-group">
+            <label>¿Qué vas a vender?</label>
+            <div class="pill-check-group" id="regDepts">
+              <label class="pill-check"><input type="checkbox" name="depts" value="Ropa" checked><span>Ropa</span></label>
+              <label class="pill-check"><input type="checkbox" name="depts" value="Zapatos" checked><span>Zapatos</span></label>
+              <label class="pill-check"><input type="checkbox" name="depts" value="Accesorios"><span>Accesorios</span></label>
+              <label class="pill-check"><input type="checkbox" name="depts" value="Stickers"><span>Stickers</span></label>
+            </div>
+          </div>
+
+          <div class="f-group">
+            <label for="regPhone">WhatsApp de contacto</label>
+            <input id="regPhone" name="phone" class="f-input" type="tel" required pattern="[0-9 +]{10,16}" maxlength="16" placeholder="10 dígitos">
+          </div>
+
+          <div class="f-group" id="regEmailGroup">
+            <label for="regEmail">Correo</label>
+            <input id="regEmail" name="email" class="f-input" type="email" required autocomplete="email" placeholder="Correo">
+          </div>
+
+          <div class="f-group" id="regPassGroup">
+            <label for="regPass">Contraseña</label>
+            <div class="input-wrap">
+              <svg class="i-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+              <input id="regPass" name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="Contraseña (mínimo 6 caracteres)">
+              <button type="button" class="eye-btn" data-toggle-pass="regPass" aria-label="Mostrar u ocultar contraseña">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-dark" id="regSubmit">Enviar solicitud de tienda</button>
+          <div id="regMsg" class="msg-box" hidden role="alert"></div>
+        </form>
+
+        <div class="auth-switch" style="margin-top:16px">
+          ¿Ya tienes cuenta aprobada? <button type="button" data-go-auth="login">Iniciar sesión</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-foot">Acceso exclusivo para vendedores verificados · ASTOZ</div>
+  </div>
+
+  <!-- ==================== 3. SOLICITUD EN REVISIÓN ==================== -->
+  <div class="auth-shell" id="pendingView" hidden>
+    <div class="auth-header compact">
+      <div class="auth-topbar">
+        <a class="brand-lockup" href="/">
+          <span class="brand-word">ASTOZ</span>
+          <span class="brand-pill">Vendedor</span>
+        </a>
+        <button type="button" class="top-link" id="pendingLogoutBtn">Salir</button>
+      </div>
+    </div>
+
+    <div class="auth-main reg-main">
+      <div class="auth-card pending-card">
+        <div class="pending-dot" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        </div>
+        <h2 id="pendingTitle">Solicitud en revisión</h2>
+        <p id="pendingText">Recibimos los datos de tu tienda. En cuanto activemos tu membresía de $300 MXN/mes podrás entrar a tu panel y publicar productos.</p>
+        <div class="pending-actions">
+          <a class="btn-dark" id="pendingWaBtn" target="_blank" rel="noopener">Activar mi tienda por WhatsApp →</a>
+          <button type="button" class="btn-outline" id="pendingRefreshBtn">Ya me activaron · Revisar acceso</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. PANEL COMPLETO DE VENDEDOR ==================== -->
+  <div class="dash-shell" id="panelView" hidden>
+    <header class="dash-header">
+      <div class="wrap dash-header-in">
+        <a class="brand-lockup" href="/">
+          <span class="brand-word">ASTOZ</span>
+          <span class="brand-pill">Vendedor</span>
+        </a>
+
+        <nav class="desk-tabs" id="deskTabs" aria-label="Navegación del panel">
+          <button type="button" class="on" data-tab="inicio">Inicio</button>
+          <button type="button" data-tab="productos">Productos</button>
+          <button type="button" data-tab="pedidos">Pedidos</button>
+          <button type="button" data-tab="ganancias">Ganancias</button>
+          <button type="button" data-tab="envios">Envíos</button>
+        </nav>
+
+        <div class="dash-right">
+          <button type="button" class="bell-btn" id="notifBtn" aria-label="Ver pedidos pendientes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 20a2 2 0 003.4 0"/></svg>
+            <span class="bell-dot" id="bellDot" hidden></span>
+          </button>
+          <button type="button" class="store-ava-btn" id="profileBtn" aria-label="Perfil y seguridad de la tienda">ST</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="status-strip">
+      <div class="wrap status-strip-in">
+        <div class="plan-status">
+          <span class="live-dot" id="planDot"></span>
+          <span><strong id="hdrStoreName">Mi Tienda</strong> · <span id="hdrPlanText">Plan activo ($300/mes)</span></span>
+        </div>
+        <button type="button" class="add-prod-btn" id="openNewProdBtn">+ Subir producto</button>
+      </div>
+    </div>
+
+    <main class="wrap dash-main">
+      <!-- TAB: INICIO -->
+      <section class="tab-pane on" id="tab-inicio">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Ventas del mes</span>
+            <strong class="kpi-val" id="kpiSales">$0 MXN</strong>
+            <span class="kpi-sub ok" id="kpiSalesSub">0% comisión ASTOZ</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Pedidos pendientes</span>
+            <strong class="kpi-val"><span id="kpiPending">0 por enviar</span> <span class="warn-dot" id="kpiWarnDot" hidden></span></strong>
+            <span class="kpi-sub" id="kpiPendingSub">Al corriente</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Productos activos</span>
+            <strong class="kpi-val" id="kpiProducts">0 artículos</strong>
+            <span class="kpi-sub" id="kpiProductsSub">En catálogo público</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Por liberar</span>
+            <strong class="kpi-val" id="kpiEscrow">$0 MXN</strong>
+            <span class="kpi-sub" id="kpiEscrowSub">Al entregar pedidos</span>
+          </div>
+        </div>
+
+        <div class="sec-row">
+          <h2>Pedidos recientes</h2>
+          <button type="button" data-go-tab="pedidos">Ver todos →</button>
+        </div>
+        <div class="orders-list" id="recentOrders"></div>
+
+        <div class="sec-row">
+          <h2>Mis categorías</h2>
+          <button type="button" data-go-tab="productos">Gestionar →</button>
+        </div>
+        <div class="cat-pills" id="homeCatPills">
+          <button type="button" class="cat-pill on" data-jump-dept="Ropa">Ropa</button>
+          <button type="button" class="cat-pill" data-jump-dept="Zapatos">Zapatos</button>
+          <button type="button" class="cat-pill" data-jump-dept="Accesorios">Accesorios</button>
+          <button type="button" class="cat-pill" data-jump-dept="Stickers">Stickers</button>
+          <button type="button" class="cat-pill" data-jump-dept="Packs">Packs</button>
+        </div>
+      </section>
+
+      <!-- TAB: PRODUCTOS -->
+      <section class="tab-pane" id="tab-productos">
+        <div class="sec-row">
+          <h2>Mis productos</h2>
+          <span class="muted" id="prodCountLabel">0 artículos</span>
+        </div>
+
+        <div class="toolbar">
+          <input type="search" id="prodSearch" class="f-input" style="height:42px" placeholder="Buscar por nombre, talla o categoría...">
+        </div>
+
+        <div class="cat-pills" id="prodDeptPills" style="margin-bottom:14px">
+          <button type="button" class="cat-pill on" data-fdept="Todos">Todos</button>
+          <button type="button" class="cat-pill" data-fdept="Ropa">Ropa</button>
+          <button type="button" class="cat-pill" data-fdept="Zapatos">Zapatos</button>
+          <button type="button" class="cat-pill" data-fdept="Accesorios">Accesorios</button>
+          <button type="button" class="cat-pill" data-fdept="Stickers">Stickers</button>
+          <button type="button" class="cat-pill" data-fdept="Packs">Packs</button>
+        </div>
+
+        <div class="vprod-grid" id="vprodGrid"></div>
+      </section>
+
+      <!-- TAB: PEDIDOS -->
+      <section class="tab-pane" id="tab-pedidos">
+        <div class="sec-row">
+          <h2>Pedidos de mi tienda</h2>
+          <span class="muted" id="ordCountLabel">0 pedidos</span>
+        </div>
+
+        <div class="cat-pills" id="ordFilterPills" style="margin-bottom:14px">
+          <button type="button" class="cat-pill on" data-ford="todos">Todos</button>
+          <button type="button" class="cat-pill" data-ford="pendiente">Por enviar</button>
+          <button type="button" class="cat-pill" data-ford="enviado">Con guía / En camino</button>
+          <button type="button" class="cat-pill" data-ford="entregado">Entregados</button>
+        </div>
+
+        <div class="orders-list" id="allOrdersList"></div>
+      </section>
+
+      <!-- TAB: GANANCIAS -->
+      <section class="tab-pane" id="tab-ganancias">
+        <div class="sec-row"><h2>Ganancias y cortes</h2></div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Total vendido</span>
+            <strong class="kpi-val" id="ganTotal">$0 MXN</strong>
+            <span class="kpi-sub ok">Sin comisión por venta</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Por liberar</span>
+            <strong class="kpi-val" id="ganPending">$0 MXN</strong>
+            <span class="kpi-sub">Pedidos en curso</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Liberado</span>
+            <strong class="kpi-val" id="ganReady">$0 MXN</strong>
+            <span class="kpi-sub">Pedidos entregados</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Tu plan mensual</span>
+            <strong class="kpi-val">$300 MXN</strong>
+            <span class="kpi-sub" id="ganPlanExp">Activo</span>
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <h3>Datos bancarios para tus pagos</h3>
+          <p class="muted" style="margin:0 0 12px">Aquí depositamos el monto íntegro de tus ventas por transferencia.</p>
+          <form id="bankForm">
+            <div class="two-col">
+              <div class="f-group"><label for="bankName">Banco</label><input id="bankName" name="bank" class="f-input" placeholder="Ej. BBVA, Nu, Mercado Pago"></div>
+              <div class="f-group"><label for="bankHolder">Titular</label><input id="bankHolder" name="holder" class="f-input" placeholder="Nombre completo"></div>
+            </div>
+            <div class="f-group"><label for="bankClabe">CLABE interbancaria (18 dígitos)</label><input id="bankClabe" name="clabe" class="f-input" inputmode="numeric" maxlength="18" placeholder="000000000000000000"></div>
+            <button type="submit" class="btn-dark" style="max-width:260px">Guardar datos bancarios</button>
+            <div id="bankMsg" class="msg-box" hidden></div>
+          </form>
+        </div>
+
+        <div class="sec-row"><h2>Movimientos recientes</h2></div>
+        <div class="orders-list" id="ganList"></div>
+      </section>
+
+      <!-- TAB: ENVÍOS -->
+      <section class="tab-pane" id="tab-envios">
+        <div class="sec-row"><h2>Envíos y Skydropx</h2></div>
+
+        <div class="panel-box">
+          <h3>Cotizar envío nacional</h3>
+          <p class="muted" style="margin:0 0 12px">Consulta tarifas con DHL, FedEx y Estafeta antes de generar una guía.</p>
+          <form id="quoteForm">
+            <div class="two-col">
+              <div class="f-group"><label for="qZip">Código postal destino</label><input id="qZip" name="zip_to" class="f-input" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" required placeholder="Ej. 86000"></div>
+              <div class="f-group"><label for="qPieces">Piezas / Paquetes</label><input id="qPieces" name="pieces" class="f-input" type="number" min="1" max="500" value="1" required></div>
+            </div>
+            <div class="two-col">
+              <div class="f-group"><label for="qState">Estado</label><input id="qState" name="state" class="f-input" required placeholder="Ej. Tabasco"></div>
+              <div class="f-group"><label for="qCity">Municipio</label><input id="qCity" name="city" class="f-input" required placeholder="Ej. Centro"></div>
+            </div>
+            <div class="f-group"><label for="qCol">Colonia</label><input id="qCol" name="neighborhood" class="f-input" required placeholder="Ej. Centro"></div>
+            <button type="submit" class="btn-dark" style="max-width:260px">Cotizar con Skydropx</button>
+          </form>
+          <div id="quoteResult"></div>
+        </div>
+
+        <div class="panel-box">
+          <h3>Rastrear guía</h3>
+          <form id="vTrackForm">
+            <div class="two-col">
+              <div class="f-group"><label for="vtNum">Número de guía</label><input id="vtNum" name="tracking_number" class="f-input" required placeholder="Número de rastreo"></div>
+              <div class="f-group">
+                <label for="vtCar">Paquetería</label>
+                <select id="vtCar" name="carrier" class="f-select"><option>DHL</option><option>FedEx</option><option>Estafeta</option></select>
+              </div>
+            </div>
+            <button type="submit" class="btn-outline" style="max-width:260px">Consultar estatus</button>
+          </form>
+          <div id="vTrackResult"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Barra inferior móvil -->
+    <nav class="v-tabbar" id="mobTabs" aria-label="Menú inferior del vendedor">
+      <button type="button" class="on" data-tab="inicio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
+        <span>Inicio</span>
+      </button>
+      <button type="button" data-tab="productos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/></svg>
+        <span>Productos</span>
+      </button>
+      <button type="button" data-tab="pedidos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3.3 7.5L12 12.5l8.7-5M12 12.5V21"/></svg>
+        <span>Pedidos</span>
+      </button>
+      <button type="button" data-tab="ganancias">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2c-.5-1-1.6-1.5-2.8-1.5-1.6 0-2.8.8-2.8 2s1 1.8 2.8 2.1c1.8.3 2.9 1 2.9 2.3 0 1.3-1.2 2.2-2.9 2.2-1.4 0-2.5-.6-3-1.6M12 6.5v11"/></svg>
+        <span>Ganancias</span>
+      </button>
+      <button type="button" data-tab="envios">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h11v9H2zM13 10h4.2L21 13.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/></svg>
+        <span>Envíos</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODAL: SUBIR / EDITAR PRODUCTO ==================== -->
+  <div class="modal-bg" id="prodModal" role="dialog" aria-modal="true" aria-label="Producto">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="prodModalTitle">Subir producto</h2>
+        <button type="button" class="x-btn" data-close-modal="prodModal" aria-label="Cerrar">×</button>
+      </div>
+
+      <form id="prodForm">
+        <input type="hidden" id="pId" name="id">
+
+        <div class="f-group">
+          <label>Foto del producto</label>
+          <div class="img-drop">
+            <img id="pImgPreview" src="" alt="" hidden>
+            <div style="flex:1;min-width:0">
+              <input id="pFile" type="file" accept="image/*" style="max-width:100%;font-size:12.5px">
+              <small class="muted" style="display:block;margin-top:4px">Foto limpia de tu producto (se optimiza automáticamente).</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="f-group">
+          <label for="pDept">Departamento (sección estricta en ASTOZ)</label>
+          <select id="pDept" name="department" class="f-select" required>
+            <option value="Ropa">Ropa</option>
+            <option value="Zapatos">Zapatos / Tenis</option>
+            <option value="Accesorios">Accesorios</option>
+            <option value="Stickers">Stickers de vinilo</option>
+          </select>
+        </div>
+
+        <div class="two-col">
+          <div class="f-group">
+            <label for="pName">Nombre del producto</label>
+            <input id="pName" name="name" class="f-input" required maxlength="90" placeholder="Ej. Hoodie Oversize Negro">
+          </div>
+          <div class="f-group">
+            <label for="pCat">Subcategoría</label>
+            <input id="pCat" name="category" class="f-input" maxlength="40" placeholder="Ej. Sudaderas, Tenis, Gorras">
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="f-group">
+            <label for="pPrice">Precio (MXN)</label>
+            <input id="pPrice" name="price" class="f-input" type="number" step="1" min="1" required placeholder="899">
+          </div>
+          <div class="f-group" id="pStockGroup">
+            <label for="pStock">Existencias totales</label>
+            <input id="pStock" name="stock" class="f-input" type="number" min="0" max="9999" value="10" required>
+          </div>
+        </div>
+
+        <!-- Tallas dinámicas para Ropa o Zapatos -->
+        <div class="f-group" id="pSizesBox" hidden>
+          <label id="pSizesLabel">Inventario por talla (escribe 0 en las que no tengas)</label>
+          <div class="size-grid" id="pSizesGrid"></div>
+        </div>
+
+        <!-- Opciones específicas para Stickers (Mayoreo + Packs armados / Arma tu pack) -->
+        <div id="pStickerBox" hidden>
+          <div class="two-col">
+            <div class="f-group">
+              <label for="pWhole">Precio mayoreo (opcional)</label>
+              <input id="pWhole" name="wholesalePrice" class="f-input" type="number" min="0" placeholder="Ej. 23">
+            </div>
+            <div class="f-group">
+              <label for="pPackType">Tipo de publicación</label>
+              <select id="pPackType" name="packType" class="f-select">
+                <option value="single">Sticker individual</option>
+                <option value="ready">Pack armado por mí</option>
+                <option value="choose">Arma tu pack (cliente elige)</option>
+              </select>
+            </div>
+          </div>
+          <div class="f-group" id="pPiecesGroup" hidden>
+            <label for="pPieces">¿Cuántos stickers incluye el pack?</label>
+            <input id="pPieces" name="pieces" class="f-input" type="number" min="2" max="100" value="5">
+          </div>
+        </div>
+
+        <!-- Colores (si existen en settings/colors) -->
+        <div class="f-group" id="pColorsBox" hidden>
+          <label>Colores disponibles (opcional)</label>
+          <div class="color-checks" id="pColorsList"></div>
+        </div>
+
+        <div class="f-group">
+          <label for="pDetails">Descripción (material, ajuste o detalles)</label>
+          <textarea id="pDetails" name="details" class="f-textarea" maxlength="400" placeholder="Algodón 100%, corte boxy, horma normal..."></textarea>
+        </div>
+
+        <div class="f-group">
+          <label style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer">
+            <input type="checkbox" id="pAvail" name="available" checked> Publicar disponible en la tienda ahora
+          </label>
+        </div>
+
+        <button type="submit" class="btn-dark" id="pSaveBtn">Guardar producto</button>
+        <div id="prodMsg" class="msg-box" hidden></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PERFIL, TIENDA Y SEGURIDAD (HUELLA) ==================== -->
+  <div class="modal-bg" id="profileModal" role="dialog" aria-modal="true" aria-label="Perfil de tienda y seguridad">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Mi tienda y seguridad</h2>
+        <button type="button" class="x-btn" data-close-modal="profileModal" aria-label="Cerrar">×</button>
+      </div>
+
+      <div class="panel-box" style="margin-bottom:14px">
+        <h3 id="profStoreTitle">Mi Tienda</h3>
+        <p class="muted" id="profEmail" style="margin:0 0 10px"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="sm-btn dark" id="profPublicLink" href="/" target="_blank" rel="noopener">Ver perfil en ASTOZ →</a>
+          <button type="button" class="sm-btn" id="copyStoreLinkBtn">Copiar enlace</button>
+        </div>
+      </div>
+
+      <div class="panel-box" style="margin-bottom:14px">
+        <h3>Acceso con huella (Biométrico)</h3>
+        <p class="muted" id="profBioStatus" style="margin:0 0 12px">Activa el sensor de huella de este dispositivo para entrar rápido a tu panel.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="sm-btn dark" id="enableBioBtn">Activar huella en este dispositivo</button>
+          <button type="button" class="sm-btn" id="lockBioBtn" hidden>Bloquear pantalla ahora</button>
+          <button type="button" class="sm-btn bad" id="disableBioBtn" hidden>Quitar huella</button>
+        </div>
+      </div>
+
+      <div class="panel-box" style="margin-bottom:14px">
+        <h3>Datos de tu tienda</h3>
+        <form id="storeEditForm">
+          <div class="f-group"><label for="seName">Nombre público de la tienda</label><input id="seName" name="storeName" class="f-input" required maxlength="60"></div>
+          <div class="f-group"><label for="sePhone">WhatsApp</label><input id="sePhone" name="phone" class="f-input" type="tel" maxlength="16"></div>
+          <div class="f-group"><label for="sePickup">Dirección para entrega en persona (opcional)</label><input id="sePickup" name="pickupAddress" class="f-input" maxlength="140" placeholder="Calle, colonia, ciudad"></div>
+          <button type="submit" class="sm-btn dark">Guardar cambios</button>
+        </form>
+      </div>
+
+      <button type="button" class="btn-outline" id="logoutBtn" style="color:var(--bad);border-color:#f3c4c4">Cerrar sesión</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ASIGNAR GUÍA DE ENVÍO ==================== -->
+  <div class="modal-bg" id="guideModal" role="dialog" aria-modal="true" aria-label="Registrar guía de envío">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Guía de envío</h2>
+        <button type="button" class="x-btn" data-close-modal="guideModal" aria-label="Cerrar">×</button>
+      </div>
+      <form id="guideForm">
+        <input type="hidden" id="gOrderId" name="orderId">
+        <p class="muted" id="gOrderInfo" style="margin:0 0 12px"></p>
+        <div class="f-group">
+          <label for="gCarrier">Paquetería</label>
+          <select id="gCarrier" name="carrier" class="f-select"><option>DHL</option><option>FedEx</option><option>Estafeta</option><option>Entrega local</option></select>
+        </div>
+        <div class="f-group">
+          <label for="gTrack">Número de guía</label>
+          <input id="gTrack" name="trackingNumber" class="f-input" required placeholder="Escribe o pega el número de guía">
+        </div>
+        <button type="submit" class="btn-dark">Guardar guía y marcar enviado</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" role="status"></div>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import {
+      getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+      signInWithPopup, GoogleAuthProvider, sendPasswordResetEmail, signOut, updateProfile
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import {
+      getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc,
+      query, where, onSnapshot, serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+    import { firebaseConfig, WHATSAPP, money, esc } from './config.js';
+
+    const fbApp = initializeApp(firebaseConfig);
+    const auth = getAuth(fbApp);
+    const db = getFirestore(fbApp);
+    const googleProvider = new GoogleAuthProvider();
+
+    const $ = id => document.getElementById(id);
+    const clean = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const hasImg = src => typeof src === 'string' && /^(data:image\/|https?:\/\/|\.?\/)/i.test(src.trim());
+    const wa = txt => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(txt)}`;
+
+    const ROPA_SIZES = ['CH', 'M', 'G', 'XG'];
+    const ZAPATO_SIZES = ['24', '24.5', '25', '25.5', '26', '26.5', '27', '27.5', '28', '28.5', '29', '30'];
+
+    const BIO_KEY = 'astoz_vendor_bio_v1';
+    const LOCK_KEY = 'astoz_vendor_locked';
+
+    let currentUser = null;
+    let vendorDoc = null;
+    let planExpires = 0;
+    let storeColors = [];
+    let myProducts = [];
+    let myOrders = [];
+    let unsubProds = null;
+    let unsubOrders = null;
+    let filterDept = 'Todos';
+    let filterOrd = 'todos';
+    let currentImageData = '';
+
+    // ==================== UTILIDADES UI ====================
+    let toastT;
+    function toast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastT);
+      toastT = setTimeout(() => t.classList.remove('show'), 3600);
+    }
+
+    function showMsg(elId, text, type = '') {
+      const el = $(elId);
+      if (!el) return;
+      el.hidden = !text;
+      el.textContent = text;
+      el.className = 'msg-box' + (type ? ' ' + type : '');
+    }
+
+    function showScreen(name) {
+      $('loginView').hidden = name !== 'login';
+      $('registerView').hidden = name !== 'register';
+      $('pendingView').hidden = name !== 'pending';
+      $('panelView').hidden = name !== 'panel';
+      scrollTo(0, 0);
+    }
+
+    function openModal(id) { $(id)?.classList.add('open'); }
+    function closeModal(id) { $(id)?.classList.remove('open'); }
+
+    document.addEventListener('click', e => {
+      const cm = e.target.closest('[data-close-modal]');
+      if (cm) return closeModal(cm.dataset.closeModal);
+      if (e.target.classList.contains('modal-bg')) e.target.classList.remove('open');
+
+      const goAuth = e.target.closest('[data-go-auth]');
+      if (goAuth) {
+        const mode = goAuth.dataset.goAuth;
+        location.hash = mode === 'register' ? 'registro' : 'login';
+        showScreen(mode);
+        return;
+      }
+
+      const tp = e.target.closest('[data-toggle-pass]');
+      if (tp) {
+        const inp = $(tp.dataset.togglePass);
+        if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+      }
+    });
+
+    // ==================== BIOMETRÍA / HUELLA (WebAuthn) ====================
+    function getBioData() {
+      try { return JSON.parse(localStorage.getItem(BIO_KEY) || 'null'); } catch { return null; }
+    }
+    const b64ToBuf = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const bufToB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+
+    function refreshBioUI() {
+      const bio = getBioData();
+      const supported = !!(window.PublicKeyCredential && navigator.credentials);
+      const sub = $('bioSubText');
+      if (sub) {
+        if (!supported) sub.textContent = 'Tu navegador no soporta lector de huella';
+        else if (bio?.email) sub.textContent = `Huella activa para ${bio.email}`;
+        else sub.textContent = 'Toca el sensor de huella de tu dispositivo';
+      }
+      if ($('bioLoginBtn')) $('bioLoginBtn').disabled = !supported;
+
+      if ($('profBioStatus')) {
+        const mine = bio && currentUser && bio.uid === currentUser.uid;
+        $('profBioStatus').textContent = !supported
+          ? 'Este dispositivo o navegador no soporta autenticación biométrica.'
+          : mine
+            ? 'Huella activada en este dispositivo. Puedes bloquear tu panel y desbloquearlo con un toque.'
+            : 'Activa el sensor de huella de este dispositivo para entrar rápido a tu panel.';
+        $('enableBioBtn').hidden = !supported || mine;
+        $('lockBioBtn').hidden = !mine;
+        $('disableBioBtn').hidden = !mine;
+      }
+    }
+
+    async function enrollBiometric() {
+      if (!currentUser || !window.PublicKeyCredential) return toast('Biometría no disponible en este dispositivo.');
+      try {
+        const challenge = crypto.getRandomValues(new Uint8Array(32));
+        const userId = new TextEncoder().encode(currentUser.uid);
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge,
+            rp: { name: 'ASTOZ Vendedor', id: location.hostname },
+            user: {
+              id: userId,
+              name: currentUser.email || currentUser.uid,
+              displayName: vendorDoc?.storeName || currentUser.displayName || 'Vendedor ASTOZ'
+            },
+            pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+            authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+            timeout: 60000
+          }
+        });
+        if (!cred) throw new Error('Cancelado');
+        localStorage.setItem(BIO_KEY, JSON.stringify({
+          uid: currentUser.uid,
+          email: currentUser.email || '',
+          credId: bufToB64(cred.rawId)
+        }));
+        sessionStorage.removeItem(LOCK_KEY);
+        refreshBioUI();
+        toast('Huella activada correctamente en este dispositivo.');
+      } catch (err) {
+        console.warn('WebAuthn enroll:', err);
+        toast('No se pudo activar la huella. Verifica que tu equipo tenga bloqueo biométrico.');
+      }
+    }
+
+    async function verifyBiometricLogin() {
+      showMsg('loginMsg', '');
+      const bio = getBioData();
+      if (!bio?.credId) {
+        return showMsg('loginMsg', 'Primero entra con tu correo o Google y activa la huella dentro de tu perfil para usar el acceso rápido en este dispositivo.');
+      }
+      try {
+        const challenge = crypto.getRandomValues(new Uint8Array(32));
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge,
+            allowCredentials: [{ id: b64ToBuf(bio.credId), type: 'public-key' }],
+            userVerification: 'required',
+            timeout: 60000
+          }
+        });
+        if (!assertion) throw new Error('No verificado');
+
+        if (auth.currentUser && auth.currentUser.uid === bio.uid) {
+          sessionStorage.removeItem(LOCK_KEY);
+          toast('Huella verificada');
+          await evaluateVendorAccess(auth.currentUser);
+        } else {
+          if (bio.email && $('loginEmail')) $('loginEmail').value = bio.email;
+          showMsg('loginMsg', 'Huella verificada. Como cerraste sesión por completo, ingresa tu contraseña o continúa con Google para reactivar tu sesión rápida.', 'ok');
+          $('loginPass')?.focus();
+        }
+      } catch (err) {
+        console.warn('WebAuthn verify:', err);
+        showMsg('loginMsg', 'No se pudo validar tu huella. Intenta de nuevo o entra con correo y contraseña.', 'err');
+      }
+    }
+
+    $('bioLoginBtn')?.addEventListener('click', verifyBiometricLogin);
+    $('enableBioBtn')?.addEventListener('click', enrollBiometric);
+    $('lockBioBtn')?.addEventListener('click', () => {
+      sessionStorage.setItem(LOCK_KEY, '1');
+      closeModal('profileModal');
+      showScreen('login');
+      refreshBioUI();
+      toast('Panel bloqueado. Usa tu huella para entrar.');
+    });
+    $('disableBioBtn')?.addEventListener('click', () => {
+      localStorage.removeItem(BIO_KEY);
+      sessionStorage.removeItem(LOCK_KEY);
+      refreshBioUI();
+      toast('Acceso con huella desactivado.');
+    });
+
+    // ==================== AUTENTICACIÓN Y REGISTRO ====================
+    $('loginForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      showMsg('loginMsg', '');
+      const btn = $('loginSubmit');
+      btn.disabled = true;
+      const email = $('loginEmail').value.trim();
+      const pass = $('loginPass').value;
+      try {
+        sessionStorage.removeItem(LOCK_KEY);
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        const msg = err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found'
+          ? 'Correo o contraseña incorrectos.'
+          : 'No pudimos iniciar sesión. Revisa tu conexión e inténtalo de nuevo.';
+        showMsg('loginMsg', msg, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('forgotBtn').addEventListener('click', async () => {
+      const email = $('loginEmail').value.trim();
+      if (!email) return showMsg('loginMsg', 'Escribe tu correo arriba para enviarte el enlace de recuperación.');
+      try {
+        await sendPasswordResetEmail(auth, email);
+        showMsg('loginMsg', `Enviamos un correo a ${email} para restablecer tu contraseña.`, 'ok');
+      } catch {
+        showMsg('loginMsg', 'No pudimos enviar el correo de recuperación. Verifica que el correo sea correcto.', 'err');
+      }
+    });
+
+    $('googleLoginBtn').addEventListener('click', async () => {
+      showMsg('loginMsg', '');
+      try {
+        sessionStorage.removeItem(LOCK_KEY);
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        if (err.code !== 'auth/popup-closed-by-user') {
+          showMsg('loginMsg', 'No pudimos completar el acceso con Google.', 'err');
+        }
+      }
+    });
+
+    $('registerForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      showMsg('regMsg', '');
+      const btn = $('regSubmit');
+      const storeName = $('regStore').value.trim();
+      const phone = $('regPhone').value.trim();
+      const depts = [...document.querySelectorAll('#regDepts input:checked')].map(i => i.value);
+      if (!depts.length) return showMsg('regMsg', 'Selecciona al menos una categoría que vas a vender.', 'err');
+
+      btn.disabled = true;
+      btn.textContent = 'Enviando solicitud...';
+      try {
+        let user = auth.currentUser;
+        if (!user) {
+          const email = $('regEmail').value.trim();
+          const pass = $('regPass').value;
+          const cred = await createUserWithEmailAndPassword(auth, email, pass);
+          user = cred.user;
+          await updateProfile(user, { displayName: storeName }).catch(() => {});
+        }
+        await setDoc(doc(db, 'vendors', user.uid), {
+          uid: user.uid,
+          storeName,
+          email: user.email || $('regEmail').value.trim(),
+          phone,
+          departments: depts,
+          status: 'pending',
+          planPrice: 300,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        sessionStorage.removeItem(LOCK_KEY);
+        await evaluateVendorAccess(user);
+      } catch (err) {
+        const msg = err.code === 'auth/email-already-in-use'
+          ? 'Ese correo ya está registrado. Inicia sesión para continuar.'
+          : err.code === 'auth/weak-password'
+            ? 'Usa una contraseña de al menos 6 caracteres.'
+            : 'No pudimos enviar tu solicitud. Intenta de nuevo.';
+        showMsg('regMsg', msg, 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Enviar solicitud de tienda';
+      }
+    });
+
+    async function doLogout() {
+      if (unsubProds) { unsubProds(); unsubProds = null; }
+      if (unsubOrders) { unsubOrders(); unsubOrders = null; }
+      sessionStorage.removeItem(LOCK_KEY);
+      currentUser = null;
+      vendorDoc = null;
+      closeModal('profileModal');
+      await signOut(auth);
+      showScreen('login');
+      refreshBioUI();
+    }
+    $('logoutBtn')?.addEventListener('click', doLogout);
+    $('pendingLogoutBtn')?.addEventListener('click', doLogout);
+    $('pendingRefreshBtn')?.addEventListener('click', () => auth.currentUser && evaluateVendorAccess(auth.currentUser));
+
+    // ==================== VALIDACIÓN DE VENDEDOR ====================
+    async function evaluateVendorAccess(user) {
+      currentUser = user;
+      const bio = getBioData();
+      if (sessionStorage.getItem(LOCK_KEY) === '1' && bio?.uid === user.uid) {
+        showScreen('login');
+        refreshBioUI();
+        return;
+      }
+
+      try {
+        const [vSnap, plansSnap, colorsSnap, existingProdsSnap] = await Promise.all([
+          getDoc(doc(db, 'vendors', user.uid)).catch(() => null),
+          getDoc(doc(db, 'settings', 'vendorPlans')).catch(() => null),
+          getDoc(doc(db, 'settings', 'colors')).catch(() => null),
+          getDocs(query(collection(db, 'products'), where('sellerId', '==', user.uid))).catch(() => null)
+        ]);
+
+        storeColors = colorsSnap?.exists() ? (colorsSnap.data().list || []) : [];
+        const plansMap = plansSnap?.exists() ? (plansSnap.data().map || {}) : {};
+        planExpires = Number(plansMap[user.uid] || 0);
+        const hasActivePlan = planExpires > Date.now();
+        const existingProductsCount = existingProdsSnap ? existingProdsSnap.size : 0;
+
+        if (vSnap?.exists()) {
+          vendorDoc = { id: vSnap.id, ...vSnap.data() };
+        } else if (hasActivePlan || existingProductsCount > 0) {
+          const sampleSeller = existingProdsSnap?.docs[0]?.data()?.seller || user.displayName || (user.email || '').split('@')[0] || 'Mi Tienda';
+          vendorDoc = { uid: user.uid, storeName: sampleSeller, email: user.email || '', status: 'active', departments: ['Ropa', 'Zapatos', 'Accesorios', 'Stickers'] };
+          setDoc(doc(db, 'vendors', user.uid), { ...vendorDoc, createdAt: serverTimestamp() }, { merge: true }).catch(() => {});
+        } else {
+          vendorDoc = null;
+        }
+
+        // Usuario autenticado pero sin tienda registrada -> completar registro
+        if (!vendorDoc) {
+          $('regEmailGroup').hidden = true;
+          $('regPassGroup').hidden = true;
+          $('regEmail').required = false;
+          $('regPass').required = false;
+          showScreen('register');
+          showMsg('regMsg', `Sesión iniciada como ${user.email}. Completa los datos de tu tienda para enviar tu solicitud.`, 'ok');
+          return;
+        }
+
+        const isApproved = hasActivePlan || vendorDoc.status === 'active' || existingProductsCount > 0;
+        if (!isApproved) {
+          $('pendingTitle').textContent = `Solicitud de ${vendorDoc.storeName} en revisión`;
+          $('pendingWaBtn').href = wa(`Hola ASTOZ, acabo de registrar mi tienda "${vendorDoc.storeName}" (${vendorDoc.email || user.email}) para activar el plan de $300/mes.`);
+          showScreen('pending');
+          return;
+        }
+
+        enterDashboard();
+      } catch (err) {
+        console.error('Validación vendedor:', err);
+        showScreen('login');
+        showMsg('loginMsg', 'No pudimos validar tu cuenta en este momento. Intenta de nuevo.', 'err');
+      }
+    }
+
+    onAuthStateChanged(auth, user => {
+      refreshBioUI();
+      if (!user) {
+        $('regEmailGroup').hidden = false;
+        $('regPassGroup').hidden = false;
+        $('regEmail').required = true;
+        $('regPass').required = true;
+        const wantReg = location.hash === '#registro' || new URLSearchParams(location.search).get('modo') === 'registro';
+        showScreen(wantReg ? 'register' : 'login');
+        return;
+      }
+      evaluateVendorAccess(user);
+    });
+
+    // ==================== CARGA DEL PANEL EN VIVO ====================
+    function enterDashboard() {
+      showScreen('panel');
+      const name = vendorDoc?.storeName || 'Mi Tienda';
+      const initials = name.trim().slice(0, 2).toUpperCase() || 'ST';
+      $('hdrStoreName').textContent = name;
+      $('profileBtn').textContent = initials;
+      $('profStoreTitle').textContent = name;
+      $('profEmail').textContent = currentUser.email || '';
+      $('profPublicLink').href = `/#tienda/${encodeURIComponent(name)}`;
+      $('seName').value = name;
+      $('sePhone').value = vendorDoc?.phone || '';
+      $('sePickup').value = vendorDoc?.pickupAddress || '';
+
+      if (vendorDoc?.bankInfo) {
+        $('bankName').value = vendorDoc.bankInfo.bank || '';
+        $('bankHolder').value = vendorDoc.bankInfo.holder || '';
+        $('bankClabe').value = vendorDoc.bankInfo.clabe || '';
+      }
+
+      const active = planExpires > Date.now();
+      const expStr = planExpires ? new Date(planExpires).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }) : '';
+      $('planDot').className = 'live-dot' + (active ? '' : ' warn');
+      $('hdrPlanText').textContent = active ? `Plan activo ($300/mes)` : 'Plan por renovar ($300/mes)';
+      $('ganPlanExp').textContent = active && expStr ? `Vigente hasta ${expStr}` : 'Activo · $300/mes';
+
+      refreshBioUI();
+      renderColorInputs();
+
+      if (unsubProds) unsubProds();
+      unsubProds = onSnapshot(query(collection(db, 'products'), where('sellerId', '==', currentUser.uid)), snap => {
+        myProducts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderAllViews();
+      }, err => console.warn('Productos:', err.message));
+
+      if (unsubOrders) unsubOrders();
+      unsubOrders = onSnapshot(collection(db, 'orders'), snap => {
+        const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        myOrders = all.filter(o => isMyOrder(o)).sort((a, b) => orderTime(b) - orderTime(a));
+        renderAllViews();
+      }, err => console.warn('Pedidos:', err.message));
+    }
+
+    function orderTime(o) {
+      if (o.createdAt?.toMillis) return o.createdAt.toMillis();
+      if (typeof o.createdAt === 'number') return o.createdAt;
+      return 0;
+    }
+
+    function deptOf(p) {
+      if (p.pack || p.choose) return 'Stickers';
+      const dep = clean(p.department);
+      if (dep) {
+        if (/(zapato|tenis|calzado|sneaker)/.test(dep)) return 'Zapatos';
+        if (/(ropa|sudadera|hoodie|playera|pantalon)/.test(dep)) return 'Ropa';
+        if (/(accesorio|gorra|reloj|mochila|bolsa)/.test(dep)) return 'Accesorios';
+        if (/(sticker|calca|vinilo|pack)/.test(dep)) return 'Stickers';
+      }
+      const cat = clean(p.category);
+      if (/(zapato|tenis|calzado|sneaker)/.test(cat)) return 'Zapatos';
+      if (/(ropa|sudadera|hoodie|playera|pantalon|jeans|chamarra)/.test(cat)) return 'Ropa';
+      if (/(accesorio|gorra|reloj|mochila|bolsa|cartera)/.test(cat)) return 'Accesorios';
+      return 'Stickers';
+    }
+
+    function isMyOrder(o) {
+      if (!currentUser) return false;
+      if (o.sellerId === currentUser.uid) return true;
+      if (Array.isArray(o.sellerIds) && o.sellerIds.includes(currentUser.uid)) return true;
+      const myIds = new Set(myProducts.map(p => p.id));
+      if (Array.isArray(o.items) && o.items.some(it => it.sellerId === currentUser.uid || myIds.has(it.id))) return true;
+      return false;
+    }
+
+    function orderStatusInfo(o) {
+      const s = clean(o.status || '');
+      if (/(entregad|complet)/.test(s)) return { key: 'entregado', label: 'Entregado', cls: 'ok' };
+      if (/(cancel|rechaz|reembol)/.test(s)) return { key: 'cancelado', label: 'Cancelado', cls: 'bad' };
+      if (o.trackingNumber || /(enviad|camino|guia|tr[aá]nsito)/.test(s)) return { key: 'enviado', label: 'Guía lista', cls: 'ok' };
+      return { key: 'pendiente', label: 'Por enviar', cls: '' };
+    }
+
+    function myAmountInOrder(o) {
+      if (!Array.isArray(o.items) || !o.items.length) return Number(o.total) || 0;
+      const myIds = new Set(myProducts.map(p => p.id));
+      const mine = o.items.filter(it => it.sellerId === currentUser.uid || myIds.has(it.id) || o.sellerId === currentUser.uid);
+      const list = mine.length ? mine : o.items;
+      return list.reduce((s, it) => s + (Number(it.amount) || (Number(it.price) || 0) * (Number(it.qty) || 1)), 0);
+    }
+
+    function timeAgo(ms) {
+      if (!ms) return 'Reciente';
+      const mins = Math.max(1, Math.floor((Date.now() - ms) / 60000));
+      if (mins < 60) return `Hace ${mins} min`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `Hace ${hrs} h`;
+      const days = Math.floor(hrs / 24);
+      return `Hace ${days} día${days === 1 ? '' : 's'}`;
+    }
+
+    function renderAllViews() {
+      renderKPIs();
+      renderOrders();
+      renderProductsList();
+    }
+
+    function renderKPIs() {
+      const now = new Date();
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+      const validOrders = myOrders.filter(o => orderStatusInfo(o).key !== 'cancelado');
+
+      const monthSales = validOrders.filter(o => orderTime(o) >= monthStart).reduce((s, o) => s + myAmountInOrder(o), 0);
+      const totalSales = validOrders.reduce((s, o) => s + myAmountInOrder(o), 0);
+      const pendingOrders = validOrders.filter(o => orderStatusInfo(o).key === 'pendiente');
+      const escrow = validOrders.filter(o => orderStatusInfo(o).key !== 'entregado').reduce((s, o) => s + myAmountInOrder(o), 0);
+      const released = validOrders.filter(o => orderStatusInfo(o).key === 'entregado').reduce((s, o) => s + myAmountInOrder(o), 0);
+      const activeProds = myProducts.filter(p => p.available !== false && (typeof p.stock !== 'number' || p.stock > 0));
+
+      $('kpiSales').textContent = `${money(monthSales).replace(/\.00$/, '')} MXN`;
+      $('kpiPending').textContent = `${pendingOrders.length} por enviar`;
+      $('kpiWarnDot').hidden = pendingOrders.length === 0;
+      $('bellDot').hidden = pendingOrders.length === 0;
+      $('kpiPendingSub').textContent = pendingOrders.length ? 'Requieren guía o preparación' : 'Todo al día';
+      $('kpiProducts').textContent = `${activeProds.length} artículo${activeProds.length === 1 ? '' : 's'}`;
+      $('kpiProductsSub').textContent = `${myProducts.length} publicados en total`;
+      $('kpiEscrow').textContent = `${money(escrow).replace(/\.00$/, '')} MXN`;
+
+      $('ganTotal').textContent = `${money(totalSales).replace(/\.00$/, '')} MXN`;
+      $('ganPending').textContent = `${money(escrow).replace(/\.00$/, '')} MXN`;
+      $('ganReady').textContent = `${money(released).replace(/\.00$/, '')} MXN`;
+    }
+
+    function orderCardHtml(o, full = false) {
+      const st = orderStatusInfo(o);
+      const firstItem = Array.isArray(o.items) && o.items[0] ? o.items[0] : null;
+      const matchedProd = firstItem ? myProducts.find(p => p.id === firstItem.id) : null;
+      const thumb = matchedProd && hasImg(matchedProd.image) ? `<img src="${esc(matchedProd.image)}" alt="">` : '<span>#</span>';
+      const folio = o.folio || o.id.slice(0, 7).toUpperCase();
+      const variant = [firstItem?.size && `Talla ${firstItem.size}`, firstItem?.color && !String(firstItem.color).startsWith('@') && firstItem.color].filter(Boolean).join(' · ');
+      const amt = myAmountInOrder(o);
+      const titleLine = `#${esc(folio)}${variant ? ` · ${esc(variant)}` : ''} · ${money(amt).replace(/\.00$/, '')} MXN`;
+      const prodLine = `${esc(firstItem?.name || 'Pedido ASTOZ')}${Array.isArray(o.items) && o.items.length > 1 ? ` (+${o.items.length - 1})` : ''} · ${timeAgo(orderTime(o))}`;
+
+      const details = full ? `
+        <div class="ord-meta">
+          <div><b>Cliente:</b> ${esc(o.name || 'Cliente')} ${o.phone ? `· ${esc(o.phone)}` : ''}</div>
+          ${o.address ? `<div><b>Entrega:</b> ${esc(o.address)}</div>` : ''}
+          ${o.trackingNumber ? `<div><b>Guía (${esc(o.carrier || 'Paquetería')}):</b> ${esc(o.trackingNumber)}</div>` : ''}
+        </div>
+        <div class="ord-actions">
+          ${st.key === 'pendiente' ? `<button type="button" class="sm-btn dark" data-open-guide="${esc(o.id)}">Asignar guía</button>` : ''}
+          ${st.key === 'enviado' ? `<button type="button" class="sm-btn dark" data-mark-done="${esc(o.id)}">Marcar entregado</button>` : ''}
+          ${o.phone ? `<a class="sm-btn" target="_blank" rel="noopener" href="https://wa.me/${esc(String(o.phone).replace(/\D/g, ''))}?text=${encodeURIComponent(`Hola ${o.name || ''}, te escribimos de ${vendorDoc?.storeName || 'ASTOZ'} sobre tu pedido #${folio}.`)}">WhatsApp cliente</a>` : ''}
+        </div>` : '';
+
+      return `<article class="ord-card">
+        <div class="ord-top">
+          <div class="ord-thumb">${thumb}</div>
+          <div class="ord-info">
+            <strong>${titleLine}</strong>
+            <small>${prodLine}</small>
+          </div>
+          <span class="st-pill ${st.cls}">${st.label}</span>
+        </div>
+        ${details}
+      </article>`;
+    }
+
+    function renderOrders() {
+      const recentBox = $('recentOrders');
+      const allBox = $('allOrdersList');
+      const ganBox = $('ganList');
+
+      if (recentBox) {
+        recentBox.innerHTML = myOrders.length
+          ? myOrders.slice(0, 3).map(o => orderCardHtml(o, false)).join('')
+          : '<div class="empty-box"><strong>Sin pedidos todavía</strong>Cuando un cliente compre en tu tienda aparecerá aquí al instante.</div>';
+      }
+
+      const filtered = myOrders.filter(o => filterOrd === 'todos' || orderStatusInfo(o).key === filterOrd);
+      if ($('ordCountLabel')) $('ordCountLabel').textContent = `${filtered.length} pedido${filtered.length === 1 ? '' : 's'}`;
+      if (allBox) {
+        allBox.innerHTML = filtered.length
+          ? filtered.map(o => orderCardHtml(o, true)).join('')
+          : '<div class="empty-box"><strong>No hay pedidos en esta pestaña</strong></div>';
+      }
+
+      if (ganBox) {
+        const valid = myOrders.filter(o => orderStatusInfo(o).key !== 'cancelado').slice(0, 10);
+        ganBox.innerHTML = valid.length
+          ? valid.map(o => orderCardHtml(o, false)).join('')
+          : '<div class="empty-box"><strong>Aún no tienes movimientos</strong>Tus ventas aparecerán desglosadas aquí.</div>';
+      }
+    }
+
+    function renderProductsList() {
+      const q = clean($('prodSearch')?.value || '');
+      const list = myProducts.filter(p => {
+        if (filterDept === 'Packs') { if (!p.pack) return false; }
+        else if (filterDept !== 'Todos' && deptOf(p) !== filterDept) return false;
+        if (q && !clean([p.name, p.department, p.category, (p.sizes || []).join(' ')].join(' ')).includes(q)) return false;
+        return true;
+      });
+
+      if ($('prodCountLabel')) $('prodCountLabel').textContent = `${list.length} artículo${list.length === 1 ? '' : 's'}`;
+      const grid = $('vprodGrid');
+      if (!grid) return;
+
+      if (!list.length) {
+        grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1"><strong>No hay productos aquí</strong>Toca <b>+ Subir producto</b> para publicar en ${esc(filterDept === 'Todos' ? 'tu tienda' : filterDept)}.</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const dept = deptOf(p);
+        const paused = p.available === false;
+        const sizesTxt = Array.isArray(p.sizes) && p.sizes.length ? `Tallas: ${p.sizes.join(', ')}` : p.pack ? (p.choose ? `Arma tu pack (${p.pieces} pzas)` : `Pack armado (${p.pieces} pzas)`) : '';
+        return `<article class="vprod-card${paused ? ' paused' : ''}">
+          <div class="vprod-top">
+            <div class="vprod-img">${hasImg(p.image) ? `<img src="${esc(p.image)}" alt="">` : 'Sin foto'}</div>
+            <div class="vprod-info">
+              <span class="vprod-dept">${esc(dept)}${paused ? ' · Pausado' : ''}</span>
+              <h3>${esc(p.name)}</h3>
+              <div class="vprod-price">${money(p.price).replace(/\.00$/, '')} MXN</div>
+              <div class="vprod-meta">Stock: <b>${typeof p.stock === 'number' ? p.stock : '∞'}</b>${sizesTxt ? ` · ${esc(sizesTxt)}` : ''}</div>
+            </div>
+          </div>
+          <div class="vprod-foot">
+            <button type="button" class="sm-btn dark" data-edit-prod="${esc(p.id)}">Editar</button>
+            <button type="button" class="sm-btn" data-toggle-prod="${esc(p.id)}">${paused ? 'Activar' : 'Pausar'}</button>
+            <button type="button" class="sm-btn bad" data-del-prod="${esc(p.id)}">Eliminar</button>
+          </div>
+        </article>`;
+      }).join('');
+    }
+
+    // ==================== NAVEGACIÓN DEL PANEL ====================
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('on', p.id === 'tab-' + tab));
+      document.querySelectorAll('#deskTabs [data-tab], #mobTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+      scrollTo(0, 0);
+    }
+
+    document.addEventListener('click', e => {
+      const tb = e.target.closest('[data-tab]');
+      if (tb) return switchTab(tb.dataset.tab);
+      const gt = e.target.closest('[data-go-tab]');
+      if (gt) return switchTab(gt.dataset.goTab);
+
+      const jd = e.target.closest('[data-jump-dept]');
+      if (jd) {
+        filterDept = jd.dataset.jumpDept;
+        document.querySelectorAll('#prodDeptPills .cat-pill').forEach(b => b.classList.toggle('on', b.dataset.fdept === filterDept));
+        renderProductsList();
+        switchTab('productos');
+        return;
+      }
+
+      const fd = e.target.closest('[data-fdept]');
+      if (fd) {
+        filterDept = fd.dataset.fdept;
+        document.querySelectorAll('#prodDeptPills .cat-pill').forEach(b => b.classList.toggle('on', b.dataset.fdept === filterDept));
+        renderProductsList();
+        return;
+      }
+
+      const fo = e.target.closest('[data-ford]');
+      if (fo) {
+        filterOrd = fo.dataset.ford;
+        document.querySelectorAll('#ordFilterPills .cat-pill').forEach(b => b.classList.toggle('on', b.dataset.ford === filterOrd));
+        renderOrders();
+      }
+    });
+
+    $('prodSearch')?.addEventListener('input', renderProductsList);
+    $('notifBtn')?.addEventListener('click', () => switchTab('pedidos'));
+    $('profileBtn')?.addEventListener('click', () => { refreshBioUI(); openModal('profileModal'); });
+    $('copyStoreLinkBtn')?.addEventListener('click', async () => {
+      const url = `${location.origin}/#tienda/${encodeURIComponent(vendorDoc?.storeName || '')}`;
+      try { await navigator.clipboard.writeText(url); toast('Enlace de tu tienda copiado.'); } catch { toast(url); }
+    });
+
+    // ==================== ALTA / EDICIÓN DE PRODUCTOS (TALLAS Y PACKS) ====================
+    function renderColorInputs(selected = []) {
+      const box = $('pColorsBox'), list = $('pColorsList');
+      if (!storeColors.length) { box.hidden = true; return; }
+      box.hidden = false;
+      list.innerHTML = storeColors.map(c => `
+        <label class="color-chip">
+          <input type="checkbox" name="colors" value="${esc(c.name)}"${selected.includes(c.name) ? ' checked' : ''}>
+          <span><i style="background:${esc(c.hex)}"></i>${esc(c.name)}</span>
+        </label>`).join('');
+    }
+
+    function syncDeptFields(existingSizeStock = null) {
+      const dept = $('pDept').value;
+      const isRopa = dept === 'Ropa';
+      const isZapato = dept === 'Zapatos';
+      const isSticker = dept === 'Stickers';
+
+      $('pSizesBox').hidden = !(isRopa || isZapato);
+      $('pStockGroup').hidden = (isRopa || isZapato);
+      $('pStock').required = !(isRopa || isZapato);
+      $('pStickerBox').hidden = !isSticker;
+
+      if (isRopa || isZapato) {
+        const list = isRopa ? ROPA_SIZES : ZAPATO_SIZES;
+        $('pSizesLabel').textContent = isZapato
+          ? 'Existencias por número MX (deja en 0 los agotados)'
+          : 'Existencias por talla (deja en 0 las agotadas)';
+        $('pSizesGrid').innerHTML = list.map(sz => {
+          const val = existingSizeStock && typeof existingSizeStock[sz] === 'number' ? existingSizeStock[sz] : 0;
+          return `<div class="sz-cell"><label>${esc(sz)}</label><input type="number" min="0" max="999" data-sz="${esc(sz)}" value="${val}"></div>`;
+        }).join('');
+      }
+      syncPackFields();
+    }
+
+    function syncPackFields() {
+      const isSticker = $('pDept').value === 'Stickers';
+      const type = $('pPackType').value;
+      $('pPiecesGroup').hidden = !(isSticker && type !== 'single');
+    }
+
+    $('pDept').addEventListener('change', () => syncDeptFields(null));
+    $('pPackType').addEventListener('change', syncPackFields);
+
+    async function compressImage(file) {
+      const img = await createImageBitmap(file);
+      for (let size = 1200; size >= 600; size -= 200) {
+        const scale = Math.min(1, size / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const data = canvas.toDataURL('image/jpeg', 0.82);
+        if (data.length < 850000) return data;
+      }
+      throw new Error('Imagen demasiado pesada');
+    }
+
+    $('pFile').addEventListener('change', async e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        currentImageData = await compressImage(f);
+        $('pImgPreview').src = currentImageData;
+        $('pImgPreview').hidden = false;
+      } catch {
+        toast('No pudimos procesar la imagen. Prueba con otra foto.');
+      }
+    });
+
+    function openProductForm(p = null) {
+      showMsg('prodMsg', '');
+      $('prodForm').reset();
+      $('pId').value = p?.id || '';
+      $('prodModalTitle').textContent = p ? 'Editar producto' : 'Subir producto';
+      currentImageData = p?.image || '';
+      $('pImgPreview').src = currentImageData;
+      $('pImgPreview').hidden = !hasImg(currentImageData);
+
+      const dept = p ? deptOf(p) : (filterDept !== 'Todos' && filterDept !== 'Packs' ? filterDept : 'Ropa');
+      $('pDept').value = dept;
+      $('pName').value = p?.name || '';
+      $('pCat').value = p?.category || '';
+      $('pPrice').value = p?.price ?? '';
+      $('pStock').value = typeof p?.stock === 'number' ? p.stock : 10;
+      $('pWhole').value = p?.wholesalePrice || '';
+      $('pPackType').value = p?.pack ? (p.choose ? 'choose' : 'ready') : 'single';
+      $('pPieces').value = p?.pieces || 5;
+      $('pDetails').value = p?.details || '';
+      $('pAvail').checked = p ? p.available !== false : true;
+
+      syncDeptFields(p?.sizeStock || null);
+      renderColorInputs(p?.colors || []);
+      openModal('prodModal');
+    }
+
+    $('openNewProdBtn').addEventListener('click', () => openProductForm(null));
+
+    $('prodForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      showMsg('prodMsg', '');
+      const btn = $('pSaveBtn');
+      const id = $('pId').value.trim();
+      const dept = $('pDept').value;
+      const name = $('pName').value.trim();
+      const price = Number($('pPrice').value);
+
+      if (!name || !price || price <= 0) return showMsg('prodMsg', 'Revisa el nombre y el precio del producto.', 'err');
+
+      const sizes = [];
+      const sizeStock = {};
+      let stock = Math.max(0, Math.floor(Number($('pStock').value) || 0));
+
+      if (dept === 'Ropa' || dept === 'Zapatos') {
+        let sum = 0;
+        document.querySelectorAll('#pSizesGrid [data-sz]').forEach(inp => {
+          const qty = Math.max(0, Math.floor(Number(inp.value) || 0));
+          if (qty > 0) {
+            sizes.push(inp.dataset.sz);
+            sizeStock[inp.dataset.sz] = qty;
+            sum += qty;
+          }
+        });
+        if (!sizes.length) return showMsg('prodMsg', 'Indica existencias (mayor a 0) en al menos una talla.', 'err');
+        stock = sum;
+      }
+
+      const selectedColors = [...document.querySelectorAll('#pColorsList input:checked')].map(i => i.value);
+      const packType = dept === 'Stickers' ? $('pPackType').value : 'single';
+      const isPack = packType !== 'single';
+      const pieces = isPack ? Math.max(2, Math.floor(Number($('pPieces').value) || 5)) : 0;
+      const wholesalePrice = dept === 'Stickers' ? Math.max(0, Number($('pWhole').value) || 0) : 0;
+
+      const payload = {
+        name,
+        department: dept,
+        category: $('pCat').value.trim() || (isPack ? 'Paquetes' : dept),
+        price,
+        stock,
+        available: $('pAvail').checked,
+        details: $('pDetails').value.trim(),
+        image: currentImageData || '',
+        sizes,
+        sizeStock,
+        colors: selectedColors,
+        wholesalePrice: wholesalePrice > 0 && wholesalePrice < price ? wholesalePrice : 0,
+        pack: isPack,
+        choose: packType === 'choose',
+        pieces: isPack ? pieces : 0,
+        seller: vendorDoc?.storeName || 'Mi Tienda',
+        sellerId: currentUser.uid,
+        pending: false,
+        updatedAt: serverTimestamp()
+      };
+
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+      try {
+        if (id) {
+          await updateDoc(doc(db, 'products', id), payload);
+          toast('Producto actualizado.');
+        } else {
+          payload.createdAt = serverTimestamp();
+          await addDoc(collection(db, 'products'), payload);
+          toast('Producto publicado en ASTOZ.');
+        }
+        closeModal('prodModal');
+      } catch (err) {
+        console.error('Guardar producto:', err);
+        showMsg('prodMsg', 'No pudimos guardar el producto. Verifica los permisos en Firestore.', 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Guardar producto';
+      }
+    });
+
+    // Acciones en tarjetas de productos y pedidos
+    document.addEventListener('click', async e => {
+      const ed = e.target.closest('[data-edit-prod]');
+      if (ed) {
+        const p = myProducts.find(x => x.id === ed.dataset.editProd);
+        if (p) openProductForm(p);
+        return;
+      }
+      const tg = e.target.closest('[data-toggle-prod]');
+      if (tg) {
+        const p = myProducts.find(x => x.id === tg.dataset.toggleProd);
+        if (!p) return;
+        try {
+          await updateDoc(doc(db, 'products', p.id), { available: p.available === false, updatedAt: serverTimestamp() });
+          toast(p.available === false ? 'Producto reactivado.' : 'Producto pausado.');
+        } catch { toast('No se pudo cambiar el estado.'); }
+        return;
+      }
+      const dl = e.target.closest('[data-del-prod]');
+      if (dl) {
+        if (!confirm('¿Eliminar este producto de tu catálogo?')) return;
+        try {
+          await deleteDoc(doc(db, 'products', dl.dataset.delProd));
+          toast('Producto eliminado.');
+        } catch { toast('No se pudo eliminar.'); }
+        return;
+      }
+
+      const og = e.target.closest('[data-open-guide]');
+      if (og) {
+        const o = myOrders.find(x => x.id === og.dataset.openGuide);
+        if (!o) return;
+        $('gOrderId').value = o.id;
+        $('gOrderInfo').textContent = `Pedido #${o.folio || o.id.slice(0, 7).toUpperCase()} · ${o.name || 'Cliente'}`;
+        $('gTrack').value = o.trackingNumber || '';
+        if (o.carrier) $('gCarrier').value = o.carrier;
+        openModal('guideModal');
+        return;
+      }
+
+      const md = e.target.closest('[data-mark-done]');
+      if (md) {
+        if (!confirm('¿Confirmar que el cliente ya recibió este pedido?')) return;
+        try {
+          await updateDoc(doc(db, 'orders', md.dataset.markDone), { status: 'Entregado', deliveredAt: serverTimestamp() });
+          toast('Pedido marcado como entregado.');
+        } catch { toast('No se pudo actualizar el pedido.'); }
+      }
+    });
+
+    $('guideForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = $('gOrderId').value;
+      const carrier = $('gCarrier').value;
+      const trackingNumber = $('gTrack').value.trim();
+      try {
+        await updateDoc(doc(db, 'orders', id), {
+          carrier,
+          trackingNumber,
+          status: 'Enviado',
+          shippedAt: serverTimestamp()
+        });
+        closeModal('guideModal');
+        toast('Guía guardada y pedido marcado como enviado.');
+      } catch {
+        toast('No pudimos guardar la guía. Revisa permisos en Firestore.');
+      }
+    });
+
+    // ==================== DATOS BANCARIOS Y PERFIL ====================
+    $('bankForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      showMsg('bankMsg', '');
+      const bankInfo = {
+        bank: $('bankName').value.trim(),
+        holder: $('bankHolder').value.trim(),
+        clabe: $('bankClabe').value.trim()
+      };
+      try {
+        await setDoc(doc(db, 'vendors', currentUser.uid), { bankInfo, updatedAt: serverTimestamp() }, { merge: true });
+        if (vendorDoc) vendorDoc.bankInfo = bankInfo;
+        showMsg('bankMsg', 'Datos bancarios guardados correctamente.', 'ok');
+      } catch {
+        showMsg('bankMsg', 'No pudimos guardar tus datos bancarios.', 'err');
+      }
+    });
+
+    $('storeEditForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const storeName = $('seName').value.trim();
+      const phone = $('sePhone').value.trim();
+      const pickupAddress = $('sePickup').value.trim();
+      try {
+        await setDoc(doc(db, 'vendors', currentUser.uid), { storeName, phone, pickupAddress, updatedAt: serverTimestamp() }, { merge: true });
+        if (vendorDoc) Object.assign(vendorDoc, { storeName, phone, pickupAddress });
+        $('hdrStoreName').textContent = storeName;
+        $('profStoreTitle').textContent = storeName;
+        $('profileBtn').textContent = storeName.slice(0, 2).toUpperCase() || 'ST';
+        $('profPublicLink').href = `/#tienda/${encodeURIComponent(storeName)}`;
+        toast('Datos de tu tienda actualizados.');
+      } catch {
+        toast('No pudimos guardar los cambios.');
+      }
+    });
+
+    // ==================== SKYDROPX (COTIZAR Y RASTREAR) ====================
+    $('quoteForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const payload = Object.fromEntries(new FormData(e.target));
+      payload.pieces = Number(payload.pieces) || 1;
+      const box = $('quoteResult');
+      box.innerHTML = '<div class="msg-box">Cotizando tarifas en Skydropx...</div>';
+      try {
+        const res = await fetch('/api/skydropx/quote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.rates?.length) throw new Error(data.error || 'Sin cobertura');
+        box.innerHTML = '<div style="display:grid;gap:8px;margin-top:12px">' + data.rates.slice(0, 5).map(r => `
+          <div class="ord-card" style="padding:11px 14px">
+            <div class="ord-top">
+              <div class="ord-info">
+                <strong>${esc(r.provider || r.carrier || 'Paquetería')} · ${esc(r.service || 'Estándar')}</strong>
+                <small>${r.days ? `Entrega estimada: ${r.days} días` : 'Cobertura nacional'}</small>
+              </div>
+              <span class="st-pill soft">${money(r.price)} MXN</span>
+            </div>
+          </div>`).join('') + '</div>';
+      } catch (err) {
+        box.innerHTML = `<div class="msg-box err">${esc(err.message || 'No pudimos cotizar ese código postal.')}</div>`;
+      }
+    });
+
+    $('vTrackForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const num = $('vtNum').value.trim();
+      const car = $('vtCar').value;
+      const box = $('vTrackResult');
+      box.innerHTML = '<div class="msg-box">Consultando guía en Skydropx...</div>';
+      try {
+        const res = await fetch(`/api/skydropx/track?tracking_number=${encodeURIComponent(num)}&carrier=${encodeURIComponent(car)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'No encontrada');
+        box.innerHTML = `<div class="msg-box ok"><strong>${esc(car)} · ${esc(data.status_label || 'En proceso')}</strong><br>${esc(data.last_event || 'Sin movimientos recientes.')}</div>`;
+      } catch (err) {
+        box.innerHTML = `<div class="msg-box err">${esc(err.message || 'No pudimos rastrear esa guía.')}</div>`;
+      }
+    });
+  </script>
+</body>
+</html>
