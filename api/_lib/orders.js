@@ -21,6 +21,11 @@ async function release(tx, ref, order, by) {
       mine.forEach(i => { if (i.color && i.color in cs) cs[i.color] = (Number(cs[i.color]) || 0) + Number(i.qty || 0); });
       upd.colorStock = cs;
     }
+    if (data.sizeStock && typeof data.sizeStock === 'object') {
+      const ss = { ...data.sizeStock };
+      mine.forEach(i => { if (i.size && i.size in ss) ss[i.size] = (Number(ss[i.size]) || 0) + Number(i.qty || 0); });
+      upd.sizeStock = ss;
+    }
     if (Object.keys(upd).length) tx.update(p.ref, upd);
   });
   tx.update(ref, { status: 'cancelado', cancelledBy: by, ...(order.stockDeducted && { stockDeducted: false }) });

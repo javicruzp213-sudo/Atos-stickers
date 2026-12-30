@@ -671,6 +671,8 @@ $('productForm').onsubmit = async e => {
       category: f.category.value.trim(),
       colors: selectedColors(),
       ...(old?.sellerId && { sellerId: old.sellerId }), ...(old?.pending && { pending: true }),
+      // tallas y sección las pone el panel de vendedor: editar aquí no debe borrarlas
+      ...(old?.department && { department: old.department }), ...(old?.sizes && { sizes: old.sizes }), ...(old?.sizeStock && { sizeStock: old.sizeStock }), ...(old?.createdAt && { createdAt: old.createdAt }),
       image: f.file.files[0] ? await compress(f.file.files[0]) : old?.image || ''
     });
     if (!old) announce(ref.id);
@@ -747,6 +749,7 @@ async function applyStock(o, status) {
       if (typeof data.stock === 'number') upd.stock = Math.max(0, data.stock + n);
       const color = itemColor(i, data);
       if (color && data.colorStock && color in data.colorStock) upd.colorStock = { ...data.colorStock, [color]: Math.max(0, (Number(data.colorStock[color]) || 0) + n) };
+      if (i.size && data.sizeStock && i.size in data.sizeStock) upd.sizeStock = { ...data.sizeStock, [i.size]: Math.max(0, (Number(data.sizeStock[i.size]) || 0) + n) };
       if (Object.keys(upd).length) tx.update(ref, upd);
     });
   }

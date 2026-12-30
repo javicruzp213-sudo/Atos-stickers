@@ -80,20 +80,24 @@ module.exports = async (req, res) => {
       return res.status(200).json({ code, percent: Number(c.data().percent) });
     }
     if (!Array.isArray(b.items) || !b.items.length || b.items.length > 40) throw fail(400, 'Carrito no válido');
-    const items = b.items.map(i => ({ id: String(i.id || ''), qty: Math.floor(Number(i.qty)), color: String(i.color || '').slice(0, String(i.color || '').startsWith('@') ? 700 : 24) }));
-    if (items.some(i => !/^[A-Za-z0-9_-]{1,60}$/.test(i.id) || !(i.qty >= 1 && i.qty <= 1000)) || new Set(items.map(i => i.id + '|' + i.color)).size !== items.length) throw fail(400, 'Carrito no válido');
+    const items = b.items.map(i => ({ id: String(i.id || ''), qty: Math.floor(Number(i.qty)), color: String(i.color || '').slice(0, String(i.color || '').startsWith('@') ? 700 : 24), size: String(i.size || '').trim().slice(0, 12) }));
+    if (items.some(i => !/^[A-Za-z0-9_-]{1,60}$/.test(i.id) || !(i.qty >= 1 && i.qty <= 1000)) || new Set(items.map(i => i.id + '|' + i.color + '|' + i.size)).size !== items.length) throw fail(400, 'Carrito no válido');
     if (!text(b.name, 80) || !/^[0-9 +]{10,16}$/.test(b.phone || '') || !text(b.address, 150)) throw fail(400, 'Faltan datos del pedido');
     const email = typeof b.email === 'string' ? b.email.trim() : '';
     if (email && (email.length > 120 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))) throw fail(400, 'Correo no válido');
 
     await sweep(); // libera lo apartado por pedidos abandonados antes de revisar el stock
     const d = db();
+    // Un paquete sin su lista de stickers (pack: true) se cobra como producto normal
+    const doc = sn => { const p = sn.data(); if (!p.pack || Array.isArray(p.pack)) return p; const { pack, choose, ...rest } = p; return rest; };
+    const sizesOf = p => Array.isArray(p.sizes) ? p.sizes.map(s => String(s).trim()).filter(Boolean) : [];
+    const perSize = p => p.sizeStock && typeof p.sizeStock === 'object' && Object.keys(p.sizeStock).length > 0 && sizesOf(p).length > 0;
     const sSnap = await d.doc('settings/store').get();
     const cfg = { ...DEFAULTS, ...(sSnap.exists ? sSnap.data() : {}) };
     const ids = [...new Set(items.map(i => i.id))];
     // Los paquetes apartan las piezas de cada sticker que incluyen: también hay que leer esos
     const first = await d.getAll(...ids.map(id => d.doc(`products/${id}`)));
-    const all = [...new Set([...ids, ...first.flatMap(sn => (sn.exists && sn.data().pack || []).map(x => String(x.id)))])];
+    const all = [...new Set([...ids, ...first.flatMap(sn => (sn.exists && doc(sn).pack || []).map(x => String(x.id)))])];
     const refs = all.map(id => d.doc(`products/${id}`));
     // El stock se cuenta por sticker (sumando colores); el mayoreo, por tienda (sumando sus diseños con precio de mayoreo)
     let planMap = null;
@@ -106,14 +110,17 @@ module.exports = async (req, res) => {
     };
     const build = snaps => {
       const byId = Object.fromEntries(snaps.map(sn => [sn.id, sn]));
-      const get = id => byId[id]?.exists ? byId[id].data() : null;
-      const total = {}, byColor = {};
+      const get = id => byId[id]?.exists ? doc(byId[id]) : null;
+      const total = {}, byColor = {}, bySize = {};
       // piezas que se apartan de cada sticker: las sueltas más las que van dentro de paquetes
       const need = (id, color, qty) => { total[id] = (total[id] || 0) + qty; if (color) byColor[`${id}|${color}`] = (byColor[`${id}|${color}`] || 0) + qty; };
       items.forEach(i => {
         const p = get(i.id);
         if (!p || !p.available) throw fail(409, 'Un sticker de tu carrito ya no está disponible.');
-        if (!p.pack) return need(i.id, i.color, i.qty);
+        if (!p.pack) {
+          if (i.size) bySize[`${i.id}|${i.size}`] = (bySize[`${i.id}|${i.size}`] || 0) + i.qty;
+          return need(i.id, i.color, i.qty);
+        }
         partsOf(p, i.color).forEach(x => {
           const c = get(x.id);
           if (!c || !c.available || c.pending || c.pack || String(c.sellerId || '') !== String(p.sellerId || '')) throw fail(409, `"${p.name}" no está disponible por ahora.`);
@@ -129,18 +136,24 @@ module.exports = async (req, res) => {
         const [id, color] = key.split('|'), p = get(id), left = Number(p.colorStock?.[color]) || 0;
         if (perColor(p) && left < qty) throw fail(409, left > 0 ? `De "${p.name}" en ${color} solo quedan ${left}.` : `"${p.name}" en ${color} se agotó.`);
       }
+      for (const [key, qty] of Object.entries(bySize)) {
+        const [id, ...rest] = key.split('|'), size = rest.join('|'), p = get(id), left = Number(p.sizeStock?.[size]) || 0;
+        if (perSize(p) && left < qty) throw fail(409, left > 0 ? `De "${p.name}" en talla ${size} solo quedan ${left}.` : `"${p.name}" en talla ${size} se agotó.`);
+      }
       const byStore = {};
-      items.forEach(i => { const p = byId[i.id].data(); if (!p.pack && wsp(p, cfg.wholesaleGeneral) > 0) byStore[String(p.sellerId || '')] = (byStore[String(p.sellerId || '')] || 0) + i.qty; });
+      items.forEach(i => { const p = doc(byId[i.id]); if (!p.pack && wsp(p, cfg.wholesaleGeneral) > 0) byStore[String(p.sellerId || '')] = (byStore[String(p.sellerId || '')] || 0) + i.qty; });
       const lines = items.map(i => {
-        const p = byId[i.id].data();
+        const p = doc(byId[i.id]);
         const hasColors = Array.isArray(p.colors) && p.colors.length > 0;
         if (p.pending) throw fail(409, `"${p.name}" todavía no está disponible.`);
         if (planMap && p.sellerId && !(Number(planMap[p.sellerId]) > Date.now())) throw fail(409, `"${p.name}" no está disponible por ahora.`);
         if (hasColors && !p.colors.includes(i.color)) throw fail(409, `Elige un color disponible para "${p.name}".`);
+        const size = !p.pack && sizesOf(p).length ? i.size : '';
+        if (!p.pack && sizesOf(p).length && !sizesOf(p).includes(size)) throw fail(409, `Elige una talla disponible para "${p.name}".`);
         const { price: unit, wholesale } = p.pack ? { price: Number(p.price), wholesale: false } : price(p, byStore[String(p.sellerId || '')] || 0, Number(cfg.wholesaleMin), cfg.wholesaleGeneral);
         const inside = p.pack ? partsOf(p, i.color) : [];
         const pieces = p.pack ? inside.reduce((n, x) => n + x.qty, 0) : 1;
-        return { id: i.id, name: hasColors ? `${p.name} · ${i.color}` : String(p.name), color: hasColors ? i.color : '', qty: i.qty, price: unit, wholesale, amount: cents(unit * i.qty), sellerId: String(p.sellerId || ''), pieces,
+        return { id: i.id, name: [String(p.name), hasColors && i.color, size && `Talla ${size}`].filter(Boolean).join(' · '), size, color: hasColors ? i.color : '', qty: i.qty, price: unit, wholesale, amount: cents(unit * i.qty), sellerId: String(p.sellerId || ''), pieces,
           ...(p.pack && { parts: inside.map(x => ({ id: x.id, color: x.color || '', qty: x.qty })), contents: inside.map(x => `${x.qty}× ${get(x.id).name}${x.color ? ' ' + x.color : ''}`).join(', ') }) };
       });
       // Qué se actualiza en cada sticker: el total y, si lleva stock por color, el de cada color
@@ -152,6 +165,11 @@ module.exports = async (req, res) => {
           const cs = { ...p.colorStock };
           Object.entries(byColor).forEach(([key, qty]) => { const [pid, color] = key.split('|'); if (pid === id) cs[color] = (Number(cs[color]) || 0) - qty; });
           upd.colorStock = cs;
+        }
+        if (perSize(p)) {
+          const ss = { ...p.sizeStock };
+          Object.entries(bySize).forEach(([key, qty]) => { const [pid, ...rest] = key.split('|'), size = rest.join('|'); if (pid === id && size in ss) ss[size] = (Number(ss[size]) || 0) - qty; });
+          upd.sizeStock = ss;
         }
         return upd;
       });
@@ -213,7 +231,7 @@ module.exports = async (req, res) => {
     const order = {
       ...(email && { email }), folio, plan, due, name: b.name.trim(), phone: b.phone.trim(),
       address: (pickup ? 'Recoge en el local (pago en efectivo)' : [b.address.trim(), place || String(b.area).trim()].join(', ')).slice(0, 300),
-      items: pre.map(({ id, name, qty, price, color, sellerId, pieces, parts, contents }) => ({ id, name: parts ? `${name} (${contents})`.slice(0, 300) : name, qty, price, ...(color && { color }), ...(sellerId && { sellerId }), ...(parts && { pieces, parts }) })),
+      items: pre.map(({ id, name, qty, price, color, size, sellerId, pieces, parts, contents }) => ({ id, name: parts ? `${name} (${contents})`.slice(0, 300) : name, qty, price, ...(color && { color }), ...(size && { size }), ...(sellerId && { sellerId }), ...(parts && { pieces, parts }) })),
       sellerIds: [...new Set(pre.map(l => l.sellerId).filter(Boolean))],
       ...(coupon && { coupon: { ...coupon, discount } }),
       ...(pickup && { pickup: true, payMethod: 'efectivo', pickupLoc }),

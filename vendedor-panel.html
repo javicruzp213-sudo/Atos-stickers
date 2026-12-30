@@ -731,7 +731,7 @@ img { max-width: 100%; display: block; }
 .sec-row button:hover { color: var(--carbon); text-decoration: underline; }
 
 /* Lista de pedidos */
-.orders-list { display: grid; gap: 11px; margin-bottom: 24px; }
+.orders-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; margin-bottom: 24px; }
 .ord-card {
   background: var(--white);
   border: 1px solid var(--line);
@@ -1980,7 +1980,7 @@ img { max-width: 100%; display: block; }
           email: user.email || $('regEmail').value.trim(),
           phone,
           departments: depts,
-          status: 'pending',
+          status: 'revision',
           planPrice: 300,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp()
@@ -2062,7 +2062,7 @@ img { max-width: 100%; display: block; }
 
         const isApproved = hasActivePlan || vendorDoc.status === 'active' || existingProductsCount > 0;
         if (!isApproved) {
-          $('pendingTitle').textContent = `Solicitud de ${vendorDoc.storeName} en revisión`;
+          $('pendingTitle').textContent = vendorDoc.status === 'aprobado' ? `${vendorDoc.storeName} fue aprobada: falta activar tu plan` : `Solicitud de ${vendorDoc.storeName} en revisión`;
           $('pendingWaBtn').href = wa(`Hola ASTOZ, acabo de registrar mi tienda "${vendorDoc.storeName}" (${vendorDoc.email || user.email}) para activar el plan de $300/mes.`);
           showScreen('pending');
           return;
@@ -2169,6 +2169,9 @@ img { max-width: 100%; display: block; }
       if (/(entregad|complet)/.test(s)) return { key: 'entregado', label: 'Entregado', cls: 'ok' };
       if (/(cancel|rechaz|reembol)/.test(s)) return { key: 'cancelado', label: 'Cancelado', cls: 'bad' };
       if (o.trackingNumber || /(enviad|camino|guia|tr[aá]nsito)/.test(s)) return { key: 'enviado', label: 'Guía lista', cls: 'ok' };
+      // 'pendiente' = todavía no se paga (salvo efectivo al recoger): no se debe enviar
+      if (s === 'pendiente' && !o.pickup) return { key: 'sinpago', label: 'Sin pagar', cls: '' };
+      if (o.pickup) return { key: 'pendiente', label: 'Recoge en local', cls: '' };
       return { key: 'pendiente', label: 'Por enviar', cls: '' };
     }
 
@@ -2199,7 +2202,7 @@ img { max-width: 100%; display: block; }
     function renderKPIs() {
       const now = new Date();
       const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-      const validOrders = myOrders.filter(o => orderStatusInfo(o).key !== 'cancelado');
+      const validOrders = myOrders.filter(o => !['cancelado', 'sinpago'].includes(orderStatusInfo(o).key)); // solo pedidos pagados o en efectivo
 
       const monthSales = validOrders.filter(o => orderTime(o) >= monthStart).reduce((s, o) => s + myAmountInOrder(o), 0);
       const totalSales = validOrders.reduce((s, o) => s + myAmountInOrder(o), 0);
@@ -2228,7 +2231,7 @@ img { max-width: 100%; display: block; }
       const matchedProd = firstItem ? myProducts.find(p => p.id === firstItem.id) : null;
       const thumb = matchedProd && hasImg(matchedProd.image) ? `<img src="${esc(matchedProd.image)}" alt="">` : '<span>#</span>';
       const folio = o.folio || o.id.slice(0, 7).toUpperCase();
-      const variant = [firstItem?.size && `Talla ${firstItem.size}`, firstItem?.color && !String(firstItem.color).startsWith('@') && firstItem.color].filter(Boolean).join(' · ');
+      const variant = [firstItem?.size && `Talla ${firstItem.size}`, firstItem?.color && !String(firstItem.color).startsWith('@') && firstItem.color].filter(v => v && !String(firstItem.name || '').includes(v)).join(' · '); // el nombre ya la trae
       const amt = myAmountInOrder(o);
       const titleLine = `#${esc(folio)}${variant ? ` · ${esc(variant)}` : ''} · ${money(amt).replace(/\.00$/, '')} MXN`;
       const prodLine = `${esc(firstItem?.name || 'Pedido ASTOZ')}${Array.isArray(o.items) && o.items.length > 1 ? ` (+${o.items.length - 1})` : ''} · ${timeAgo(orderTime(o))}`;
@@ -2240,7 +2243,7 @@ img { max-width: 100%; display: block; }
           ${o.trackingNumber ? `<div><b>Guía (${esc(o.carrier || 'Paquetería')}):</b> ${esc(o.trackingNumber)}</div>` : ''}
         </div>
         <div class="ord-actions">
-          ${st.key === 'pendiente' ? `<button type="button" class="sm-btn dark" data-open-guide="${esc(o.id)}">Asignar guía</button>` : ''}
+          ${st.key === 'pendiente' && !o.pickup ? `<button type="button" class="sm-btn dark" data-open-guide="${esc(o.id)}">Asignar guía</button>` : ''}
           ${st.key === 'enviado' ? `<button type="button" class="sm-btn dark" data-mark-done="${esc(o.id)}">Marcar entregado</button>` : ''}
           ${o.phone ? `<a class="sm-btn" target="_blank" rel="noopener" href="https://wa.me/${esc(String(o.phone).replace(/\D/g, ''))}?text=${encodeURIComponent(`Hola ${o.name || ''}, te escribimos de ${vendorDoc?.storeName || 'ASTOZ'} sobre tu pedido #${folio}.`)}">WhatsApp cliente</a>` : ''}
         </div>` : '';
@@ -2596,7 +2599,7 @@ img { max-width: 100%; display: block; }
       if (md) {
         if (!confirm('¿Confirmar que el cliente ya recibió este pedido?')) return;
         try {
-          await updateDoc(doc(db, 'orders', md.dataset.markDone), { status: 'Entregado', deliveredAt: serverTimestamp() });
+          await updateDoc(doc(db, 'orders', md.dataset.markDone), { status: 'entregado', deliveredAt: serverTimestamp() });
           toast('Pedido marcado como entregado.');
         } catch { toast('No se pudo actualizar el pedido.'); }
       }
@@ -2611,7 +2614,7 @@ img { max-width: 100%; display: block; }
         await updateDoc(doc(db, 'orders', id), {
           carrier,
           trackingNumber,
-          status: 'Enviado',
+          status: 'enviado',
           shippedAt: serverTimestamp()
         });
         closeModal('guideModal');

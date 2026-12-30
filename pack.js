@@ -2,9 +2,15 @@
 import { money, esc } from './config.js';
 
 // Cuántos paquetes se pueden armar con el stock de sus stickers (null = sin límite)
+const clean = p => {
+  if (!p.pack || Array.isArray(p.pack)) return p;
+  const { pack, choose, ...rest } = p;
+  return rest;
+};
 export function withPacks(list) {
   const by = new Map(list.map(p => [p.id, p]));
-  return list.map(pk => {
+  // un paquete sin su lista de stickers (pack: true) se trata como producto normal: no debe tumbar el catálogo
+  return list.map(x => clean(x)).map(pk => {
     if (!pk.pack) return pk;
     if (pk.choose) {
       const total = pk.pack.reduce((t, part) => t + partStock(part, by.get(part.id)), 0);
