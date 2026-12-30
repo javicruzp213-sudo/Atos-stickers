@@ -214,3 +214,9 @@ body:has(#login:not([hidden])) #err:not(:empty), body:has(#gate:not([hidden])) #
 
 /* Mayoreo: una fila por sticker */
 .wsrow { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; } .wsrow span { flex: 1; min-width: 0; } .wsrow.all { font-weight: 700; border-bottom: 1px solid var(--ln); } #wsBtn { margin-bottom: 14px; }
+
+/* Admin viendo el panel de un vendedor: se ocultan las acciones que solo puede hacer el vendedor */
+#asBar { position: sticky; top: 0; z-index: 50; display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; padding: 10px 14px; background: #ffd84d; color: #101012; font-size: 14px; } #asBar a { color: #101012; font-weight: 800; }
+.asadmin [data-del], .asadmin [data-deposit], .asadmin [data-chat], .asadmin [data-plan], .asadmin [data-ship-go], .asadmin [data-t="ship"], .asadmin [data-go="ship"], .asadmin #pushCard, .asadmin #bioCard, .asadmin #installCard { display: none !important; }
+.asadmin [data-guide], .asadmin form[data-ship], .asadmin form[data-cash], .asadmin [data-box], .asadmin [data-out] { display: none !important; }
+.asadmin #helpTop, .asadmin #helpCard, .asadmin .card.install { display: none !important; }

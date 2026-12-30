@@ -2,7 +2,7 @@
 // con AES-256-GCM antes de guardarse. La clave (VENDOR_KEY) vive solo en Vercel; sin ella no se guarda nada.
 const { collected } = require('./money');
 const crypto = require('crypto');
-const { db, FieldValue, isAdmin, userFromToken } = require('./admin');
+const { db, FieldValue, isAdmin, userFromToken, isAdminUser } = require('./admin');
 const sendMail = require('./mail');
 const access = require('./access');
 
@@ -377,15 +377,23 @@ async function categories() {
   return [...new Set(snap.docs.map(d => d.data()).filter(p => !p.pending).map(p => String(p.category || '').trim()).filter(Boolean))].sort((a, z) => a.localeCompare(z, 'es'));
 }
 
+const ADMIN_VIEW = new Set(['me', 'products', 'orders', 'save', 'wholesale', 'cashstep']);
 async function panel(b) {
   const user = await userFromToken(b.idToken);
   if (!user) throw fail(401, 'Entra con tu correo y contraseña.');
-  const vref = db().doc(`vendors/${user.uid}`), vs = (await ensureException(user)) || await vref.get();
-  if (!vs.exists || vs.data().status !== 'aprobado') throw fail(403, 'Tu registro todavía no está aprobado.');
+  // "Ver su panel": un administrador ayuda a un vendedor, solo con las acciones de esta lista
+  const as = String(b.as || '');
+  if (as) {
+    if (!isAdminUser(user)) throw fail(403, 'Solo un administrador puede ver el panel de otro vendedor.');
+    if (!/^[A-Za-z0-9]{10,40}$/.test(as)) throw fail(400, 'Vendedor inválido');
+    if (!ADMIN_VIEW.has(b.action)) throw fail(403, 'Como administrador no puedes hacer esto en la cuenta de un vendedor. Lo hace el vendedor desde su sesión.');
+  }
+  const vref = db().doc(`vendors/${as || user.uid}`), vs = as ? await vref.get() : (await ensureException(user)) || await vref.get();
+  if (!vs.exists || vs.data().status !== 'aprobado') throw fail(403, as ? 'Ese vendedor todavía no está aprobado.' : 'Tu registro todavía no está aprobado.');
   if (b.action === 'bioOptions') return { challenge: access.newChallenge() };
   if (b.action === 'bioSave') return access.saveKey(user.uid, b);
   if (b.action === 'bioOff') { await access.removeKeys(user.uid); return { ok: true }; }
-  const vendor = vs.data(), uid = user.uid, commission = 0; // ASTOZ ya no cobra comisión: la renta mensual cubre el uso de la plataforma
+  const vendor = vs.data(), uid = as || user.uid, commission = 0; // ASTOZ ya no cobra comisión: la renta mensual cubre el uso de la plataforma
   const col = db().collection('products');
   const mine = async id => {
     if (!/^[A-Za-z0-9_-]{1,60}$/.test(String(id || ''))) throw fail(400, 'Producto inválido');
@@ -397,7 +405,7 @@ async function panel(b) {
   if (b.action === 'chat') return require('./chat').open(uid, 'v');
   if (b.action === 'chatSend') return require('./chat').send(uid, 'v', b.text, vendor.storeName);
   if (b.action === 'chatUnread') return { unread: await require('./chat').unread(uid) };
-  if (b.action === 'me') { remind(vref, vendor).catch(() => {}); return { categories: await categories().catch(() => []), storeName: vendor.storeName, commission, plan, cash: !!vendor.cashPickup, hasLoc: !!vendor.pickup }; }
+  if (b.action === 'me') { if (!as) remind(vref, vendor).catch(() => {}); return { categories: await categories().catch(() => []), storeName: vendor.storeName, commission, plan: as ? { ...plan, locked: false } : plan, cash: !!vendor.cashPickup, hasLoc: !!vendor.pickup }; }
   if (b.action === 'plan') {
     const st = (await db().doc('settings/store').get()).data() || {};
     return { plan, bank: { beneficiary: st.beneficiary || '', bank: st.bank || '', clabe: st.clabe || '' }, concept: `CUOTA ${vendor.storeName}`.slice(0, 40) };
@@ -412,7 +420,7 @@ async function panel(b) {
     await vref.update({ 'plan.accepted': true, 'plan.suspended': false, 'plan.proofPending': true, 'plan.proofId': id });
     return { ok: true };
   }
-  if (plan.locked) throw fail(402, 'Tu cuenta está en pausa por la cuota mensual. Paga para reactivarla.');
+  if (plan.locked && !as) throw fail(402, 'Tu cuenta está en pausa por la cuota mensual. Paga para reactivarla.');
   if (b.action === 'products') {
     const snap = await col.where('sellerId', '==', uid).get();
     const cfg = (await db().doc('settings/store').get()).data() || {};

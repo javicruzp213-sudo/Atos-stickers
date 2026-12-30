@@ -75,10 +75,13 @@ function balance(list) {
     ${pend > 0.009 && !(asked && Math.abs(asked.amount - pend) < 0.01) ? `<button class="lime" type="button" data-deposit="${esc(money(pend))}">${asked ? 'Actualizar solicitud' : 'Solicitar depósito'}</button>` : ''}</div>`;
 }
 
+// Un administrador entra con su cuenta a ?ver=<vendedor> para ayudarle; el servidor limita lo que puede hacer
+const AS = new URLSearchParams(location.search).get('ver') || '';
+if (AS) document.body.classList.add('asadmin');
 async function api(body) {
   const send = async force => {
     const u = auth.currentUser || curUser; if (!u) throw new Error('Tu sesión terminó. Entra de nuevo.');
-    return fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'vendorPanel', idToken: await u.getIdToken(force), ...body }) });
+    return fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'vendorPanel', idToken: await u.getIdToken(force), ...(AS && { as: AS }), ...body }) });
   };
   let res = await send(false);
   if (res.status === 401) res = await send(true).catch(() => res); // el token pudo caducar: se renueva y se reintenta una vez
@@ -118,6 +121,7 @@ onAuthStateChanged(auth, async user => {
   if (!user) return;
   try {
     const stale = () => my !== gen;
+    if (AS) return await enter(user, my); // ver el panel de un vendedor: sin registro ni huella propios
     const st = await fetch('/api/order/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'vendorStatus', idToken: await user.getIdToken() }) }).then(r => r.ok ? r.json() : { _fail: 1 }).catch(() => ({ _fail: 1 }));
     if (stale()) return;
     if (st._fail) { $('box').hidden = false; $('box').innerHTML = '<h2>No pudimos revisar tu estado</h2><p class="muted">Revisa tu conexión e intenta de nuevo.</p><button class="main" type="button" onclick="location.reload()">Reintentar</button>'; return; }
@@ -145,7 +149,14 @@ async function enter(user, my) {
     const pal = await getDoc(doc(db, 'settings', 'colors')).catch(() => null);
     palette = pal?.exists() ? pal.data().list || [] : [];
     if (me.plan.locked) return planScreen();
-    $('tabs').hidden = false; planBar(); show('home'); startLive(user.uid); if (location.hash === '#chat') show('chat'); else checkUnread();
+    $('tabs').hidden = false; if (!AS) planBar(); show('home'); startLive(AS || user.uid);
+    if (AS) return asBar();
+    if (location.hash === '#chat') show('chat'); else checkUnread();
+}
+
+function asBar() {
+  if ($('asBar')) return;
+  document.body.insertAdjacentHTML('afterbegin', `<div id="asBar">Viendo como admin: <b>${esc(me.storeName)}</b> <a href="/empresa.html">Salir</a></div>`);
 }
 
 // ---- Entrada: cuenta sin registro y código por correo ----

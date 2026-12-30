@@ -35,4 +35,6 @@ async function userFromToken(idToken) {
   } catch { return null; }
 }
 
-module.exports = { app, db: () => getFirestore(app()), FieldValue, isAdmin, userFromToken };
+const isAdminUser = u => !!u?.verified && CORREOS_AUTORIZADOS.includes(u.email);
+
+module.exports = { isAdminUser, app, db: () => getFirestore(app()), FieldValue, isAdmin, userFromToken };
