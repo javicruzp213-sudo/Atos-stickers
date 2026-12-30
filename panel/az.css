@@ -220,3 +220,4 @@ body:has(#login:not([hidden])) #err:not(:empty), body:has(#gate:not([hidden])) #
 .asadmin [data-del], .asadmin [data-deposit], .asadmin [data-chat], .asadmin [data-plan], .asadmin [data-ship-go], .asadmin [data-t="ship"], .asadmin [data-go="ship"], .asadmin #pushCard, .asadmin #bioCard, .asadmin #installCard { display: none !important; }
 .asadmin [data-guide], .asadmin form[data-ship], .asadmin form[data-cash], .asadmin [data-box], .asadmin [data-out] { display: none !important; }
 .asadmin #helpTop, .asadmin #helpCard, .asadmin .card.install { display: none !important; }
+#packBtn { margin-bottom: 14px; }

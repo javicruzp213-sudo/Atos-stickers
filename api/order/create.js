@@ -91,41 +91,58 @@ module.exports = async (req, res) => {
     const sSnap = await d.doc('settings/store').get();
     const cfg = { ...DEFAULTS, ...(sSnap.exists ? sSnap.data() : {}) };
     const ids = [...new Set(items.map(i => i.id))];
-    const refs = ids.map(id => d.doc(`products/${id}`));
+    // Los paquetes apartan las piezas de cada sticker que incluyen: también hay que leer esos
+    const first = await d.getAll(...ids.map(id => d.doc(`products/${id}`)));
+    const all = [...new Set([...ids, ...first.flatMap(sn => (sn.exists && sn.data().pack || []).map(x => String(x.id)))])];
+    const refs = all.map(id => d.doc(`products/${id}`));
     // El stock se cuenta por sticker (sumando colores); el mayoreo, por tienda (sumando sus diseños con precio de mayoreo)
     let planMap = null;
     const build = snaps => {
       const byId = Object.fromEntries(snaps.map(sn => [sn.id, sn]));
-      const total = {};
-      items.forEach(i => { total[i.id] = (total[i.id] || 0) + i.qty; });
-      for (const id of ids) {
-        const p = byId[id].exists ? byId[id].data() : null;
+      const get = id => byId[id]?.exists ? byId[id].data() : null;
+      const total = {}, byColor = {};
+      // piezas que se apartan de cada sticker: las sueltas más las que van dentro de paquetes
+      const need = (id, color, qty) => { total[id] = (total[id] || 0) + qty; if (color) byColor[`${id}|${color}`] = (byColor[`${id}|${color}`] || 0) + qty; };
+      items.forEach(i => {
+        const p = get(i.id);
         if (!p || !p.available) throw fail(409, 'Un sticker de tu carrito ya no está disponible.');
+        if (!p.pack) return need(i.id, i.color, i.qty);
+        p.pack.forEach(x => {
+          const c = get(x.id);
+          if (!c || !c.available || c.pending || c.pack || String(c.sellerId || '') !== String(p.sellerId || '')) throw fail(409, `"${p.name}" no está disponible por ahora.`);
+          need(x.id, x.color || '', x.qty * i.qty);
+        });
+      });
+      for (const id of Object.keys(total)) {
+        const p = get(id);
         if (typeof p.stock === 'number' && p.stock < total[id]) throw fail(409, p.stock > 0 ? `De "${p.name}" solo quedan ${p.stock}.` : `"${p.name}" se agotó.`);
       }
-      const byStore = {};
-      items.forEach(i => { const p = byId[i.id].data(); if (wsp(p, cfg.wholesaleGeneral) > 0) byStore[String(p.sellerId || '')] = (byStore[String(p.sellerId || '')] || 0) + i.qty; });
       const perColor = p => p.colorStock && typeof p.colorStock === 'object' && Array.isArray(p.colors) && p.colors.length;
+      for (const [key, qty] of Object.entries(byColor)) {
+        const [id, color] = key.split('|'), p = get(id), left = Number(p.colorStock?.[color]) || 0;
+        if (perColor(p) && left < qty) throw fail(409, left > 0 ? `De "${p.name}" en ${color} solo quedan ${left}.` : `"${p.name}" en ${color} se agotó.`);
+      }
+      const byStore = {};
+      items.forEach(i => { const p = byId[i.id].data(); if (!p.pack && wsp(p, cfg.wholesaleGeneral) > 0) byStore[String(p.sellerId || '')] = (byStore[String(p.sellerId || '')] || 0) + i.qty; });
       const lines = items.map(i => {
         const p = byId[i.id].data();
         const hasColors = Array.isArray(p.colors) && p.colors.length > 0;
         if (p.pending) throw fail(409, `"${p.name}" todavía no está disponible.`);
         if (planMap && p.sellerId && !(Number(planMap[p.sellerId]) > Date.now())) throw fail(409, `"${p.name}" no está disponible por ahora.`);
         if (hasColors && !p.colors.includes(i.color)) throw fail(409, `Elige un color disponible para "${p.name}".`);
-        if (perColor(p)) {
-          const left = Number(p.colorStock[i.color]) || 0;
-          if (left < i.qty) throw fail(409, left > 0 ? `De "${p.name}" en ${i.color} solo quedan ${left}.` : `"${p.name}" en ${i.color} se agotó.`);
-        }
-        const { price: unit, wholesale } = price(p, byStore[String(p.sellerId || '')] || 0, Number(cfg.wholesaleMin), cfg.wholesaleGeneral);
-        return { id: i.id, name: hasColors ? `${p.name} · ${i.color}` : String(p.name), color: hasColors ? i.color : '', qty: i.qty, price: unit, wholesale, amount: cents(unit * i.qty), sellerId: String(p.sellerId || '') };
+        const { price: unit, wholesale } = p.pack ? { price: Number(p.price), wholesale: false } : price(p, byStore[String(p.sellerId || '')] || 0, Number(cfg.wholesaleMin), cfg.wholesaleGeneral);
+        const pieces = p.pack ? p.pack.reduce((n, x) => n + x.qty, 0) : 1;
+        return { id: i.id, name: hasColors ? `${p.name} · ${i.color}` : String(p.name), color: hasColors ? i.color : '', qty: i.qty, price: unit, wholesale, amount: cents(unit * i.qty), sellerId: String(p.sellerId || ''), pieces,
+          ...(p.pack && { parts: p.pack.map(x => ({ id: x.id, color: x.color || '', qty: x.qty })), contents: p.pack.map(x => `${x.qty}× ${get(x.id).name}${x.color ? ' ' + x.color : ''}`).join(', ') }) };
       });
       // Qué se actualiza en cada sticker: el total y, si lleva stock por color, el de cada color
-      const updates = ids.map(id => {
-        const p = byId[id].data(), upd = {};
+      const updates = all.map(id => {
+        const p = get(id), upd = {};
+        if (!p || !total[id]) return upd;
         if (typeof p.stock === 'number') upd.stock = p.stock - total[id];
         if (perColor(p)) {
           const cs = { ...p.colorStock };
-          items.filter(i => i.id === id).forEach(i => { cs[i.color] = (Number(cs[i.color]) || 0) - i.qty; });
+          Object.entries(byColor).forEach(([key, qty]) => { const [pid, color] = key.split('|'); if (pid === id) cs[color] = (Number(cs[color]) || 0) - qty; });
           upd.colorStock = cs;
         }
         return upd;
@@ -135,7 +152,7 @@ module.exports = async (req, res) => {
     const planDoc = await d.doc('settings/vendorPlans').get().catch(() => null);
     planMap = planDoc && planDoc.exists ? planDoc.data().map || {} : null; // cuota mensual de vendedores
     const pre = build(await d.getAll(...refs)).lines;
-    const pieces = pre.reduce((n, l) => n + l.qty, 0);
+    const pieces = pre.reduce((n, l) => n + l.qty * l.pieces, 0);
     const subtotal = cents(pre.reduce((n, l) => n + l.amount, 0));
     const pickup = b.pickup === true; // recoge y paga en efectivo en el local
     const cashIds = new Set(planDoc && planDoc.exists ? planDoc.data().cash || [] : []); // tiendas que aceptan efectivo en el local
@@ -160,7 +177,7 @@ module.exports = async (req, res) => {
       coupon = { code, percent: Number(c.data().percent) };
     }
     // El cupón no se junta con el mayoreo; si no hay nada a precio normal no se gasta su uso
-    const fullPrice = cents(pre.reduce((n, l) => n + (l.wholesale ? 0 : l.amount), 0));
+    const fullPrice = cents(pre.reduce((n, l) => n + (l.wholesale || l.parts ? 0 : l.amount), 0));
     if (!fullPrice) coupon = null;
     const discount = coupon ? cents(fullPrice * coupon.percent / 100) : 0;
 
@@ -188,7 +205,7 @@ module.exports = async (req, res) => {
     const order = {
       ...(email && { email }), folio, plan, due, name: b.name.trim(), phone: b.phone.trim(),
       address: (pickup ? 'Recoge en el local (pago en efectivo)' : [b.address.trim(), place || String(b.area).trim()].join(', ')).slice(0, 300),
-      items: pre.map(({ id, name, qty, price, color, sellerId }) => ({ id, name, qty, price, ...(color && { color }), ...(sellerId && { sellerId }) })),
+      items: pre.map(({ id, name, qty, price, color, sellerId, pieces, parts, contents }) => ({ id, name: parts ? `${name} (${contents})`.slice(0, 300) : name, qty, price, ...(color && { color }), ...(sellerId && { sellerId }), ...(parts && { pieces, parts }) })),
       sellerIds: [...new Set(pre.map(l => l.sellerId).filter(Boolean))],
       ...(coupon && { coupon: { ...coupon, discount } }),
       ...(pickup && { pickup: true, payMethod: 'efectivo', pickupLoc }),

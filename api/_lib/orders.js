@@ -6,7 +6,8 @@ const LIMIT = { transfer: 48 * HOUR, pickup: 7 * 24 * HOUR }; // sin pago ni com
 
 // Cancela dentro de una transacción. Las lecturas van antes de las escrituras.
 async function release(tx, ref, order, by) {
-  const back = order.stockDeducted ? (order.items || []).filter(i => i.id) : [];
+  // un paquete devuelve las piezas de cada sticker que incluía
+  const back = order.stockDeducted ? (order.items || []).flatMap(i => i.parts ? i.parts.map(x => ({ ...x, qty: x.qty * i.qty })) : [i]).filter(i => i.id) : [];
   const pids = [...new Set(back.map(i => i.id))];
   const prods = await Promise.all(pids.map(id => tx.get(db().collection('products').doc(id))));
   const coupon = order.coupon?.code ? await tx.get(db().collection('coupons').doc(order.coupon.code)) : null;

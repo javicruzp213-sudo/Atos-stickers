@@ -34,6 +34,7 @@ import { firebaseConfig, defaults, money, esc } from './config.js';
 import { reference } from './compras.js';
 import { activatePush, pushGranted, syncPush } from './push-client.js';
 import { mountChat } from './chat-ui.js';
+import { openPack, withPacks } from './pack.js';
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -400,7 +401,7 @@ function orderCard(o, isOpen) {
   else extra.push(btn('cancel', 'Cancelar pedido', 'danger'), btn('remove', 'Eliminar pedido', 'danger'));
 
   const stars = ratings[o.id];
-  const pieces = o.items.reduce((n, i) => n + Number(i.qty), 0);
+  const pieces = o.items.reduce((n, i) => n + Number(i.qty) * (i.pieces || 1), 0);
   const pic = o.items.map(i => products.find(x => x.id === i.id)?.image).find(im => String(im).startsWith('data:image/'));
   const tag = o.status === 'cancelado' ? '' : o.plan === 'anticipo' ? 'Anticipo' : rest <= 0.01 ? 'Pagado' : '';
   const open = OPEN_CARDS.has(o.id);
@@ -568,11 +569,23 @@ setInterval(() => { if (!document.hidden) syncShipments(); }, EVERY);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncShipments(); });
 $('syncNow').onclick = () => syncShipments(true).catch(fail);
 
+// Paquetes: los propios, o los de un vendedor cuando se edita el suyo
+function editPack(pack) {
+  openPack({ stickers: products.filter(p => !p.pack && !p.pending && (p.sellerId || '') === (pack?.sellerId || '')), pack, save: async ({ id, parts, ...x }) => {
+    const old = products.find(p => p.id === id), ref = old ? doc(db, 'products', old.id) : doc(collection(db, 'products'));
+    await setDoc(ref, { name: x.name, price: x.price, details: x.details, image: x.image, available: x.available, pieces: x.pieces, pack: parts, category: 'Paquetes', wholesalePrice: 0, noWholesale: true, stock: null, colorStock: null, colors: [],
+      seller: old?.seller || '', ...(old?.sellerId && { sellerId: old.sellerId }), ...(old?.pending && { pending: true }) });
+    if (!old) announce(ref.id);
+    await load();
+  } });
+}
+$('newPack').onclick = () => editPack();
+
 function render() {
-  $('productList').innerHTML = products.map(p => `<div class="card"><div class="product">
+  $('productList').innerHTML = withPacks(products).map(p => `<div class="card"><div class="product">
     ${String(p.image).startsWith('data:image/') ? `<img class="thumb" src="${esc(p.image)}" alt="">` : ''}
     <div><strong>${esc(p.name)}</strong><br>${money(p.price)} · ${!p.available ? 'Oculto' : p.stock === 0 ? 'Agotado' : 'Disponible'}</div></div>
-    ${p.colorStock && (p.colors || []).length ? `<div class="cstock">${p.colors.map(n => `<label class="${Number(p.colorStock[n]) > 0 ? '' : 'out'}">${dot(colorHex(n))} ${esc(n)}<input type="number" inputmode="numeric" min="0" step="1" data-cstock="${p.id}" data-color="${esc(n)}" value="${Number(p.colorStock[n]) || 0}" aria-label="Piezas ${esc(n)}"></label>`).join('')}</div>
+    ${p.pack ? `<p class="muted">${esc(p.details)}</p>` : p.colorStock && (p.colors || []).length ? `<div class="cstock">${p.colors.map(n => `<label class="${Number(p.colorStock[n]) > 0 ? '' : 'out'}">${dot(colorHex(n))} ${esc(n)}<input type="number" inputmode="numeric" min="0" step="1" data-cstock="${p.id}" data-color="${esc(n)}" value="${Number(p.colorStock[n]) || 0}" aria-label="Piezas ${esc(n)}"></label>`).join('')}</div>
       <div class="stockrow"><small>Total: <strong>${p.stock}</strong> piezas</small></div>`
     : `<div class="stockrow"><label for="st_${p.id}">Stock</label><input id="st_${p.id}" type="number" inputmode="numeric" min="0" step="1" placeholder="∞" data-stock="${p.id}" value="${typeof p.stock === 'number' ? p.stock : ''}">
       <small class="${typeof p.stock === 'number' && p.stock <= 3 ? 'low' : ''}">${typeof p.stock !== 'number' ? 'sin límite' : p.stock === 0 ? 'agotado' : p.stock <= 3 ? 'quedan pocos' : 'piezas'}</small></div>`}
@@ -723,7 +736,8 @@ async function applyStock(o, status) {
   const hold = status !== 'cancelado'; // el stock se aparta desde que se crea el pedido
   if (hold === !!o.stockDeducted || (!hold && status !== 'cancelado')) return;
   const sign = hold ? -1 : 1;
-  for (const i of o.items || []) {
+  // un paquete mueve el stock de cada sticker que incluye
+  for (const i of (o.items || []).flatMap(x => x.parts ? x.parts.map(y => ({ ...y, qty: y.qty * x.qty })) : [x])) {
     if (!i.id) continue;
     const ref = doc(db, 'products', i.id);
     await runTransaction(db, async tx => {
@@ -814,7 +828,7 @@ $('clearCancelled').onclick = () => {
 };
 
 async function buyLabel(o, btn) {
-  const totalPieces = (o.items || []).reduce((sum, i) => sum + Number(i.qty || 0), 0) || 1;
+  const totalPieces = (o.items || []).reduce((sum, i) => sum + Number(i.qty || 0) * (i.pieces || 1), 0) || 1;
   const box = pickBox(totalPieces);
   if (!box) {
     alert('Primero registra al menos un paquete en la pestaña "Paquetes".');
@@ -1101,6 +1115,7 @@ document.addEventListener('click', async e => {
     } else if (d.edit) {
       $('productBox').open = true;
       const p = products.find(x => x.id === d.edit);
+      if (p.pack) return editPack(p);
       const f = $('productForm').elements;
       f.id.value = p.id; f.name.value = p.name; f.details.value = p.details; f.price.value = p.price;
       f.wholesalePrice.value = p.wholesalePrice || ''; f.inWholesale.checked = !p.noWholesale; if (f.seller) f.seller.value = p.seller || ''; f.available.checked = p.available; f.stock.value = typeof p.stock === 'number' ? p.stock : ''; f.file.value = '';

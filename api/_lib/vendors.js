@@ -374,10 +374,10 @@ async function syncDelivered(docs) {
 // Categorías que ya existen en la tienda (solo de stickers publicados)
 async function categories() {
   const snap = await db().collection('products').select('category', 'pending').get();
-  return [...new Set(snap.docs.map(d => d.data()).filter(p => !p.pending).map(p => String(p.category || '').trim()).filter(Boolean))].sort((a, z) => a.localeCompare(z, 'es'));
+  return [...new Set(snap.docs.map(d => d.data()).filter(p => !p.pending && !p.pack).map(p => String(p.category || '').trim()).filter(Boolean))].sort((a, z) => a.localeCompare(z, 'es'));
 }
 
-const ADMIN_VIEW = new Set(['me', 'products', 'orders', 'save', 'wholesale', 'cashstep']);
+const ADMIN_VIEW = new Set(['me', 'products', 'orders', 'save', 'packSave', 'wholesale', 'cashstep']);
 async function panel(b) {
   const user = await userFromToken(b.idToken);
   if (!user) throw fail(401, 'Entra con tu correo y contraseña.');
@@ -434,7 +434,7 @@ async function panel(b) {
     if (price && !picked.size) throw fail(400, 'Marca al menos un sticker para el mayoreo.');
     const snap = await col.where('sellerId', '==', uid).get();
     // si un sticker cuesta menos que el precio de mayoreo, se queda en su precio (pero sí cuenta para juntar)
-    for (const d of snap.docs) await d.ref.update({ wholesalePrice: price && picked.has(d.id) ? Math.min(price, Number(d.data().price) || price) : 0 });
+    for (const d of snap.docs) if (!d.data().pack) await d.ref.update({ wholesalePrice: price && picked.has(d.id) ? Math.min(price, Number(d.data().price) || price) : 0 });
     await vref.update({ wholesale: price });
     return { ok: true };
   }
@@ -490,6 +490,40 @@ async function panel(b) {
     if (!data.pending) await require('./follows').announce(ref.id).catch(e => console.warn('Seguidores:', e.message));
     return { id: ref.id, pending: data.pending };
   }
+  if (b.action === 'packSave') {
+    // Paquete armado: varios stickers propios a un precio. El stock sale de cada sticker.
+    const name = String(b.name || '').trim(), price = Math.round(Number(b.price) * 100) / 100;
+    if (name.length < 2 || name.length > 80) throw fail(400, 'Escribe el nombre del paquete.');
+    if (!(price >= 1 && price <= 100000)) throw fail(400, 'Precio inválido.');
+    const parts = [];
+    for (const x of (Array.isArray(b.parts) ? b.parts : []).slice(0, 30)) {
+      const p = (await mine(x.id)).data(), qty = int(x.qty, 50);
+      if (p.pack || p.pending) throw fail(400, `"${p.name}" no se puede incluir en un paquete todavía.`);
+      const color = (p.colors || []).includes(x.color) ? x.color : '';
+      if ((p.colors || []).length && !color) throw fail(400, `Elige el color de "${p.name}".`);
+      if (qty) parts.push({ id: String(x.id), color, qty, name: p.name });
+    }
+    const pieces = parts.reduce((n, x) => n + x.qty, 0);
+    if (pieces < 2) throw fail(400, 'El paquete necesita al menos 2 stickers.');
+    const old = b.id ? await mine(b.id) : null, o = old?.data();
+    if (old && !o.pack) throw fail(400, 'Ese producto no es un paquete.');
+    if (!old && (await col.where('sellerId', '==', uid).get()).size >= 200) throw fail(409, 'Llegaste al límite de productos.');
+    const image = photoOk(b.image) ? b.image : o?.image || '';
+    if (!image) throw fail(400, 'No se pudo crear la foto del paquete. Sube una.');
+    const data = { name, price, image, available: b.available !== false, category: 'Paquetes', seller: vendor.storeName, sellerId: uid, wholesalePrice: 0, noWholesale: true, stock: null, colorStock: null, colors: [],
+      pack: parts.map(({ id, color, qty }) => ({ id, color, qty })), pieces, details: `Incluye ${pieces} stickers: ${parts.map(x => `${x.qty}× ${x.name}${x.color ? ' ' + x.color : ''}`).join(', ')}`.slice(0, 500) };
+    data.pending = !o || !!o.pending || name !== o.name || image !== o.image;
+    if (data.pending) {
+      const { verdict, why } = await require('./moderate')(data, []);
+      if (verdict === 'adulto') throw fail(422, 'No se puede publicar: la imagen o el texto tienen contenido sexual (+18). Si crees que es un error, escríbenos por el chat.');
+      data.pending = verdict !== 'apto';
+      data.aiNote = data.pending ? why || '' : '';
+    }
+    const ref = old ? old.ref : col.doc();
+    await ref.set(data);
+    if (!o && !data.pending) await require('./follows').announce(ref.id).catch(e => console.warn('Seguidores:', e.message));
+    return { id: ref.id, pending: data.pending };
+  }
   if (b.action === 'delete') { await (await mine(b.id)).ref.delete(); return { ok: true }; }
   if (b.action === 'orders') {
     const snap = await db().collection('orders').where('sellerIds', 'array-contains', uid).get(); // todos: el saldo por depositar suma cada pedido
@@ -498,7 +532,7 @@ async function panel(b) {
     const docs = snap.docs.map(d => d.data() && { id: d.id, ...d.data() }).filter(o => PAID.includes(o.status) || (o.pickup && o.status === 'pendiente'));
     await syncDelivered(docs);
     const orders = docs.map(o => {
-      const items = (o.items || []).filter(i => i.sellerId === uid).map(({ name, qty, price, color }) => ({ name, qty, price, color: color || '' }));
+      const items = (o.items || []).filter(i => i.sellerId === uid).map(({ name, qty, price, color, pieces }) => ({ name, qty, price, color: color || '', ...(pieces && { pieces }) }));
       const amount = items.reduce((n, i) => n + i.price * i.qty, 0), all = (o.items || []).reduce((n, i) => n + i.price * i.qty, 0);
       const sh = o.vendorShip?.[uid] || null, guideCost = sh && !sh.buying ? Number(sh.cost) || 0 : 0;
       // El envío que pagó el cliente se reparte entre los vendedores según lo que vendió cada uno
@@ -646,7 +680,7 @@ async function panel(b) {
       tx.update(ref, { [`vendorShip.${uid}`]: { buying: true, at: Date.now() } });
       return d;
     });
-    const mineItems = (o.items || []).filter(i => i.sellerId === uid), qty = mineItems.reduce((n, i) => n + i.qty, 0), amount = mineItems.reduce((n, i) => n + i.price * i.qty, 0);
+    const mineItems = (o.items || []).filter(i => i.sellerId === uid), qty = mineItems.reduce((n, i) => n + i.qty * (i.pieces || 1), 0), amount = mineItems.reduce((n, i) => n + i.price * i.qty, 0);
     try {
       // La caja sale de la misma lista con la que se cotizó al cliente; el vendedor puede elegir otra si empacó distinto
       const { getBoxes, boxFor } = require('../skydropx/_boxes'), boxes = await getBoxes();

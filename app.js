@@ -1,6 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, defaults, WHATSAPP, money, esc } from './config.js';
+import { withPacks } from './pack.js';
 import { initCompras, startPayment } from './compras.js';
 import { tellAdmin } from './push-client.js';
 import { initAccount } from './account.js';
@@ -14,7 +15,7 @@ let products = [];
 // Catálogo ordenado: primero ASTOZ y luego cada tienda junta; dentro de ella por categoría y nombre
 const tidy = list => {
   const key = p => [sellerName(p) === 'ASTOZ' ? '' : sellerName(p), (p.category || '').trim(), (p.name || '').trim()];
-  return [...list].sort((a, b) => { const x = key(a), y = key(b); return x.reduce((r, v, i) => r || v.localeCompare(y[i], 'es', { numeric: true, sensitivity: 'base' }), 0); });
+  return withPacks(list).sort((a, b) => { const x = key(a), y = key(b); return x.reduce((r, v, i) => r || v.localeCompare(y[i], 'es', { numeric: true, sensitivity: 'base' }), 0); });
 };
 let settings = { ...defaults };
 let colors = []; // colores que decide el admin
@@ -115,7 +116,7 @@ const card = p => `
 // Categorías: las pone el admin en cada sticker; "Personalizados" abre el formulario y "Mayoreo" filtra por precio de mayoreo
 let chip = 'Todos';
 function renderChips() {
-  const cats = [...new Set(products.map(p => (p.category || '').trim()).filter(Boolean))];
+  const cats = [...new Set(products.map(p => (p.category || '').trim()).filter(Boolean))].sort((a, b) => (b === 'Paquetes') - (a === 'Paquetes'));
   const list = ['Todos', ...cats, 'Personalizados', ...(products.some(offers) ? ['Mayoreo'] : [])];
   $('chips').hidden = !cats.length;
   $('chips').innerHTML = list.map(c => `<button type="button" class="chip${c === chip ? ' on' : ''}" data-chip="${esc(c)}">${esc(c)}</button>`).join('');
@@ -161,7 +162,7 @@ const miniCard = p => {
   const img = String(p.image).startsWith('data:image/') ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : '<div class="no-image">Sin imagen</div>';
   const tag = out ? '<span class="gtag">Agotado</span>' : lv.cls === 'low' ? '<span class="gtag low">¡Últimas piezas!</span>' : '';
   return `<article class="gcard${out ? ' out' : ''}" data-open="${esc(p.id)}"><div class="gimg" data-open="${esc(p.id)}">${img}${tag}<button type="button" class="fav${isFav(p.id) ? ' on' : ''}" data-fav="${esc(p.id)}" aria-pressed="${isFav(p.id)}" aria-label="Guardar ${esc(p.name)} en favoritos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.3C1.5 8 3.4 4.8 6.6 4.8c2 0 3.7 1.1 5.4 3.2 1.7-2.1 3.4-3.2 5.4-3.2 3.2 0 5.1 3.2 3.9 6.4-1.8 4.7-9.3 9.3-9.3 9.3z"/></svg></button></div>
-    <div class="gbody"><h3 data-open="${esc(p.id)}">${esc(p.name)}</h3><div class="gprice">${money(p.price)} <small>MXN</small></div>${offers(p) ? `<div class="gmay">Mayoreo desde ${money(wsp(p))} c/u</div>` : ''}
+    <div class="gbody"><h3 data-open="${esc(p.id)}">${esc(p.name)}</h3><div class="gprice">${money(p.price)} <small>MXN</small></div>${p.pack ? `<div class="gmay">Incluye ${Number(p.pieces)} stickers</div>` : offers(p) ? `<div class="gmay">Mayoreo desde ${money(wsp(p))} c/u</div>` : ''}
     <div class="gship">Envío a todo México${cashFor(p) ? ' · <span class="gcash">Efectivo</span>' : ''}</div>
     <div class="gseller">${own ? 'Por <b>ASTOZ</b> · Tienda oficial' : `Por <button type="button" class="gsell" data-store="${esc(sellerName(p))}">${esc(sellerName(p))}</button> <span class="gok" title="Vendedor verificado">✔</span>`}</div></div></article>`;
 };
@@ -175,7 +176,7 @@ function renderStores() {
 }
 function renderCatalog() {
   const catOf = p => (p.category || '').trim();
-  const cats = [...new Set(products.map(catOf).filter(Boolean))];
+  const cats = [...new Set(products.map(catOf).filter(Boolean))].sort((a, b) => (b === 'Paquetes') - (a === 'Paquetes'));
   if (catSel !== 'Todos' && !cats.includes(catSel)) catSel = 'Todos';
   const tabs = $('catTabs');
   tabs.hidden = !cats.length;
@@ -212,7 +213,7 @@ window.astozRows = (list, draw) => {
   const groups = new Map();
   list.forEach(p => { const c = (p.category || '').trim(); if (!groups.has(c)) groups.set(c, []); groups.get(c).push(p); });
   // primero las categorías con más stickers; los que no tienen categoría, al final
-  return [...groups].sort(([a, x], [b, y]) => !a - !b || y.length - x.length || a.localeCompare(b, 'es')).map(([c, items]) => `<div class="crow">
+  return [...groups].sort(([a, x], [b, y]) => (b === 'Paquetes') - (a === 'Paquetes') || !a - !b || y.length - x.length || a.localeCompare(b, 'es')).map(([c, items]) => `<div class="crow">
     <div class="crow-h"><h3>${esc(c || (groups.size > 1 ? 'Más stickers' : 'Todos'))} <small>${items.length}</small></h3>${c ? `<a href="#catalogo" data-cat="${esc(c)}">Ver todos ›</a>` : ''}</div>
     <div class="crow-w"><button type="button" class="crow-b prev" data-slide="-1" aria-label="Anteriores">‹</button>
     <div class="crow-s">${[...items].sort((a, b) => inStock(b) - inStock(a)).map(draw).join('')}</div>
@@ -462,16 +463,16 @@ function totals() {
   const lines = picked.map(({ p, color, qty }) => {
     const wholesale = offers(p) && wsCount(picked, wsStore(p)) >= settings.wholesaleMin;
     const price = wholesale ? wsp(p) : p.price;
-    return { id: p.id, name: p.name, color, qty, price, wholesale, amount: price * qty };
+    return { id: p.id, name: p.name, color, qty, price, wholesale, amount: price * qty, ...(p.pack && { pack: true, pieces: p.pieces }) };
   });
   // Cuánto falta en cada tienda para llegar al mayoreo
   const wsLeft = [...new Set(picked.filter(l => offers(l.p)).map(l => wsStore(l.p)))]
     .map(store => ({ store: sellerName(picked.find(l => wsStore(l.p) === store).p), left: settings.wholesaleMin - wsCount(picked, store) })).filter(x => x.left > 0);
-  const pieces = lines.reduce((n, l) => n + l.qty, 0);
+  const pieces = lines.reduce((n, l) => n + l.qty * (l.pieces || 1), 0);
   const subtotal = lines.reduce((n, l) => n + l.amount, 0);
   const free = subtotal >= settings.freeShippingMin;
   // El cupón no se junta con el mayoreo: solo descuenta las piezas a precio normal
-  const discount = coupon ? Math.round(lines.reduce((n, l) => n + (l.wholesale ? 0 : l.amount), 0) * coupon.percent) / 100 : 0;
+  const discount = coupon ? Math.round(lines.reduce((n, l) => n + (l.wholesale || l.pack ? 0 : l.amount), 0) * coupon.percent) / 100 : 0;
   const rate = quote && quote.pieces === pieces ? quote : null;
   const pk = pickup && cashOK();
   const shipping = pk ? 0 : free ? 0 : rate ? rate.price : null;
@@ -581,7 +582,7 @@ function renderCart() {
       </div>
       <button type="button" class="ck-trash" data-step="-9999" data-id="${esc(l.id)}" data-color="${esc(l.color)}" aria-label="Quitar del carrito">${IC.trash}</button></div>`).join('')}</div>
     ${t.coupon
-      ? `<div class="ck-coupon on"><span class="ck-ico">${IC.tag}</span><span class="ck-ctext">${t.coupon.mine ? 'Tu cupón' : 'Cupón'} <strong>${esc(t.coupon.code)}</strong> aplicado<small>${t.discount ? `<b>−${Number(t.coupon.percent)}%</b> en ${t.wholesale ? 'las piezas a precio normal (no se junta con mayoreo)' : 'tu compra'}` : 'No se junta con el precio de mayoreo'}</small></span><button type="button" data-coupon="remove">Eliminar</button></div>`
+      ? `<div class="ck-coupon on"><span class="ck-ico">${IC.tag}</span><span class="ck-ctext">${t.coupon.mine ? 'Tu cupón' : 'Cupón'} <strong>${esc(t.coupon.code)}</strong> aplicado<small>${t.discount ? `<b>−${Number(t.coupon.percent)}%</b> en ${t.wholesale ? 'las piezas a precio normal (no se junta con mayoreo ni paquetes)' : 'tu compra'}` : 'No se junta con mayoreo ni paquetes'}</small></span><button type="button" data-coupon="remove">Eliminar</button></div>`
       : `<details class="ck-coupon"><summary><span class="ck-ico">${IC.tag}</span>¿Tienes un cupón?</summary><div class="coupon-form"><input id="couponInput" maxlength="24" autocapitalize="characters" autocomplete="off" placeholder="Escribe tu código"><button type="button" data-coupon="apply">Aplicar</button></div><p id="couponMsg" class="muted" role="alert"></p></details>`}
     <div class="ck-sum">
       <div><span>Subtotal</span><span>${money(t.subtotal)}</span></div>

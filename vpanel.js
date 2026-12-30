@@ -4,6 +4,7 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signI
 import { getFirestore, doc, getDoc, collection, query, where, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig, money, esc } from './config.js';
 import { mountChat } from './chat-ui.js';
+import { openPack, withPacks } from './pack.js';
 
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
@@ -401,7 +402,7 @@ function renderHome() {
   const gross = total(orders.filter(sold), o => o.amount), pend = owed(), paid = total(me.payouts || [], p => p.amount);
   const state = pend > 0.009 ? `<button type="button" data-go="money">Por depositarte: ${money(pend)} ›</button>` : paid > 0 ? '<span>Ya depositado en tu cuenta</span>' : gross > 0 ? '<span>Al corriente</span>' : '<span>Aún sin ventas</span>';
   const card = (o, label) => {
-    const pieces = o.items.reduce((n, i) => n + Number(i.qty), 0);
+    const pieces = o.items.reduce((n, i) => n + Number(i.qty) * (i.pieces || 1), 0);
     return `<div class="card todo">${thumb(o)}<div><strong>${esc(o.items[0]?.name || o.folio)}${o.items.length > 1 ? ` y ${o.items.length - 1} más` : ''}</strong><small>${pieces} ${pieces === 1 ? 'pieza' : 'piezas'} · ${new Date(o.createdAt).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })}</small></div><button class="lime" type="button" data-open="${esc(o.id)}">${label}</button></div>`;
   };
   const group = (title, key, label) => { const list = orders.filter(o => ostat(o)[2] === key); return list.length ? `<h3 class="grp">${title}</h3>${list.slice(0, 3).map(o => card(o, label)).join('')}${list.length > 3 ? `<button class="txt" type="button" data-go="orders">Ver los ${list.length}</button>` : ''}` : ''; };
@@ -431,15 +432,15 @@ function drawProducts() {
   const tabs = [['all', 'Todos', products.length], ['live', 'Activos', cnt('live')], ['pend', 'En revisión', cnt('pend')], ['off', 'Ocultos', cnt('off')]].filter(t => t[0] !== 'off' || t[2]);
   if (!tabs.some(t => t[0] === pfil)) pfil = 'all';
   const stockOf = p => Number(p.stock) || 0;
-  const list = products.filter(p => (pfil === 'all' || pstate(p)[2] === pfil) && [p.name, p.category].join(' ').toLowerCase().includes(q));
+  const list = withPacks(products).filter(p => (pfil === 'all' || pstate(p)[2] === pfil) && [p.name, p.category].join(' ').toLowerCase().includes(q));
   if (psort === 'stock') list.sort((a, z) => stockOf(a) - stockOf(z));
   if (psort === 'price') list.sort((a, z) => z.price - a.price);
   if (psort === 'name') list.sort((a, z) => a.name.localeCompare(z.name, 'es'));
   drawWsBtn();
   $('plist').innerHTML = `<div class="chips">${tabs.map(t => `<button type="button" class="chip${t[0] === pfil ? ' on' : ''}" data-pf="${t[0]}">${t[1]} (${t[2]})</button>`).join('')}</div>
     <div class="rows">${list.map(p => { const st = pstate(p), n = stockOf(p); return `<div class="card pc"><span class="th">${p.image ? `<img src="${esc(p.image)}" alt="">` : I('box')}</span>
-      <div class="pb"><strong>${esc(p.name)}</strong><small>${p.category ? esc(p.category) + ' · ' : ''}<span class="${n <= 3 ? 'low' : ''}">${n ? `Quedan ${n}` : 'Agotado'}</span></small><em class="${st[1]}">${st[0]}</em></div>
-      <div class="pr"><b>${money(p.price)}</b><details class="menu"><summary aria-label="Opciones de ${esc(p.name)}">${I('dots')}</summary><div><button data-edit="${esc(p.id)}" type="button">Editar</button><button data-stock="${esc(p.id)}" type="button">Reponer</button><button class="red" data-del="${esc(p.id)}" type="button">Eliminar</button></div></details></div></div>`; }).join('')
+      <div class="pb"><strong>${esc(p.name)}</strong><small>${p.category ? esc(p.category) + ' · ' : ''}<span class="${n <= 3 ? 'low' : ''}">${p.pack && p.stock === null ? `Incluye ${p.pieces}` : n ? `Quedan ${n}` : 'Agotado'}</span></small><em class="${st[1]}">${st[0]}</em></div>
+      <div class="pr"><b>${money(p.price)}</b><details class="menu"><summary aria-label="Opciones de ${esc(p.name)}">${I('dots')}</summary><div><button data-edit="${esc(p.id)}" type="button">Editar</button>${p.pack ? '' : `<button data-stock="${esc(p.id)}" type="button">Reponer</button>`}<button class="red" data-del="${esc(p.id)}" type="button">Eliminar</button></div></details></div></div>`; }).join('')
     || `<div class="card empty">${products.length ? 'No hay stickers en esta vista.' : 'Todavía no tienes stickers.<br>Toca “Agregar sticker” para subir el primero.'}</div>`}</div>`;
 }
 async function loadProducts() {
@@ -450,18 +451,28 @@ async function loadProducts() {
 // ---- Mayoreo: un precio para la tienda y se marcan los stickers que entran ----
 let storeWs = 0, wsMin = 10;
 const inWs = p => Number(p.wholesalePrice) > 0;
+const singles = () => products.filter(p => !p.pack);
+// ---- Paquetes ----
+function editPack(pack) {
+  openPack({ stickers: singles().filter(p => !p.pending), pack, save: async data => {
+    const r = await api({ action: 'packSave', ...data });
+    await loadProducts();
+    alert(r.pending ? 'Paquete guardado. Quedó en revisión de ASTOZ.' : 'Paquete guardado y publicado en la tienda.');
+  } });
+}
+$('packBtn').onclick = () => editPack();
 function drawWsBtn() {
-  const n = products.filter(inWs).length;
+  const n = singles().filter(inWs).length;
   $('wsBtn').textContent = storeWs ? `Mayoreo: ${money(storeWs)} · ${n} sticker${n === 1 ? '' : 's'}` : 'Poner precio de mayoreo';
 }
 const wsChecks = () => [...$('wsList').querySelectorAll('input')];
 function openWs() {
-  if (!products.length) return alert('Primero agrega tus stickers.');
-  formView(true); $('pForm').hidden = true; $('pTtl').hidden = true; $('wsBtn').hidden = true; $('wsForm').hidden = false;
-  const old = products.filter(inWs).map(p => Number(p.wholesalePrice));
+  if (!singles().length) return alert('Primero agrega tus stickers.');
+  formView(true); $('pForm').hidden = true; $('pTtl').hidden = true; $('wsBtn').hidden = true; $('packBtn').hidden = true; $('wsForm').hidden = false;
+  const old = singles().filter(inWs).map(p => Number(p.wholesalePrice));
   $('wsPrice').value = storeWs || (old.length ? Math.max(...old) : '');
   $('wsHelp').textContent = `Tu cliente lo paga al juntar ${wsMin} piezas de tu tienda. Puede combinar diseños.`;
-  $('wsList').innerHTML = products.map(p => `<label class="wsrow"><input type="checkbox" value="${esc(p.id)}" ${!old.length || inWs(p) ? 'checked' : ''}> <span>${esc(p.name)}</span><b>${money(p.price)}</b></label>`).join('');
+  $('wsList').innerHTML = singles().map(p => `<label class="wsrow"><input type="checkbox" value="${esc(p.id)}" ${!old.length || inWs(p) ? 'checked' : ''}> <span>${esc(p.name)}</span><b>${money(p.price)}</b></label>`).join('');
   $('wsAll').checked = wsChecks().every(i => i.checked);
   scrollTo(0, 0);
 }
@@ -488,7 +499,7 @@ $('wsOff').onclick = () => { if (confirm('¿Quitar el mayoreo de tu tienda?')) s
 $('pq').oninput = () => drawProducts();
 $('sortBtn').onclick = () => { $('sheet').hidden = false; };
 $('sheet').onclick = e => { if (e.target === $('sheet') || e.target.name === 'psort') { if (e.target.name === 'psort') { psort = e.target.value; drawProducts(); } $('sheet').hidden = true; } };
-function formView(on) { $('pForm').hidden = !on; $('pTtl').hidden = !on; $('wsForm').hidden = true; ['ptools', 'newP', 'wsBtn', 'plist'].forEach(id => { $(id).hidden = on; }); }
+function formView(on) { $('pForm').hidden = !on; $('pTtl').hidden = !on; $('wsForm').hidden = true; ['ptools', 'newP', 'wsBtn', 'packBtn', 'plist'].forEach(id => { $(id).hidden = on; }); }
 function closeForm() { formView(false); }
 document.addEventListener('click', e => { document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
 function renderStock(sel = [], cs = {}, stock = '') {
@@ -526,7 +537,7 @@ $('plist').onclick = async e => {
   const f = e.target.closest('[data-pf]'); if (f) { pfil = f.dataset.pf; return drawProducts(); }
   const ed = e.target.closest('[data-edit]')?.dataset.edit, del = e.target.closest('[data-del]')?.dataset.del, re = e.target.closest('[data-stock]')?.dataset.stock;
   if (ed || re) e.target.closest('details').open = false;
-  if (ed) openForm(products.find(p => p.id === ed));
+  if (ed) { const p = products.find(x => x.id === ed); p.pack ? editPack(p) : openForm(p); }
   if (re) { openForm(products.find(p => p.id === re)); $('stockBox').querySelector('input')?.focus({ preventScroll: true }); }
   if (del && confirm('¿Eliminar este sticker?')) { try { await api({ action: 'delete', id: del }); loadProducts(); } catch (x) { err(x.message); } }
 };
@@ -578,7 +589,7 @@ function drawOrders() {
 // Caja con la que se genera la guía: viene elegida la que corresponde a la cantidad de stickers
 function boxSelect(o) {
   if (!boxes.length) return '';
-  const qty = o.items.reduce((n, i) => n + Number(i.qty), 0), def = boxes.find(b => qty <= b.maxPieces) || boxes[boxes.length - 1];
+  const qty = o.items.reduce((n, i) => n + Number(i.qty) * (i.pieces || 1), 0), def = boxes.find(b => qty <= b.maxPieces) || boxes[boxes.length - 1];
   return `<label>Caja que vas a usar</label><select data-box="${esc(o.id)}" class="boxsel">${boxes.map(b => `<option value="${esc(b.name)}"${b === def ? ' selected' : ''}>${esc(b.name)} · ${b.length} × ${b.width} × ${b.height} cm · ${b.weight} kg</option>`).join('')}</select>`;
 }
 // Ventas por día de los últimos 7 días
