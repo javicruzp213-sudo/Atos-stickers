@@ -1493,6 +1493,566 @@ footer .brand-word { color: var(--white); }
   background: var(--black);
 }
 @media (min-width: 900px) { .tabbar { display: none; } }
+  
+
+/* ==================== PERFIL / CUENTA (CORRECCIONES VISUALES) ==================== */
+.a-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.a-top img {
+  height: 22px;
+  width: auto;
+  filter: grayscale(1) contrast(2) brightness(0.18);
+}
+.a-top .a-brand-clean {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--black);
+  line-height: 1;
+}
+.a-who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.a-who > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.a-who strong, .a-who b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--black);
+  line-height: 1.25;
+}
+.a-who small, .a-who span:not(.acc-avatar), .a-who p {
+  display: block;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.auth-sheet h3 {
+  margin: 20px 0 6px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--black);
+  letter-spacing: -0.01em;
+}
+.auth-sheet .a-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-bottom: 5px;
+}
+.auth-sheet .a-field input:focus {
+  border-color: var(--black);
+  outline: none;
+}
+
+/* ==================== ELIMINAR DISEÑO MORADO EN MIS PEDIDOS Y NOTIFICACIONES ==================== */
+#compras .push-btn,
+#compras #pushBtn,
+#compras .notify-btn,
+#compras [id*="push"],
+#compras [class*="push"],
+#compras .astoz-notify-btn {
+  width: 100% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 9px !important;
+  min-height: 46px !important;
+  padding: 11px 18px !important;
+  margin: 0 0 18px !important;
+  background: var(--white) !important;
+  background-image: none !important;
+  color: var(--black) !important;
+  border: 1px solid var(--black) !important;
+  border-radius: var(--r) !important;
+  font-family: var(--font-display) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  transition: background .15s ease, color .15s ease !important;
+}
+#compras .push-btn:hover,
+#compras #pushBtn:hover,
+#compras .notify-btn:hover,
+#compras .astoz-notify-btn:hover {
+  background: var(--black) !important;
+  color: var(--white) !important;
+}
+#compras .astoz-notify-btn svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  flex-shrink: 0;
+}
+
+/* ==================== ESTADO DE ENVÍO CON LÍNEA DINÁMICA (RECORRE Y VUELVE A RECORRER) ==================== */
+@keyframes astozLineBounce {
+  0% { transform: translateX(0%); }
+  50% { transform: translateX(260%); }
+  100% { transform: translateX(0%); }
+}
+@keyframes astozNodePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(17, 17, 17, 0.24); }
+  50% { box-shadow: 0 0 0 5px rgba(17, 17, 17, 0.08); }
+}
+
+.order-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.order-top strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--black);
+  letter-spacing: -0.01em;
+}
+.order-state {
+  align-self: flex-start;
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+}
+.order-state.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-line); }
+.order-state.wait { background: var(--warn-bg); color: var(--warn); border-color: #eadcc2; }
+.order-state.bad { background: var(--bad-bg); color: var(--bad); border-color: #f3c4c4; }
+
+/* Pista dinámica en Mis pedidos (.op-steps), barra de inicio (.ob-steps) y rastreo (#envioPasos .steps) */
+.op-steps, .ob-steps, .steps {
+  position: relative;
+  isolation: isolate;
+}
+.op-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  list-style: none;
+  padding: 18px 0 6px;
+  margin: 14px 0 12px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+.ob-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 14px 0 4px;
+  margin-top: 12px;
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  padding-top: 6px;
+}
+
+/* Riel horizontal dinámico que recorre y vuelve a recorrer */
+.ship-dyn-track {
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  top: 28px;
+  height: 2px;
+  background: var(--line);
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+.ob-steps .ship-dyn-track { top: 20px; }
+.steps .ship-dyn-track { left: 9%; right: 9%; top: 20px; }
+
+.ship-dyn-fill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  background: var(--black);
+  transition: width .35s ease;
+}
+.ship-dyn-runner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28%;
+  height: 100%;
+  background: var(--black);
+  animation: astozLineBounce 2.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+.op-steps li, .ob-steps span, .steps .step {
+  position: relative;
+  z-index: 1;
+}
+.op-steps i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  background: var(--white);
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.op-steps .done i, .ob-steps .done i, .steps .step.done i {
+  background: var(--black);
+  color: var(--white);
+  border-color: var(--black);
+}
+.op-steps .now i, .ob-steps .now i {
+  background: var(--white);
+  color: var(--black);
+  border: 2px solid var(--black);
+  animation: astozNodePulse 2s ease-in-out infinite;
+}
+.op-steps .done, .op-steps .now,
+.ob-steps .done, .ob-steps .now {
+  color: var(--black);
+  font-weight: 600;
+}
+
+/* Pedidos cancelados: ocultar riel vacío y mostrar nota limpia */
+.order.is-cancelled .op-steps { display: none !important; }
+.ord-cancel-note {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* ==================== PEDIDO FINALIZADO: OCULTAR ESTATUS -> CUÉNTANOS TU EXPERIENCIA ==================== */
+.order.is-finished .op-steps,
+.order.is-finished .ship-dyn-track,
+.order-bar.is-finished .ob-steps {
+  display: none !important;
+}
+.exp-box {
+  margin-top: 14px;
+  padding: 16px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--black);
+  border-radius: var(--r);
+  display: grid;
+  gap: 12px;
+}
+.exp-head strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--black);
+}
+.exp-head small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.exp-prod-list {
+  display: grid;
+  gap: 10px;
+}
+.exp-prod-row {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 12px;
+  display: grid;
+  gap: 9px;
+}
+.exp-prod-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.exp-prod-top img, .exp-prod-ph {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--r-sm);
+  object-fit: cover;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.exp-prod-top b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--black);
+  display: block;
+}
+.exp-prod-top small { font-size: 11.5px; color: var(--muted); }
+.exp-stars {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.exp-star-btn {
+  border: 0;
+  background: none;
+  padding: 2px;
+  font-size: 24px;
+  line-height: 1;
+  color: #d4d4d4;
+  transition: color .12s, transform .12s;
+}
+.exp-star-btn.on, .exp-star-btn:hover { color: var(--black); }
+.exp-star-btn:active { transform: scale(0.9); }
+.exp-star-lbl {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.exp-input {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--white);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  font-size: 13px;
+  color: var(--ink);
+  outline: none;
+}
+.exp-input:focus { border-color: var(--black); }
+.exp-submit {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--black);
+  border-radius: var(--r);
+  background: var(--black);
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 600;
+  justify-self: start;
+}
+.exp-submit:hover { background: #2b2b2b; }
+.exp-done {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-line);
+  border-radius: var(--r);
+  font-size: 12.5px;
+  color: var(--ok);
+  font-weight: 600;
+}
+
+/* ==================== RESEÑAS EN CADA PRODUCTO (ESTILO MERCADO LIBRE EDITORIAL) ==================== */
+.gcard-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.gcard-rate b { color: var(--black); font-weight: 700; }
+.gcard-rate span { color: var(--muted); }
+
+.ml-rev-sec {
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.ml-rev-sec > h3 {
+  margin: 0 0 20px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--black);
+}
+.ml-rev-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (min-width: 760px) {
+  .ml-rev-grid { grid-template-columns: 270px 1fr; gap: 36px; }
+}
+.ml-score-box {
+  display: grid;
+  gap: 14px;
+}
+.ml-score-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ml-score-num {
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--black);
+  font-variant-numeric: tabular-nums;
+}
+.ml-score-stars {
+  font-size: 16px;
+  letter-spacing: 1px;
+  color: var(--black);
+  line-height: 1.2;
+}
+.ml-score-cnt {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.ml-bars {
+  display: grid;
+  gap: 7px;
+}
+.ml-bar-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 28px;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ml-bar-track {
+  height: 5px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.ml-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--black);
+}
+.ml-rev-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+.ml-fbtn {
+  padding: 6px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--white);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ml-fbtn:hover { border-color: var(--black); color: var(--black); }
+.ml-fbtn.on { background: var(--black); border-color: var(--black); color: var(--white); }
+
+.ml-rev-list {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+.ml-rev-item {
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 7px;
+}
+.ml-rev-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ml-rev-st {
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: var(--black);
+}
+.ml-rev-date {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.ml-rev-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ok);
+}
+.ml-rev-txt {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink);
+  line-height: 1.5;
+}
+.ml-rev-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 2px;
+}
+.ml-helpful {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--white);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.ml-helpful:hover, .ml-helpful.on { border-color: var(--black); color: var(--black); background: var(--surface); }
+
+.ml-rev-empty {
+  padding: 20px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.ml-rev-empty strong { display: block; font-size: 14px; color: var(--black); margin-bottom: 4px; }
+.ml-rev-empty p { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+
   </style>
 </head>
 <body>
@@ -2295,7 +2855,7 @@ footer .brand-word { color: var(--white); }
   </script>
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-    import { getFirestore, collection, doc, getDoc, getDocs, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+    import { getFirestore, collection, doc, getDoc, getDocs, addDoc, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
     import { firebaseConfig, defaults, WHATSAPP, money, esc } from './config.js';
     import { withPacks, choosePack, pickedParts, pickStock } from './pack.js';
     import { initCompras, startPayment } from './compras.js';
@@ -2577,6 +3137,7 @@ footer .brand-word { color: var(--white); }
             <div class="gprice">${money(p.price).replace(/\.00$/, '')} <small>MXN</small></div>
             ${oldP ? `<span class="gprice-old">${money(oldP).replace(/\.00$/, '')}</span>` : ''}
           </div>
+          ${(() => { const s = productRatingSummary(p.id); return s.count ? `<div class="gcard-rate" aria-label="Calificación ${s.avg.toFixed(1)} de 5">★ <b>${s.avg.toFixed(1)}</b> <span>(${s.count})</span></div>` : ''; })()}
           ${pillsHtml(p, dept, sizes)}
           ${sellerRow}
           ${armAction}
@@ -3102,6 +3663,7 @@ footer .brand-word { color: var(--white); }
             <button type="button" class="pd-seller-card" data-store="${esc(sn)}"><span class="sav">${esc(sn.trim()[0] || 'A').toUpperCase()}</span><span><b>Vendido por ${esc(sn)}</b><small>${official ? 'Tienda oficial' : 'Vendedor verificado'} · Ver perfil y catálogo</small></span><i>›</i></button>
           </div>
         </div>
+        ${renderProductReviewsHtml(p, 0)}
         ${more.length ? `<section class="pd-more"><h3>Más en ${esc(dept)}</h3><div class="pd-mgrid">${more.map(x => miniCard(x)).join('')}</div></section>` : ''}
       </div>`);
       if (!needsChoice) syncQty(true);
@@ -3610,9 +4172,427 @@ footer .brand-word { color: var(--white); }
       };
     };
 
+
+    // ==================== RESEÑAS POR PRODUCTO (ESTILO MERCADO LIBRE · DATOS REALES) ====================
+    const LOCAL_REV_KEY = 'astoz_prod_reviews_v1';
+    const HELPFUL_KEY = 'astoz_rev_helpful_v1';
+    let allProductReviews = [];
+
+    function readLocalRevs() {
+      try { return JSON.parse(localStorage.getItem(LOCAL_REV_KEY) || '[]'); } catch { return []; }
+    }
+    function saveLocalRev(rev) {
+      const list = readLocalRevs().filter(r => !(r.orderId && rev.orderId && r.orderId === rev.orderId && (r.productId || '') === (rev.productId || '')));
+      list.unshift(rev);
+      try { localStorage.setItem(LOCAL_REV_KEY, JSON.stringify(list.slice(0, 80))); } catch {}
+      mergeReviews([rev]);
+    }
+    function getHelpfulIds() {
+      try { return JSON.parse(localStorage.getItem(HELPFUL_KEY) || '[]'); } catch { return []; }
+    }
+    function toggleHelpful(revKey) {
+      const ids = getHelpfulIds();
+      const next = ids.includes(revKey) ? ids.filter(x => x !== revKey) : [...ids, revKey];
+      try { localStorage.setItem(HELPFUL_KEY, JSON.stringify(next)); } catch {}
+      return next.includes(revKey);
+    }
+
+    function mergeReviews(incoming) {
+      const seen = new Set(allProductReviews.map(r => r._k));
+      (incoming || []).forEach((r, idx) => {
+        const stars = Math.min(5, Math.max(1, Math.round(Number(r.stars) || 0)));
+        if (!stars) return;
+        const pid = String(r.productId || '').trim();
+        const oid = String(r.orderId || '').trim();
+        const txt = String(r.comment || '').trim();
+        const at = r.createdAt?.toMillis ? r.createdAt.toMillis() : (r.createdAt?.seconds ? r.createdAt.seconds * 1000 : Number(r.createdAt) || Date.now());
+        const _k = r.id || `${pid}|${oid}|${stars}|${txt.slice(0, 30)}|${idx}`;
+        if (seen.has(_k)) return;
+        seen.add(_k);
+        allProductReviews.push({
+          _k,
+          productId: pid,
+          productName: String(r.productName || '').trim(),
+          orderId: oid,
+          stars,
+          comment: txt,
+          author: String(r.author || 'Comprador verificado').trim(),
+          at
+        });
+      });
+      allProductReviews.sort((a, b) => b.at - a.at);
+    }
+
+    // Inicializar con reseñas locales enviadas por el usuario
+    mergeReviews(readLocalRevs());
+
+    // Leer reseñas reales por producto desde Firestore (si la colección existe y permite lectura)
+    getDocs(collection(db, 'reviews')).then(snap => {
+      const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      if (rows.length) {
+        mergeReviews(rows);
+        if (catalogLoaded) renderProducts();
+      }
+    }).catch(() => {});
+
+    function reviewsForProduct(pid) {
+      const exact = allProductReviews.filter(r => r.productId && r.productId === pid);
+      return exact;
+    }
+
+    function productRatingSummary(pid) {
+      const list = reviewsForProduct(pid);
+      const count = list.length;
+      if (!count) return { count: 0, avg: 0, dist: [0, 0, 0, 0, 0], list: [] };
+      const dist = [0, 0, 0, 0, 0];
+      let sum = 0;
+      list.forEach(r => {
+        const s = Math.min(5, Math.max(1, r.stars));
+        dist[5 - s]++;
+        sum += s;
+      });
+      return { count, avg: sum / count, dist, list };
+    }
+
+    function fmtRevDate(ms) {
+      try { return new Date(ms).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }); }
+      catch { return ''; }
+    }
+
+    function renderProductReviewsHtml(p, starFilter = 0) {
+      const sum = productRatingSummary(p.id);
+      const starsStr = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+      const filtered = starFilter ? sum.list.filter(r => r.stars === starFilter) : sum.list;
+      const helpfulSet = new Set(getHelpfulIds());
+
+      const barsHtml = [5, 4, 3, 2, 1].map((st, idx) => {
+        const cnt = sum.dist[idx];
+        const pct = sum.count ? Math.round((cnt / sum.count) * 100) : 0;
+        return `<div class="ml-bar-row">
+          <span>${st} ★</span>
+          <div class="ml-bar-track"><i class="ml-bar-fill" style="width:${pct}%"></i></div>
+          <span style="text-align:right">${cnt}</span>
+        </div>`;
+      }).join('');
+
+      const filtersHtml = sum.count ? `<div class="ml-rev-filters" data-ml-pid="${esc(p.id)}">
+        <button type="button" class="ml-fbtn${starFilter === 0 ? ' on' : ''}" data-ml-star="0">Todas (${sum.count})</button>
+        ${[5, 4, 3, 2, 1].map((st, idx) => sum.dist[idx] ? `<button type="button" class="ml-fbtn${starFilter === st ? ' on' : ''}" data-ml-star="${st}">${st} ★ (${sum.dist[idx]})</button>` : '').join('')}
+      </div>` : '';
+
+      const listHtml = filtered.length
+        ? `<div class="ml-rev-list">${filtered.map(r => {
+            const on = helpfulSet.has(r._k);
+            return `<article class="ml-rev-item">
+              <div class="ml-rev-meta">
+                <span class="ml-rev-st" aria-label="${r.stars} de 5 estrellas">${starsStr(r.stars)}</span>
+                <span class="ml-rev-date">${esc(fmtRevDate(r.at))}</span>
+              </div>
+              <span class="ml-rev-verified">✓ Compra verificada</span>
+              ${r.comment ? `<p class="ml-rev-txt">${esc(r.comment)}</p>` : '<p class="ml-rev-txt muted">Calificación sin comentario escrito.</p>'}
+              <div class="ml-rev-foot">
+                <button type="button" class="ml-helpful${on ? ' on' : ''}" data-ml-help="${esc(r._k)}">Es útil${on ? ' (1)' : ''}</button>
+              </div>
+            </article>`;
+          }).join('')}</div>`
+        : `<div class="ml-rev-empty">
+            <strong>${sum.count ? `No hay opiniones con ${starFilter} estrellas` : 'Este producto aún no tiene opiniones'}</strong>
+            <p>${sum.count ? 'Prueba con otro filtro de calificación.' : 'Cuando recibas tu pedido podrás calificar este producto desde Mis pedidos y tu reseña aparecerá aquí.'}</p>
+            ${sum.count ? '' : `<a class="sp-btn" href="#compras" onclick="window.closeModal?.()">Ir a Mis pedidos</a>`}
+          </div>`;
+
+      return `<section class="ml-rev-sec" id="pdReviewsSec" data-ml-sec="${esc(p.id)}">
+        <h3>Opiniones del producto</h3>
+        <div class="ml-rev-grid">
+          <div class="ml-score-box">
+            <div class="ml-score-top">
+              <span class="ml-score-num">${sum.count ? sum.avg.toFixed(1) : '0.0'}</span>
+              <div>
+                <div class="ml-score-stars" aria-hidden="true">${sum.count ? starsStr(sum.avg) : '☆☆☆☆☆'}</div>
+                <span class="ml-score-cnt">${sum.count} ${sum.count === 1 ? 'calificación' : 'calificaciones'}</span>
+              </div>
+            </div>
+            <div class="ml-bars">${barsHtml}</div>
+          </div>
+          <div>
+            ${filtersHtml}
+            ${listHtml}
+          </div>
+        </div>
+      </section>`;
+    }
+
+    // Eventos de filtros y "Es útil" dentro de las reseñas del producto
+    $('modalContent').addEventListener('click', e => {
+      const fb = e.target.closest('[data-ml-star]');
+      if (fb) {
+        const sec = $('pdReviewsSec');
+        const pid = sec?.dataset.mlSec;
+        const p = products.find(x => x.id === pid);
+        if (p && sec) {
+          sec.outerHTML = renderProductReviewsHtml(p, Number(fb.dataset.mlStar) || 0);
+        }
+        return;
+      }
+      const hb = e.target.closest('[data-ml-help]');
+      if (hb) {
+        const on = toggleHelpful(hb.dataset.mlHelp);
+        hb.classList.toggle('on', on);
+        hb.textContent = on ? 'Es útil (1)' : 'Es útil';
+      }
+    });
+
+    // ==================== MEJORA AUTOMÁTICA: LÍNEA DINÁMICA, SIN MORADO Y EXPERIENCIA AL FINALIZAR ====================
+    const STAR_LABELS = ['', 'Malo', 'Regular', 'Bueno', 'Muy bueno', 'Excelente'];
+    const BELL_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 20a2 2 0 003.4 0"/></svg>';
+
+    function attachDynamicTrack(container, selector) {
+      if (!container) return;
+      const items = [...container.querySelectorAll(selector)];
+      if (!items.length) return;
+      let doneCount = 0;
+      items.forEach((el, idx) => {
+        if (el.classList.contains('done') || el.classList.contains('now')) doneCount = idx + 1;
+      });
+      const pct = items.length > 1 ? Math.round((Math.max(0, doneCount - 1) / (items.length - 1)) * 100) : 0;
+      let track = container.querySelector(':scope > .ship-dyn-track');
+      if (!track) {
+        track = document.createElement('div');
+        track.className = 'ship-dyn-track';
+        track.setAttribute('aria-hidden', 'true');
+        track.innerHTML = '<div class="ship-dyn-fill"></div><div class="ship-dyn-runner"></div>';
+        container.prepend(track);
+      }
+      const fill = track.querySelector('.ship-dyn-fill');
+      if (fill) fill.style.width = pct + '%';
+    }
+
+    function matchProductsInOrder(ordEl) {
+      const txt = cleanText(ordEl.textContent || '');
+      if (!txt || !products.length) return [];
+      return products.filter(p => p.name && p.name.length > 2 && txt.includes(cleanText(p.name))).slice(0, 6);
+    }
+
+    function buildExperienceBox(ordEl, folio) {
+      const matched = matchProductsInOrder(ordEl);
+      const localRevs = readLocalRevs();
+      const box = document.createElement('div');
+      box.className = 'exp-box';
+      box.dataset.expFor = folio;
+
+      const itemsToRate = matched.length
+        ? matched.map(p => ({ id: p.id, name: p.name, image: p.image || '', seller: sellerName(p) }))
+        : [{ id: '', name: `Pedido ${folio}`, image: '', seller: 'ASTOZ' }];
+
+      const rowsHtml = itemsToRate.map((it, i) => {
+        const prev = localRevs.find(r => r.orderId === folio && (r.productId || '') === (it.id || ''));
+        if (prev) {
+          return `<div class="exp-done"><span>✓ ${esc(it.name)} calificado</span><span>${'★'.repeat(prev.stars)}${'☆'.repeat(5 - prev.stars)}</span></div>`;
+        }
+        return `<div class="exp-prod-row" data-exp-row data-folio="${esc(folio)}" data-pid="${esc(it.id)}" data-pname="${esc(it.name)}">
+          <div class="exp-prod-top">
+            ${hasImg(it.image) ? `<img src="${esc(it.image)}" alt="">` : '<span class="exp-prod-ph"></span>'}
+            <div><b>${esc(it.name)}</b><small>Califica este producto (1 a 5 estrellas)</small></div>
+          </div>
+          <div class="exp-stars" role="radiogroup" aria-label="Calificación para ${esc(it.name)}">
+            ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="exp-star-btn" data-exp-star="${n}" aria-label="${n} estrellas">★</button>`).join('')}
+            <span class="exp-star-lbl" data-exp-lbl></span>
+          </div>
+          <input type="text" class="exp-input" maxlength="260" placeholder="Cuéntanos qué te pareció el producto (opcional)">
+          <button type="button" class="exp-submit" data-exp-send>Publicar calificación</button>
+        </div>`;
+      }).join('');
+
+      box.innerHTML = `
+        <div class="exp-head">
+          <strong>Cuéntanos tu experiencia</strong>
+          <small>Tu pedido fue entregado. Califica los productos que recibiste para ayudar a otros compradores.</small>
+        </div>
+        <div class="exp-prod-list">${rowsHtml}</div>`;
+      return box;
+    }
+
+    function enhanceOrdersUI() {
+      // 1. Quitar estilo morado de cualquier botón de notificación dentro de #compras
+      const compras = $('compras');
+      if (compras) {
+        compras.querySelectorAll('button').forEach(btn => {
+          const t = cleanText(btn.textContent || '');
+          const bg = (btn.style.background || btn.style.backgroundColor || '').toLowerCase();
+          if (t.includes('avisarme') || t.includes('notific') || btn.id.toLowerCase().includes('push') || /#7c|#6d|#8b|#93|purple|rgb\(12|rgb\(13/.test(bg)) {
+            btn.removeAttribute('style');
+            btn.classList.add('astoz-notify-btn');
+            if (!btn.querySelector('svg')) {
+              const label = btn.textContent.trim();
+              btn.innerHTML = `${BELL_SVG}<span>${esc(label)}</span>`;
+            }
+          }
+        });
+      }
+
+      // 2. En cada tarjeta de pedido dentro de #listaCompras
+      document.querySelectorAll('#listaCompras .order').forEach(ord => {
+        const stateEl = ord.querySelector('.order-state');
+        const stateTxt = cleanText(stateEl?.textContent || '');
+        const stepsEl = ord.querySelector('.op-steps');
+        const lastStep = stepsEl?.querySelector('li:last-child');
+        const isCancelled = /(cancel|rechaz|reembol)/.test(stateTxt);
+        const isFinished = !isCancelled && (
+          /(entregad|complet|finaliz)/.test(stateTxt) ||
+          !!ord.querySelector('.delivered') ||
+          !!(lastStep && (lastStep.classList.contains('done') || lastStep.classList.contains('now')))
+        );
+
+        ord.classList.toggle('is-cancelled', isCancelled);
+        ord.classList.toggle('is-finished', isFinished);
+
+        if (isCancelled) {
+          if (!ord.querySelector('.ord-cancel-note')) {
+            const note = document.createElement('div');
+            note.className = 'ord-cancel-note';
+            note.textContent = 'Este pedido fue cancelado.';
+            const target = stepsEl || ord.querySelector('.order-top');
+            target?.insertAdjacentElement('afterend', note);
+          }
+        } else if (isFinished) {
+          // Ocultar estatus al finalizar y mostrar "Cuéntanos tu experiencia y califica los productos"
+          const folioTxt = (ord.querySelector('.order-top strong')?.textContent || 'ASTOZ').trim();
+          const nativeRating = ord.querySelector('.rating');
+          if (nativeRating && !nativeRating.dataset.astozStyled) {
+            nativeRating.dataset.astozStyled = '1';
+            nativeRating.insertAdjacentHTML('afterbegin', '<div class="exp-head"><strong>Cuéntanos tu experiencia</strong><small>Califica los productos de tu pedido</small></div>');
+          }
+          if (!ord.querySelector('.exp-box') && !nativeRating) {
+            const expBox = buildExperienceBox(ord, folioTxt);
+            const anchor = stepsEl || ord.querySelector('.order-top');
+            anchor?.insertAdjacentElement('afterend', expBox);
+          } else if (nativeRating && ord.tagName === 'DETAILS') {
+            ord.open = true;
+          }
+        } else if (stepsEl) {
+          // Pedido activo: línea dinámica recorriendo de ida y vuelta
+          attachDynamicTrack(stepsEl, 'li');
+        }
+      });
+
+      // 3. Barra de pedido activo en Inicio (#orderBar)
+      const ob = $('orderBar');
+      if (ob && !ob.hidden) {
+        const obTxt = cleanText(($('orderBarText')?.textContent || '') + ' ' + ($('orderBarTitle')?.textContent || ''));
+        const obSteps = $('obSteps');
+        const obLast = obSteps?.querySelector('span:last-child');
+        const obDone = /(entregad|complet|finaliz)/.test(obTxt) || !!(obLast && obLast.classList.contains('done'));
+        ob.classList.toggle('is-finished', obDone);
+        if (obDone) {
+          if ($('orderBarTitle')) $('orderBarTitle').textContent = 'Pedido entregado · Cuéntanos tu experiencia';
+          if ($('orderBarText')) $('orderBarText').textContent = 'Calificar productos →';
+        } else if (obSteps) {
+          attachDynamicTrack(obSteps, 'span');
+        }
+      }
+
+      // 4. Sección de rastreo (#estadoEnvio)
+      const envSec = $('estadoEnvio');
+      if (envSec && !envSec.hidden) {
+        const envSteps = $('envioPasos');
+        const envTxt = cleanText(($('envioEvento')?.textContent || '') + ' ' + ($('trackingResult')?.textContent || ''));
+        const lastDone = envSteps?.querySelector('.step:last-child')?.classList.contains('done');
+        if (lastDone || /entregad/.test(envTxt)) {
+          if (envSteps) envSteps.hidden = true;
+          if (!envSec.querySelector('.exp-box')) {
+            const box = document.createElement('div');
+            box.className = 'exp-box';
+            box.innerHTML = `<div class="exp-head"><strong>Tu pedido fue entregado · Cuéntanos tu experiencia</strong><small>Califica los productos que recibiste desde Mis pedidos.</small></div><a class="sp-btn" href="#compras" style="justify-self:start">Calificar productos →</a>`;
+            envSec.querySelector('.tracking')?.appendChild(box);
+          }
+        } else if (envSteps) {
+          envSteps.hidden = false;
+          envSec.querySelector('.exp-box')?.remove();
+          attachDynamicTrack(envSteps, '.step');
+        }
+      }
+
+      // 5. Perfil de usuario (#authBg): limpiar logo morado a wordmark ASTOZ limpio
+      const aTop = $('authBg')?.querySelector('.a-top');
+      if (aTop) {
+        const logoImg = aTop.querySelector('img');
+        if (logoImg && !aTop.querySelector('.a-brand-clean')) {
+          const sp = document.createElement('span');
+          sp.className = 'a-brand-clean';
+          sp.textContent = 'ASTOZ';
+          logoImg.replaceWith(sp);
+        }
+      }
+    }
+
+    // Interacción del bloque "Cuéntanos tu experiencia y califica los productos"
+    document.addEventListener('click', async e => {
+      const starBtn = e.target.closest('[data-exp-star]');
+      if (starBtn) {
+        const row = starBtn.closest('[data-exp-row]');
+        const val = Number(starBtn.dataset.expStar) || 5;
+        row.dataset.selectedStars = String(val);
+        row.querySelectorAll('[data-exp-star]').forEach(b => b.classList.toggle('on', Number(b.dataset.expStar) <= val));
+        const lbl = row.querySelector('[data-exp-lbl]');
+        if (lbl) lbl.textContent = STAR_LABELS[val] || '';
+        return;
+      }
+
+      const sendBtn = e.target.closest('[data-exp-send]');
+      if (sendBtn) {
+        const row = sendBtn.closest('[data-exp-row]');
+        const stars = Number(row.dataset.selectedStars || 0);
+        if (!stars) {
+          toast('<span class="t-txt"><strong>Selecciona tus estrellas</strong><small>Elige de 1 a 5 estrellas antes de publicar.</small></span>');
+          return;
+        }
+        const comment = (row.querySelector('.exp-input')?.value || '').trim();
+        const productId = row.dataset.pid || '';
+        const productName = row.dataset.pname || '';
+        const orderId = row.dataset.folio || '';
+
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'Publicando...';
+
+        const reviewPayload = {
+          productId,
+          productName,
+          orderId,
+          stars,
+          comment,
+          author: window.atosProfile?.name || window.atosAuth?.user?.displayName || 'Comprador verificado',
+          createdAt: Date.now()
+        };
+
+        try {
+          await addDoc(collection(db, 'reviews'), { ...reviewPayload, createdAt: serverTimestamp() });
+        } catch {}
+
+        saveLocalRev(reviewPayload);
+        if (catalogLoaded) renderProducts();
+
+        row.outerHTML = `<div class="exp-done"><span>✓ Gracias por calificar ${esc(productName)}</span><span>${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span></div>`;
+        toast('<span class="t-ok" aria-hidden="true">✓</span><span class="t-txt"><strong>¡Gracias por tu reseña!</strong><small>Ya es visible en el producto.</small></span>');
+      }
+    });
+
+    // Observar cambios dinámicos de compras.js, push-client.js, account.js y rastreo
+    ['compras', 'orderBar', 'estadoEnvio', 'authBg'].forEach(id => {
+      const target = $(id);
+      if (target) {
+        new MutationObserver(() => requestAnimationFrame(enhanceOrdersUI))
+          .observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
+      }
+    });
+    enhanceOrdersUI();
+
     fetch('/api/reviews').then(r => r.json()).then(({ count, average, recent }) => {
       if (!count) return;
       window.__astozRev = { count, average };
+      if (Array.isArray(recent) && recent.length) {
+        mergeReviews(recent);
+        if (catalogLoaded) renderProducts();
+      }
       const stars = n => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
       const label = `${count} ${count === 1 ? 'calificación' : 'calificaciones'}`;
       $('revAvg').textContent = $('revAvg2').textContent = average.toFixed(1);
@@ -3625,7 +4605,7 @@ footer .brand-word { color: var(--white); }
     badge();
     initCompras(db, () => settings);
 
-    const CACHE_KEY = 'astoz_cat_v8';
+    const CACHE_KEY = 'astoz_cat_v9';
     try {
       const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
       if (c && Date.now() - c.at < 864e5 && Array.isArray(c.products) && c.products.length) {
