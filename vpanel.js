@@ -424,6 +424,7 @@ function drawProducts() {
   if (psort === 'stock') list.sort((a, z) => stockOf(a) - stockOf(z));
   if (psort === 'price') list.sort((a, z) => z.price - a.price);
   if (psort === 'name') list.sort((a, z) => a.name.localeCompare(z.name, 'es'));
+  drawWsBtn();
   $('plist').innerHTML = `<div class="chips">${tabs.map(t => `<button type="button" class="chip${t[0] === pfil ? ' on' : ''}" data-pf="${t[0]}">${t[1]} (${t[2]})</button>`).join('')}</div>
     <div class="rows">${list.map(p => { const st = pstate(p), n = stockOf(p); return `<div class="card pc"><span class="th">${p.image ? `<img src="${esc(p.image)}" alt="">` : I('box')}</span>
       <div class="pb"><strong>${esc(p.name)}</strong><small>${p.category ? esc(p.category) + ' · ' : ''}<span class="${n <= 3 ? 'low' : ''}">${n ? `Quedan ${n}` : 'Agotado'}</span></small><em class="${st[1]}">${st[0]}</em></div>
@@ -432,13 +433,51 @@ function drawProducts() {
 }
 async function loadProducts() {
   if (!$('plist').innerHTML) $('plist').innerHTML = '<p class="wait-msg"><span class="spin"></span> Cargando productos…</p>';
-  try { products = (await api({ action: 'products' })).products; } catch (e) { return err(e.message); }
+  try { const r = await api({ action: 'products' }); products = r.products; storeWs = r.wholesale || 0; wsMin = r.wholesaleMin || 10; } catch (e) { return err(e.message); }
   drawProducts();
 }
+// ---- Mayoreo: un precio para la tienda y se marcan los stickers que entran ----
+let storeWs = 0, wsMin = 10;
+const inWs = p => Number(p.wholesalePrice) > 0;
+function drawWsBtn() {
+  const n = products.filter(inWs).length;
+  $('wsBtn').textContent = storeWs ? `Mayoreo: ${money(storeWs)} · ${n} sticker${n === 1 ? '' : 's'}` : 'Poner precio de mayoreo';
+}
+const wsChecks = () => [...$('wsList').querySelectorAll('input')];
+function openWs() {
+  if (!products.length) return alert('Primero agrega tus stickers.');
+  formView(true); $('pForm').hidden = true; $('pTtl').hidden = true; $('wsBtn').hidden = true; $('wsForm').hidden = false;
+  const old = products.filter(inWs).map(p => Number(p.wholesalePrice));
+  $('wsPrice').value = storeWs || (old.length ? Math.max(...old) : '');
+  $('wsHelp').textContent = `Tu cliente lo paga al juntar ${wsMin} piezas de tu tienda. Puede combinar diseños.`;
+  $('wsList').innerHTML = products.map(p => `<label class="wsrow"><input type="checkbox" value="${esc(p.id)}" ${!old.length || inWs(p) ? 'checked' : ''}> <span>${esc(p.name)}</span><b>${money(p.price)}</b></label>`).join('');
+  $('wsAll').checked = wsChecks().every(i => i.checked);
+  scrollTo(0, 0);
+}
+function closeWs() { $('wsForm').hidden = true; formView(false); }
+async function saveWs(price, ids, done) {
+  err();
+  try { await api({ action: 'wholesale', price, ids }); closeWs(); await loadProducts(); alert(done); }
+  catch (x) { err(x.message); alert(x.message); }
+}
+$('wsBtn').onclick = openWs;
+$('wsCancel').onclick = closeWs;
+$('wsAll').onchange = e => wsChecks().forEach(i => { i.checked = e.target.checked; });
+$('wsList').onchange = () => { $('wsAll').checked = wsChecks().every(i => i.checked); };
+$('wsForm').onsubmit = async e => {
+  e.preventDefault();
+  const price = Number($('wsPrice').value), ids = wsChecks().filter(i => i.checked).map(i => i.value), btn = e.target.querySelector('[type=submit]');
+  if (!(price >= 1)) return alert('Escribe tu precio de mayoreo.');
+  if (!ids.length) return alert('Marca al menos un sticker.');
+  btn.disabled = true;
+  await saveWs(price, ids, 'Listo. Tu mayoreo ya está en la tienda.');
+  btn.disabled = false;
+};
+$('wsOff').onclick = () => { if (confirm('¿Quitar el mayoreo de tu tienda?')) saveWs(0, [], 'Mayoreo quitado.'); };
 $('pq').oninput = () => drawProducts();
 $('sortBtn').onclick = () => { $('sheet').hidden = false; };
 $('sheet').onclick = e => { if (e.target === $('sheet') || e.target.name === 'psort') { if (e.target.name === 'psort') { psort = e.target.value; drawProducts(); } $('sheet').hidden = true; } };
-function formView(on) { $('pForm').hidden = !on; $('pTtl').hidden = !on; ['ptools', 'newP', 'plist'].forEach(id => { $(id).hidden = on; }); }
+function formView(on) { $('pForm').hidden = !on; $('pTtl').hidden = !on; $('wsForm').hidden = true; ['ptools', 'newP', 'wsBtn', 'plist'].forEach(id => { $(id).hidden = on; }); }
 function closeForm() { formView(false); }
 document.addEventListener('click', e => { document.querySelectorAll('details.menu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
 function renderStock(sel = [], cs = {}, stock = '') {
@@ -451,9 +490,12 @@ function openForm(p) {
   const f = $('pForm'); f.reset(); formView(true);
   $('pTtl').textContent = p ? 'Editar sticker' : 'Nuevo sticker'; $('fileT').innerHTML = p?.image ? 'Cambiar foto del sticker' : '+ &nbsp;Subir foto del sticker';
   f.elements.id.value = p?.id || '';
-  ['name', 'details', 'price', 'wholesalePrice', 'category'].forEach(k => { f.elements[k].value = p?.[k] || ''; });
+  ['name', 'details', 'price', 'category'].forEach(k => { f.elements[k].value = p?.[k] || ''; });
   drawCatSug();
   f.elements.available.checked = p ? p.available !== false : true;
+  f.elements.mayoreo.checked = p ? inWs(p) : true;
+  f.elements.mayoreo.disabled = !storeWs;
+  $('wsOne').querySelector('span').textContent = storeWs ? `Entra en mayoreo (${money(storeWs)})` : 'Mayoreo: primero pon tu precio en Productos';
   $('colorChecks').innerHTML = palette.map(c => `<label><input type="checkbox" value="${esc(c.name)}" ${p?.colors?.includes(c.name) ? 'checked' : ''}> <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${esc(c.hex)};border:1px solid #0004"></span> ${esc(c.name)}</label>`).join('') || '<span class="muted">El administrador aún no define colores.</span>';
   renderStock(p?.colors, p?.colorStock || {}, p?.stock ?? '');
   scrollTo(0, 0);
@@ -491,7 +533,7 @@ $('pForm').onsubmit = async e => {
     const colors = [...$('colorChecks').querySelectorAll('input:checked')].map(i => i.value), colorStock = {};
     $('stockBox').querySelectorAll('[data-cs]').forEach(i => { colorStock[i.dataset.cs] = Number(i.value) || 0; });
     btn.textContent = 'Revisando…';
-    const saved = await api({ action: 'save', id: f.id.value || undefined, name: f.name.value, details: f.details.value, category: f.category.value, price: f.price.value, wholesalePrice: f.wholesalePrice.value, available: f.available.checked, colors, colorStock: colors.length ? colorStock : null, stock: f.stock?.value, image: f.file.files[0] ? await shrink(f.file.files[0]) : undefined });
+    const saved = await api({ action: 'save', id: f.id.value || undefined, name: f.name.value, details: f.details.value, category: f.category.value, price: f.price.value, mayoreo: storeWs ? f.mayoreo.checked : false, available: f.available.checked, colors, colorStock: colors.length ? colorStock : null, stock: f.stock?.value, image: f.file.files[0] ? await shrink(f.file.files[0]) : undefined });
     closeForm(); await loadProducts();
     alert(saved.pending ? 'Sticker guardado. Quedó en revisión de ASTOZ.' : 'Sticker guardado y publicado en la tienda.');
   } catch (x) { err(x.message); alert(x.message); }

@@ -42,7 +42,7 @@ async function storeInfo(d) {
   const c = s.exists ? s.data() : {};
   const general = Number(c.wholesaleGeneral ?? 23);
   const products = p.docs.map(x => x.data()).filter(x => x.available !== false)
-    .map(x => !x.sellerId && general > 0 ? { ...x, wholesalePrice: general < x.price ? general : 0 } : x)
+    .map(x => x.sellerId ? x : x.noWholesale ? { ...x, wholesalePrice: 0 } : general > 0 ? { ...x, wholesalePrice: general < x.price ? general : 0 } : x)
     .map(x => `- ${clip(x.name, 60)}: $${num(x.price)}${x.wholesalePrice ? ` (mayoreo $${num(x.wholesalePrice)} desde ${c.wholesaleMin || 10} piezas)` : ''}`).slice(0, 40);
   return { settings: c, products };
 }

@@ -415,7 +415,20 @@ async function panel(b) {
   if (plan.locked) throw fail(402, 'Tu cuenta está en pausa por la cuota mensual. Paga para reactivarla.');
   if (b.action === 'products') {
     const snap = await col.where('sellerId', '==', uid).get();
-    return { products: snap.docs.map(d => ({ id: d.id, ...d.data() })) };
+    const cfg = (await db().doc('settings/store').get()).data() || {};
+    return { products: snap.docs.map(d => ({ id: d.id, ...d.data() })), wholesale: Number(vendor.wholesale) || 0, wholesaleMin: Number(cfg.wholesaleMin) || 10 };
+  }
+  if (b.action === 'wholesale') {
+    // Un solo precio de mayoreo por tienda y la lista de stickers que entran (precio 0 = sin mayoreo)
+    const price = Math.round((Number(b.price) || 0) * 100) / 100;
+    if (price < 0 || price > 100000 || (price > 0 && price < 1)) throw fail(400, 'Precio de mayoreo inválido.');
+    const picked = new Set(Array.isArray(b.ids) ? b.ids.map(String) : []);
+    if (price && !picked.size) throw fail(400, 'Marca al menos un sticker para el mayoreo.');
+    const snap = await col.where('sellerId', '==', uid).get();
+    // si un sticker cuesta menos que el precio de mayoreo, se queda en su precio (pero sí cuenta para juntar)
+    for (const d of snap.docs) await d.ref.update({ wholesalePrice: price && picked.has(d.id) ? Math.min(price, Number(d.data().price) || price) : 0 });
+    await vref.update({ wholesale: price });
+    return { ok: true };
   }
   if (b.action === 'save') {
     const name = String(b.name || '').trim(), price = Number(b.price), wholesale = Number(b.wholesalePrice) || 0;
@@ -429,7 +442,9 @@ async function panel(b) {
       colorStock = {}; colors.forEach(c => { colorStock[c] = int(b.colorStock[c], 100000); });
       stock = Object.values(colorStock).reduce((n, v) => n + v, 0);
     }
-    const data = { name, details: String(b.details || '').trim().slice(0, 500), price, wholesalePrice: wholesale, stock, colorStock, colors, available: b.available !== false, category: String(b.category || '').trim().slice(0, 24), seller: vendor.storeName, sellerId: uid };
+    // Panel nuevo: solo se marca si entra; el precio es el de la tienda
+    const storeWs = Number(vendor.wholesale) || 0, marked = b.mayoreo !== undefined;
+    const data = { name, details: String(b.details || '').trim().slice(0, 500), price, wholesalePrice: marked ? (b.mayoreo && storeWs ? Math.min(storeWs, price) : 0) : wholesale, stock, colorStock, colors, available: b.available !== false, category: String(b.category || '').trim().slice(0, 24), seller: vendor.storeName, sellerId: uid };
     // La IA aprueba lo apto, rechaza lo sexual y deja en revisión lo dudoso
     const review = async () => {
       const { verdict, category } = await require('./moderate')(data, await categories().catch(() => []));
@@ -442,6 +457,7 @@ async function panel(b) {
     };
     if (b.id) {
       const old = await mine(b.id), o = old.data();
+      if (marked && !storeWs) data.wholesalePrice = Math.min(Number(o.wholesalePrice) || 0, price); // sin precio de tienda se conserva el que tenía
       if (photoOk(b.image)) data.image = b.image; else data.image = o.image || '';
       // cambiar nombre, descripción o foto vuelve a revisión
       // si el panel no manda categoría se conserva la que tenía

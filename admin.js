@@ -322,7 +322,7 @@ function suspicious(o) {
   if (list.some(i => !i.p)) return true;
   // Total con mayoreo según cómo se agrupen las piezas: por sticker (pedidos anteriores) o por tienda
   const own = p => Number(p.wholesalePrice) || 0;
-  const general = p => !p.sellerId && settings.wholesaleGeneral > 0 ? Math.min(settings.wholesaleGeneral, p.price) : own(p);
+  const general = p => !p.sellerId && !p.noWholesale && settings.wholesaleGeneral > 0 ? Math.min(settings.wholesaleGeneral, p.price) : own(p);
   const sumBy = (key, unit = own) => {
     const count = {};
     list.forEach(i => { if (unit(i.p) > 0) count[key(i)] = (count[key(i)] || 0) + i.qty; });
@@ -652,7 +652,7 @@ $('productForm').onsubmit = async e => {
     const ref = old ? doc(db, 'products', old.id) : doc(collection(db, 'products'));
     await setDoc(ref, {
       name: f.name.value.trim(), seller: (f.seller?.value || '').trim().slice(0, 60), details: f.details.value.trim(), price: Number(f.price.value),
-      wholesalePrice: Number(f.wholesalePrice.value) || 0, available: f.available.checked,
+      wholesalePrice: Number(f.wholesalePrice.value) || 0, noWholesale: !f.inWholesale.checked, available: f.available.checked,
       stock: perColor ? Object.values(cs).reduce((n, v) => n + v, 0) : f.stock.value === '' ? null : Math.max(0, Math.floor(Number(f.stock.value) || 0)),
       colorStock: perColor ? cs : null,
       category: f.category.value.trim(),
@@ -1103,7 +1103,7 @@ document.addEventListener('click', async e => {
       const p = products.find(x => x.id === d.edit);
       const f = $('productForm').elements;
       f.id.value = p.id; f.name.value = p.name; f.details.value = p.details; f.price.value = p.price;
-      f.wholesalePrice.value = p.wholesalePrice || ''; if (f.seller) f.seller.value = p.seller || ''; f.available.checked = p.available; f.stock.value = typeof p.stock === 'number' ? p.stock : ''; f.file.value = '';
+      f.wholesalePrice.value = p.wholesalePrice || ''; f.inWholesale.checked = !p.noWholesale; if (f.seller) f.seller.value = p.seller || ''; f.available.checked = p.available; f.stock.value = typeof p.stock === 'number' ? p.stock : ''; f.file.value = '';
       f.category.value = p.category || '';
       renderColors(p.colors || []);
       renderColorStock(p.colorStock || {});

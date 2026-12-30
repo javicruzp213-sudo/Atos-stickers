@@ -32,7 +32,7 @@ const fail = (code, error) => Object.assign(new Error(error), { code });
 
 // qty = piezas con precio de mayoreo que lleva de esa tienda, sumando diseños y colores
 // Los stickers de ASTOZ usan el precio general de los ajustes (nunca más caro que el normal); cada vendedor pone el suyo
-const wsp = (p, general) => !p.sellerId && Number(general) > 0 ? Math.min(Number(general), Number(p.price)) : Number(p.wholesalePrice) || 0;
+const wsp = (p, general) => !p.sellerId && p.noWholesale ? 0 : !p.sellerId && Number(general) > 0 ? Math.min(Number(general), Number(p.price)) : Number(p.wholesalePrice) || 0;
 function price(p, qty, wholesaleMin, general) {
   const unit = wsp(p, general);
   return qty >= wholesaleMin && unit > 0 && unit < Number(p.price) ? { price: unit, wholesale: true } : { price: Number(p.price), wholesale: false };

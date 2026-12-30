@@ -211,3 +211,6 @@ body:has(#login:not([hidden])) #err:not(:empty), body:has(#gate:not([hidden])) #
 .pks li{border-top:5px solid #34353c;border-radius:3px;padding-top:5px}
 .pks li.done{border-color:#b5f500;color:#fff}.pks li.now{border-color:#f2b33d;color:#fff;font-weight:700}
 .oc .pks + .main,.oc .pks ~ form .main{margin-bottom:8px}
+
+/* Mayoreo: una fila por sticker */
+.wsrow { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; } .wsrow span { flex: 1; min-width: 0; } .wsrow.all { font-weight: 700; border-bottom: 1px solid var(--ln); } #wsBtn { margin-bottom: 14px; }

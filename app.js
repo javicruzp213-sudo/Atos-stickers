@@ -263,7 +263,7 @@ function renderProducts() {
 const sameLine = (i, id, color) => i.id === id && (i.color || '') === (color || '');
 const qtyOf = id => cart.filter(i => i.id === id).reduce((n, i) => n + i.qty, 0);
 // Precio de mayoreo de un sticker: los de ASTOZ usan el precio general de los ajustes; cada vendedor pone el suyo
-const wsp = p => !p.sellerId && Number(settings.wholesaleGeneral) > 0 ? Math.min(Number(settings.wholesaleGeneral), Number(p.price)) : Number(p.wholesalePrice) || 0;
+const wsp = p => !p.sellerId && p.noWholesale ? 0 : !p.sellerId && Number(settings.wholesaleGeneral) > 0 ? Math.min(Number(settings.wholesaleGeneral), Number(p.price)) : Number(p.wholesalePrice) || 0;
 const offers = p => wsp(p) > 0 && wsp(p) < p.price;
 // Mayoreo: se suman todos los diseños de una misma tienda que tengan precio de mayoreo ('' = ASTOZ)
 const wsStore = p => p.sellerId || '';
