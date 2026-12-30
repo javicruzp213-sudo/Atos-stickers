@@ -1,97 +1,920 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101012">
-<title>Vende en ASTOZ · Abre tu tienda de stickers</title>
-<link rel="canonical" href="https://astoz.online/vender.html">
-<meta name="description" content="Vende tus stickers en ASTOZ: registro rápido, tu propio panel, pedidos y ganancias.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-<style>
-  :root { --lime: #b6f500; --bg: #101012; --card: #1c1d20; --ln: #34353b; --tx: #fff; --mu: #9b9ca4; color-scheme: dark; }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html { background: var(--bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-  body { margin: 0; min-height: 100vh; min-height: 100dvh; font: 500 15px/1.45 Inter, system-ui, sans-serif; color: var(--tx); -webkit-font-smoothing: antialiased; background: radial-gradient(ellipse 100% 360px at 50% 0, #3a4a0d 0, #23290f 40%, var(--bg) 100%) no-repeat var(--bg); }
-  a { color: inherit; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 480px; margin: 0 auto; padding: calc(22px + env(safe-area-inset-top)) 26px 6px; }
-  header img { display: block; height: 28px; mix-blend-mode: lighten; }
-  .hbtn { border: 1px solid var(--ln); background: var(--card); color: var(--tx); border-radius: 99px; padding: 9px 18px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-  .wrap { max-width: 480px; margin: 0 auto; padding: 8px 20px 50px; }
-  .hero { padding: 40px 4px 22px; text-align: center; }
-  .hero h1 { margin: 0 0 12px; font-size: 32px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; } .hero p { margin: 0 0 30px; color: var(--mu); }
-  .card { margin-bottom: 14px; padding: 22px 18px; border: 1px solid var(--ln); border-radius: 26px; background: var(--card); overflow-wrap: anywhere; }
-  .card h2 { margin: 0 0 6px; font-size: 24px; font-weight: 700; letter-spacing: -.01em; } .muted { margin: 0 0 4px; color: var(--mu); font-size: 14px; } .center { text-align: center; }
-  .quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; } .quick div { display: grid; gap: 8px; justify-items: center; align-content: start; font-size: 13px; color: var(--mu); } .quick b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--lime); color: var(--bg); }
-  button.go, a.go, .ghost, button.alt, .ax-btn, .ax-g { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; padding: 10px 18px; border: 1px solid transparent; border-radius: 99px; font: inherit; font-size: 16px; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
-  button.go, a.go, .ax-btn { background: var(--lime); color: var(--bg); }
-  button.alt, .ghost { background: none; border-color: var(--ln); color: var(--tx); }
-  .ghost { margin-top: 12px; }
-  .ax-g { background: #fff; color: var(--bg); }
-  button:disabled { opacity: .5; }
-  button.link { width: 100%; padding: 8px; border: 0; background: none; color: var(--lime); font: inherit; font-weight: 700; cursor: pointer; }
-  label { display: block; margin: 14px 4px 5px; color: var(--mu); font-size: 13px; }
-  input { width: 100%; min-height: 52px; padding: 12px 18px; border: 1px solid var(--ln); border-radius: 18px; background: var(--bg); color: var(--tx); font: inherit; font-size: 16px; }
-  input::placeholder { color: var(--mu); }
-  input:focus { outline: 0; border-color: var(--lime); }
-  input[type=checkbox] { width: 22px; height: 22px; min-height: 0; padding: 0; flex: none; accent-color: var(--lime); }
-  .nav { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 22px; } .nav.one { grid-template-columns: 1fr; }
-  .prog { display: flex; gap: 6px; margin: 0 0 12px; } .prog i { flex: 1; height: 5px; border-radius: 9px; background: var(--ln); } .prog i.on { background: var(--lime); }
-  .consent { position: relative; padding-left: 34px; font-size: 13px; line-height: 1.5; } .consent input { position: absolute; left: 0; top: 2px; } .consent a { color: var(--lime); }
-  .err, .okb { margin-top: 12px; padding: 12px 16px; border-radius: 16px; font-size: 14px; }
-  .err { background: #3a1614; color: #ffb4ab; } .okb { background: #24310a; color: var(--lime); }
-  .sum { width: 100%; border-collapse: collapse; font-size: 14px; } .sum td { padding: 11px 0; border-bottom: 1px solid var(--ln); } .sum td:first-child { color: var(--mu); } .sum td:last-child { text-align: right; font-weight: 700; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; } .row2 button.alt { min-height: 52px; padding: 8px; font-size: 14px; }
-  .cam { position: relative; max-width: 340px; margin: 10px auto; aspect-ratio: 3/4; overflow: hidden; border-radius: 26px; background: #000; }
-  .cam video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-  .cam .oval { position: absolute; inset: 8% 14%; border: 3px dashed rgba(255,255,255,.85); border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.55); }
-  .cam.shot .oval { border-color: var(--lime); border-style: solid; }
-  .cam .say { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px; text-align: center; font-weight: 800; font-size: 18px; background: linear-gradient(transparent, rgba(0,0,0,.8)); } .cam .say small { display: block; font-weight: 500; font-size: 13px; opacity: .9; }
-  .cam .cnt { position: absolute; top: 10px; right: 12px; display: grid; place-items: center; min-width: 42px; height: 42px; border-radius: 50%; background: rgba(0,0,0,.6); color: var(--lime); font-size: 22px; font-weight: 800; }
-  .cam .arrow { position: absolute; top: 40%; font-size: 46px; color: var(--lime); text-shadow: 0 2px 8px #000; }
-  .dots { display: flex; gap: 6px; justify-content: center; margin: 8px 0; } .dots i { width: 28px; height: 5px; border-radius: 9px; background: var(--ln); } .dots i.on { background: #fff; } .dots i.done { background: var(--lime); }
-  /* crear cuenta o entrar */
-  body:has(.axfix) > header { display: none; }
-  .ax.axfix { position: fixed; inset: 0; z-index: 20; overflow-y: auto; padding: calc(16px + env(safe-area-inset-top)) 28px 30px; text-align: center; background: radial-gradient(ellipse 100% 360px at 50% 0, #3a4a0d 0, #23290f 40%, var(--bg) 100%) no-repeat var(--bg); }
-  .ax-wrap { max-width: 380px; margin: 0 auto; }
-  .ax-back { float: left; padding: 8px 0; border: 0; background: none; color: var(--mu); font: inherit; cursor: pointer; }
-  .ax .logo { display: block; height: 40px; margin: 22px auto 30px; mix-blend-mode: lighten; }
-  .ax-h { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; }
-  .ax-s { margin: 10px 0 0; color: var(--mu); font-size: 14.5px; }
-  .ax-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 26px 0 16px; } .ax-tabs button { min-height: 46px; border: 0; border-radius: 99px; background: var(--card); color: var(--mu); font: inherit; font-weight: 700; cursor: pointer; } .ax-tabs button.on { background: #fff; color: var(--bg); }
-  .ax-or { display: flex; align-items: center; gap: 14px; margin: 20px 0; color: var(--mu); font-size: 13.5px; } .ax-or::before, .ax-or::after { content: ''; flex: 1; height: 1px; background: var(--ln); }
-  .ax-f { position: relative; margin-bottom: 12px; } .ax-f label, .ax-f > svg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
-  .ax-f input { min-height: 60px; padding-left: 24px; border-radius: 99px; background: var(--card); }
-  .ax-f.pw input { padding-right: 90px; } .ax-t { position: absolute; right: 12px; top: 12px; height: 36px; border: 0; background: none; color: var(--lime); font: inherit; font-weight: 700; cursor: pointer; }
-  .ax-link { border: 0; background: none; color: var(--mu); font: inherit; font-size: 14px; cursor: pointer; }
-  .ax-foot { margin: 14px 0 0; }
-  .ax-hint { color: var(--mu); font-size: 13.5px; }
-  .ax-legal { margin: 24px 0 0; color: var(--mu); font-size: 12.5px; } .ax-legal a { text-decoration: none; } .sep { opacity: .5; margin: 0 6px; }
-  .legal { display: flex; flex-wrap: wrap; justify-content: center; margin: 18px 0 0; text-align: center; color: var(--mu); font-size: 12.5px; line-height: 2; } .legal a { text-decoration: none; white-space: nowrap; }
-  a:focus-visible, button:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
-  [hidden] { display: none !important; }
-</style>
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="apple-touch-icon" href="./logo-astoz.png">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0c">
+  <meta name="description" content="Abre tu tienda en ASTOZ México por $300 MXN/mes y 0% comisión por venta. Vende ropa, tenis, accesorios o stickers con guías nacionales vía Skydropx.">
+  <title>Vende en ASTOZ | Tu Tienda sin Comisiones en México</title>
+  <link rel="canonical" href="https://astoz.online/vender.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ASTOZ">
+  <meta property="og:title" content="Vende en ASTOZ | $300 MXN/mes · 0% Comisión">
+  <meta property="og:description" content="Tu perfil de tienda independiente, panel con inventario por tallas, huella biométrica y envíos DHL, FedEx y Estafeta.">
+  <meta property="og:url" content="https://astoz.online/vender.html">
+  <meta property="og:image" content="https://astoz.online/logo-astoz.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+/* ==========================================================================
+   ASTOZ · Vende en ASTOZ (Enterprise Seller Onboarding Landing)
+   Sistema unificado: Negro Carbón (#0A0A0C) · Blanco (#FFFFFF / #F7F7F8) · Verde Lima (#C6F532)
+   ========================================================================== */
+
+:root {
+  --carbon: #0a0a0c;
+  --carbon-2: #141418;
+  --carbon-3: #1d1d24;
+  --carbon-line: #272730;
+  --white: #ffffff;
+  --bg: #f7f7f8;
+  --surface: #eff0f2;
+
+  --lime: #c6f532;
+  --lime-hover: #b8ea22;
+  --lime-ink: #0f1604;
+  --lime-deep: #3f6e00;
+  --lime-soft: #f2fce0;
+  --lime-border: #d5f291;
+
+  --ink: #0c0c0f;
+  --ink-2: #2d2d35;
+  --muted: #696975;
+  --line: #e5e5ea;
+  --line-strong: #d1d1da;
+
+  --shadow-xs: 0 1px 2px rgba(10, 10, 14, 0.03);
+  --shadow-sm: 0 1px 2px rgba(10, 10, 14, 0.035), 0 6px 16px rgba(10, 10, 14, 0.045);
+  --shadow-md: 0 12px 32px rgba(10, 10, 14, 0.1);
+  --r: 12px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { background: var(--bg); scroll-behavior: smooth; overflow-x: clip; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.wrap { width: 92%; max-width: 1180px; margin: 0 auto; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ==================== HEADER NEGRO CARBÓN ==================== */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  background: var(--carbon);
+  color: var(--white);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.nav {
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-word {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--white);
+  line-height: 1;
+}
+.brand-word::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 1.5px;
+  background: var(--lime);
+  margin-left: 1px;
+}
+.brand-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: var(--lime);
+  background: rgba(198, 245, 50, 0.1);
+  border: 1px solid rgba(198, 245, 50, 0.28);
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  text-transform: uppercase;
+}
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.nav-txt {
+  display: none;
+  color: #c4c4d0;
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 6px 8px;
+}
+.nav-txt:hover { color: var(--white); }
+.nav-login {
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--carbon-line);
+  background: var(--carbon-2);
+  white-space: nowrap;
+}
+.nav-login:hover { border-color: #464656; }
+.nav-cta {
+  display: none;
+  padding: 9px 15px;
+  border-radius: 9px;
+  background: var(--lime);
+  color: var(--lime-ink);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.nav-cta:hover { background: var(--lime-hover); }
+@media (min-width: 720px) {
+  .nav-txt { display: inline-block; }
+  .nav-cta { display: inline-flex; align-items: center; }
+}
+
+/* ==================== HERO EDITORIAL CARBÓN ==================== */
+.hero {
+  background-color: #0a0a0c;
+  background-image: radial-gradient(circle at 88% 18%, rgba(198, 245, 50, 0.12) 0%, rgba(10, 10, 12, 0) 46%),
+              linear-gradient(180deg, #0a0a0c 0%, #121217 100%);
+  color: var(--white);
+  padding: 44px 0 48px;
+  border-bottom: 1px solid var(--carbon-line);
+}
+@media (min-width: 900px) { .hero { padding: 68px 0 72px; } }
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  align-items: center;
+}
+@media (min-width: 920px) {
+  .hero-grid { grid-template-columns: 1.15fr 0.85fr; gap: 44px; }
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  background: rgba(198, 245, 50, 0.12);
+  border: 1px solid rgba(198, 245, 50, 0.34);
+  color: var(--lime);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.hero h1 {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-size: clamp(30px, 6.2vw, 48px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--white);
+}
+.hero h1 span { color: var(--lime); }
+.hero-sub {
+  margin: 0 0 24px;
+  font-size: 15.5px;
+  color: #b4b4c2;
+  max-width: 540px;
+  line-height: 1.55;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.btn-lime {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--lime);
+  color: var(--lime-ink);
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 800;
+  transition: background .15s, transform .1s;
+}
+.btn-lime:hover { background: var(--lime-hover); }
+.btn-lime:active { transform: scale(0.99); }
+.btn-dark-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 20px;
+  border: 1px solid #353542;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  transition: border-color .15s, background .15s;
+}
+.btn-dark-ghost:hover { border-color: #666678; background: rgba(255, 255, 255, 0.08); }
+
+/* Tarjeta de métricas comerciales dentro del hero */
+.hero-panel {
+  background: var(--carbon-2);
+  border: 1px solid var(--carbon-line);
+  border-radius: 18px;
+  padding: 22px;
+  display: grid;
+  gap: 16px;
+}
+.hp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--carbon-line);
+}
+.hp-head strong { font-family: var(--font-display); font-size: 15px; font-weight: 800; }
+.hp-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--lime);
+  color: var(--lime-ink);
+}
+.hp-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.hp-box {
+  background: #0d0d11;
+  border: 1px solid var(--carbon-line);
+  border-radius: 12px;
+  padding: 14px;
+}
+.hp-box small { display: block; font-size: 11.5px; color: #9a9aa8; margin-bottom: 4px; }
+.hp-box b { font-family: var(--font-display); font-size: 20px; font-weight: 800; color: var(--white); font-variant-numeric: tabular-nums; }
+.hp-box b.lime { color: var(--lime); }
+.hp-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 9px;
+  font-size: 13px;
+  color: #d0d0dc;
+}
+.hp-list li { display: flex; align-items: center; gap: 9px; }
+.hp-list li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lime);
+  flex-shrink: 0;
+}
+
+/* ==================== SECCIONES EN LIENZO CLARO ==================== */
+.sec { padding: 48px 0; }
+@media (min-width: 900px) { .sec { padding: 64px 0; } }
+.sec-white { background: var(--white); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+
+.sec-head { margin-bottom: 28px; max-width: 640px; }
+.sec-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lime-deep);
+  background: var(--lime-soft);
+  border: 1px solid var(--lime-border);
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  margin-bottom: 10px;
+}
+.sec-head h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-size: clamp(23px, 4.5vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--carbon);
+}
+.sec-head p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+/* Pilares comerciales (4 tarjetas) */
+.pillars {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+@media (min-width: 680px) { .pillars { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1040px) { .pillars { grid-template-columns: repeat(4, 1fr); gap: 16px; } }
+.pillar {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pillar-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--carbon);
+  color: var(--lime);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pillar-ico svg { width: 20px; height: 20px; stroke: currentColor; }
+.pillar h3 { margin: 0; font-family: var(--font-display); font-size: 16px; font-weight: 800; color: var(--carbon); }
+.pillar p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+
+/* ==================== CALCULADORA DE GANANCIA REAL ==================== */
+.calc-card {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+}
+@media (min-width: 860px) {
+  .calc-card { grid-template-columns: 1.05fr 0.95fr; padding: 30px; align-items: center; }
+}
+.calc-input-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.calc-input-row label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.calc-val {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--carbon);
+  font-variant-numeric: tabular-nums;
+}
+.calc-range {
+  width: 100%;
+  accent-color: var(--carbon);
+  height: 6px;
+  cursor: pointer;
+}
+.calc-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.calc-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.cc-box {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+  background: var(--bg);
+}
+.cc-box.win {
+  background: var(--carbon);
+  border-color: var(--carbon);
+  color: var(--white);
+}
+.cc-box small { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.cc-box.win small { color: #b4b4c2; }
+.cc-box strong { display: block; font-family: var(--font-display); font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cc-box.win strong { color: var(--lime); }
+.cc-box span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.cc-box.win span { color: #c8c8d4; }
+.calc-saving {
+  grid-column: 1 / -1;
+  background: var(--lime-soft);
+  border: 1px solid var(--lime-border);
+  color: var(--lime-ink);
+  border-radius: 12px;
+  padding: 12px 15px;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.calc-saving b { font-family: var(--font-display); font-size: 16px; font-variant-numeric: tabular-nums; }
+
+/* ==================== PASOS Y PLAN ÚNICO ==================== */
+.steps-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+@media (min-width: 760px) { .steps-grid { grid-template-columns: repeat(3, 1fr); gap: 18px; } }
+.step-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 20px;
+}
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--carbon);
+  color: var(--lime);
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+.step-card h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 16px; font-weight: 800; }
+.step-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+/* Plan único $300/mes */
+.plan-wrap {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (min-width: 860px) { .plan-wrap { grid-template-columns: 1fr 1.1fr; gap: 32px; } }
+.plan-card {
+  background: var(--carbon);
+  color: var(--white);
+  border: 1px solid var(--carbon-line);
+  border-radius: 20px;
+  padding: 28px 24px;
+  box-shadow: var(--shadow-md);
+}
+.plan-card .eyebrow { margin-bottom: 12px; }
+.plan-price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 6px 0 8px;
+  font-family: var(--font-display);
+}
+.plan-price strong { font-size: 42px; font-weight: 800; letter-spacing: -0.03em; color: var(--lime); font-variant-numeric: tabular-nums; }
+.plan-price span { font-size: 14px; color: #b4b4c2; }
+.plan-card p { margin: 0 0 18px; font-size: 13.5px; color: #b4b4c2; }
+.plan-checks {
+  list-style: none;
+  padding: 16px 0;
+  margin: 0 0 20px;
+  border-top: 1px solid var(--carbon-line);
+  border-bottom: 1px solid var(--carbon-line);
+  display: grid;
+  gap: 10px;
+  font-size: 13.5px;
+  color: #e4e4ec;
+}
+.plan-checks li { display: flex; align-items: center; gap: 10px; }
+.plan-checks i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(198, 245, 50, 0.16);
+  color: var(--lime);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.plan-btns { display: grid; gap: 10px; }
+
+/* FAQ nativo */
+.faq-list { display: grid; gap: 10px; }
+.faq-item {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 15px 18px;
+}
+.faq-item summary {
+  list-style: none;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--carbon);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after {
+  content: "+";
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.faq-item[open] summary::after { content: "−"; color: var(--carbon); }
+.faq-item p { margin: 10px 0 0; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+
+/* ==================== FOOTER CARBÓN UNIFICADO ==================== */
+footer {
+  background: var(--carbon);
+  color: #a6a6b2;
+  padding: 38px 0 26px;
+  border-top: 1px solid var(--carbon-line);
+}
+.ft-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #1e1e26;
+}
+@media (min-width: 720px) { .ft-grid { grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 32px; } }
+.ft-brand p { margin: 10px 0 0; font-size: 12.5px; color: #9a9aa6; max-width: 280px; }
+.ft-col h4 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--white);
+}
+.ft-col ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 13px; }
+.ft-col a { color: #a6a6b2; transition: color .15s; }
+.ft-col a:hover { color: var(--lime); }
+.ft-bottom {
+  padding-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  font-size: 12px;
+  color: #7c7c88;
+}
+  </style>
 </head>
 <body>
-<header><a href="/vender.html" aria-label="ASTOZ Vendedores"><img src="/tema/logo.webp" alt="ASTOZ"></a><span id="hdrOut" hidden><button type="button" id="hdrOutBtn" class="hbtn">Salir</button></span></header>
-<div class="wrap">
-  <section id="land">
-    <div class="hero">
-      <h1>Vende tus stickers en ASTOZ</h1>
-      <p>Tu tienda, tu panel y tus guías de envío, en un solo lugar.</p>
-      <button type="button" class="go" data-go="signup">Crear mi cuenta de vendedor</button>
-      <button type="button" class="ghost" data-go="login">Ya tengo cuenta · Entrar</button>
+
+  <header>
+    <div class="wrap nav">
+      <a class="brand-lockup" href="/">
+        <span class="brand-word">ASTOZ</span>
+        <span class="brand-pill">Vendedores</span>
+      </a>
+      <div class="nav-links">
+        <a class="nav-txt" href="/">← Volver a la tienda</a>
+        <a class="nav-txt" href="#calculadora">Calculadora</a>
+        <a class="nav-txt" href="#plan">Plan</a>
+        <a class="nav-login" href="/vendedor-panel.html">Entrar a mi panel</a>
+        <a class="nav-cta" href="/vendedor-panel.html#registro">Abrir mi tienda →</a>
+      </div>
     </div>
-    <div class="card quick">
-      <div><b>1</b><span>Crea tu cuenta</span></div>
-      <div><b>2</b><span>Llena tu registro</span></div>
-      <div><b>3</b><span>Te aprobamos y vendes</span></div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="eyebrow">0% comisión por venta · Envíos a todo México</span>
+          <h1>Abre tu tienda en ASTOZ y conserva <span>el 100% de tus ventas</span></h1>
+          <p class="hero-sub">Vende ropa urbana, tenis, accesorios o stickers de vinilo con tu propio perfil verificado, inventario por tallas y guías nacionales de DHL, FedEx y Estafeta por una cuota fija mensual.</p>
+          <div class="hero-actions">
+            <a class="btn-lime" href="/vendedor-panel.html#registro">Registrar mi tienda ahora →</a>
+            <a class="btn-dark-ghost" href="/vendedor-panel.html">Ya soy vendedor · Entrar</a>
+          </div>
+        </div>
+
+        <aside class="hero-panel" aria-label="Resumen comercial para vendedores">
+          <div class="hp-head">
+            <strong>Resumen del Plan Vendedor</strong>
+            <span class="hp-badge">$300 MXN / mes</span>
+          </div>
+          <div class="hp-metrics">
+            <div class="hp-box">
+              <small>Comisión por venta</small>
+              <b class="lime">0%</b>
+            </div>
+            <div class="hp-box">
+              <small>Paqueterías</small>
+              <b>Skydropx</b>
+            </div>
+            <div class="hp-box">
+              <small>Departamentos</small>
+              <b>4 secciones</b>
+            </div>
+            <div class="hp-box">
+              <small>Acceso móvil</small>
+              <b>Huella PIN</b>
+            </div>
+          </div>
+          <ul class="hp-list">
+            <li>Perfil público independiente en <b>astoz.online/#tienda/TuTienda</b></li>
+            <li>Control de existencias por talla (CH–XG y 24–30 MX)</li>
+            <li>Catálogo separado por categoría sin mezclar vendedores</li>
+            <li>Depósito directo a tu CLABE interbancaria</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- PILARES -->
+    <section class="sec">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-tag">Infraestructura lista para vender</span>
+          <h2>Todo lo que necesitas para operar como marca profesional</h2>
+          <p>Sin programar páginas ni pagar comisiones abusivas por cada pedido que cierres.</p>
+        </div>
+
+        <div class="pillars">
+          <article class="pillar">
+            <span class="pillar-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 4l9 5.5v9.5a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 20v-7h6v7"/></svg>
+            </span>
+            <h3>Perfil propio de tienda</h3>
+            <p>Tu marca tiene enlace directo, portada, insignia de vendedor verificado y catálogo exclusivo para tus clientes.</p>
+          </article>
+
+          <article class="pillar">
+            <span class="pillar-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/></svg>
+            </span>
+            <h3>Tallas, packs y stock real</h3>
+            <p>Publica ropa (CH–XG), calzado (24–30 MX), accesorios o stickers individuales, packs armados y mayoreo.</p>
+          </article>
+
+          <article class="pillar">
+            <span class="pillar-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h11v9H2zM13 10h4.2L21 13.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/></svg>
+            </span>
+            <h3>Envíos nacionales integrados</h3>
+            <p>Cotiza y rastrea envíos con DHL, FedEx y Estafeta directamente desde tu panel conectado a Skydropx.</p>
+          </article>
+
+          <article class="pillar">
+            <span class="pillar-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
+            </span>
+            <h3>Panel rápido con huella</h3>
+            <p>Administra pedidos, ganancias y catálogo desde tu celular con desbloqueo biométrico y alertas en tiempo real.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CALCULADORA DE AHORRO -->
+    <section class="sec sec-white" id="calculadora">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-tag">Transparencia comercial</span>
+          <h2>Calcula cuánto ahorras sin comisiones por venta</h2>
+          <p>Desliza tus ventas mensuales estimadas y compara lo que recibes en ASTOZ frente a marketplaces tradicionales (15% comisión promedio).</p>
+        </div>
+
+        <div class="calc-card">
+          <div>
+            <div class="calc-input-row">
+              <label for="salesRange">Tus ventas estimadas al mes</label>
+              <span class="calc-val" id="salesOut">$15,000 MXN</span>
+            </div>
+            <input id="salesRange" class="calc-range" type="range" min="3000" max="100000" step="1000" value="15000" aria-label="Ventas estimadas al mes en pesos mexicanos">
+            <div class="calc-ticks">
+              <span>$3,000</span>
+              <span>$25,000</span>
+              <span>$50,000</span>
+              <span>$100,000</span>
+            </div>
+          </div>
+
+          <div class="calc-compare">
+            <div class="cc-box win">
+              <small>En ASTOZ ($300 fijos)</small>
+              <strong id="astozNet">$14,700 MXN</strong>
+              <span>0% comisión sobre tus ventas</span>
+            </div>
+            <div class="cc-box">
+              <small>Otros marketplaces (15%)</small>
+              <strong id="otherNet">$12,750 MXN</strong>
+              <span id="otherFee">−$2,250 MXN en comisiones</span>
+            </div>
+            <div class="calc-saving">
+              <span>Ahorro mensual en ASTOZ</span>
+              <b id="saveOut">+$1,950 MXN / mes</b>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CÓMO FUNCIONA -->
+    <section class="sec">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-tag">Activación rápida</span>
+          <h2>Empieza a vender en 3 pasos</h2>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-num">01</span>
+            <h3>Registra tu tienda</h3>
+            <p>Elige el nombre público de tu marca, las categorías que venderás y tu WhatsApp de contacto.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">02</span>
+            <h3>Activa tu membresía</h3>
+            <p>Validamos tu tienda y activamos tu plan fijo de $300 MXN/mes para darte acceso inmediato al panel.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">03</span>
+            <h3>Publica y cobra directo</h3>
+            <p>Sube tus productos con fotos y tallas, despacha tus guías y recibe tus ganancias en tu cuenta CLABE.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLAN ÚNICO + FAQ -->
+    <section class="sec sec-white" id="plan">
+      <div class="wrap plan-wrap">
+        <div class="plan-card">
+          <span class="eyebrow">Sin plazos forzosos</span>
+          <h2 style="margin:0;font-family:var(--font-display);font-size:22px;font-weight:800">Plan Vendedor ASTOZ</h2>
+          <div class="plan-price">
+            <strong>$300</strong>
+            <span>MXN / mes · todo incluido</span>
+          </div>
+          <p>Precio fijo mensual sin porcentajes ocultos por producto ni penalizaciones al cancelar.</p>
+          <ul class="plan-checks">
+            <li><i>✓</i>0% de comisión por cada venta cerrada</li>
+            <li><i>✓</i>Productos ilimitados en Ropa, Tenis, Accesorios y Stickers</li>
+            <li><i>✓</i>Perfil verificado con enlace compartible</li>
+            <li><i>✓</i>Cotizador y rastreo nacional con Skydropx</li>
+            <li><i>✓</i>Panel móvil con seguridad biométrica por huella</li>
+          </ul>
+          <div class="plan-btns">
+            <a class="btn-lime" href="/vendedor-panel.html#registro">Registrar mi tienda →</a>
+            <a class="btn-dark-ghost" href="https://wa.me/529841343905?text=Hola%20ASTOZ%2C%20quiero%20informaci%C3%B3n%20para%20abrir%20mi%20tienda" target="_blank" rel="noopener">Hablar por WhatsApp</a>
+          </div>
+        </div>
+
+        <div>
+          <div class="sec-head" style="margin-bottom:16px">
+            <span class="sec-tag">Preguntas frecuentes</span>
+            <h2>Dudas antes de abrir tu tienda</h2>
+          </div>
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary>¿Realmente cobran 0% de comisión por venta?</summary>
+              <p>Sí. Solo cubres tu membresía mensual fija de $300 MXN para mantener activa tu tienda y tu catálogo público en ASTOZ. El monto íntegro de tus productos es tuyo.</p>
+            </details>
+            <details class="faq-item">
+              <summary>¿Cómo funcionan los envíos a otros estados?</summary>
+              <p>Tu panel de vendedor incluye cotizador y rastreo directo con Skydropx (DHL, FedEx y Estafeta). Al recibir un pedido solo cargas la guía y el cliente ve el avance automático.</p>
+            </details>
+            <details class="faq-item">
+              <summary>¿Cómo recibo el dinero de mis ventas?</summary>
+              <p>Registras tu banco, titular y CLABE interbancaria de 18 dígitos en la pestaña Ganancias. Al entregarse el pedido se libera tu saldo y se transfiere directo a tu cuenta.</p>
+            </details>
+            <details class="faq-item">
+              <summary>¿Puedo vender diferentes categorías sin que se mezclen?</summary>
+              <p>Sí. Cada artículo se asigna a su departamento estricto (Ropa, Tenis, Accesorios o Stickers) y además todo aparece agrupado dentro de tu propio perfil de tienda.</p>
+            </details>
+            <details class="faq-item">
+              <summary>¿Puedo administrar mi tienda desde mi celular?</summary>
+              <p>Sí, todo el panel está diseñado primero para celular: subes fotos que se optimizan solas, ajustas stock por talla y entras rápido con el sensor de huella de tu equipo.</p>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="ft-grid">
+        <div class="ft-brand">
+          <a class="brand-word" href="/">ASTOZ</a>
+          <p>Marketplace mexicano de ropa urbana, tenis, accesorios y stickers de vinilo con tiendas verificadas y envíos nacionales.</p>
+        </div>
+        <div class="ft-col">
+          <h4>Vendedores</h4>
+          <ul>
+            <li><a href="/vendedor-panel.html#registro">Abrir mi tienda</a></li>
+            <li><a href="/vendedor-panel.html">Entrar al panel</a></li>
+            <li><a href="#calculadora">Calculadora de ganancias</a></li>
+            <li><a href="#plan">Plan $300/mes</a></li>
+          </ul>
+        </div>
+        <div class="ft-col">
+          <h4>Marketplace</h4>
+          <ul>
+            <li><a href="/#inicio">Ir a la tienda</a></li>
+            <li><a href="/#tiendas">Tiendas verificadas</a></li>
+            <li><a href="/#personaliza">Arma tus stickers</a></li>
+            <li><a href="/#rastreo">Rastrear envío</a></li>
+          </ul>
+        </div>
+        <div class="ft-col">
+          <h4>Soporte</h4>
+          <ul>
+            <li><a href="https://wa.me/529841343905?text=Hola%20ASTOZ%2C%20tengo%20dudas%20sobre%20vender%20en%20ASTOZ" target="_blank" rel="noopener">WhatsApp oficial</a></li>
+            <li><a href="/terminos.html">Términos y condiciones</a></li>
+            <li><a href="/privacidad.html">Aviso de privacidad</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="ft-bottom">
+        <span>© <span id="year"></span> ASTOZ México · Todos los derechos reservados.</span>
+        <span>Envíos asegurados con Skydropx · DHL · FedEx · Estafeta</span>
+      </div>
     </div>
-    <p class="muted center">Sin comisión por venta: solo pagas $300 al mes por usar la plataforma. Tus datos se guardan cifrados.</p>
-  </section>
-  <section id="flow" hidden></section>
-  <p class="legal"><a href="/terminos.html" target="_blank" rel="noopener">Términos y condiciones</a><span class="sep">·</span><a href="/privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a><span class="sep">·</span><a href="https://wa.me/529841343905?text=Hola%20ASTOZ%2C%20quiero%20vender%20mis%20stickers" target="_blank" rel="noopener">Ayuda</a></p>
-</div>
-<script type="module" src="./vender.js"></script>
+  </footer>
+
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const fmt = n => '$' + Math.round(n).toLocaleString('es-MX') + ' MXN';
+    const range = document.getElementById('salesRange');
+    function updateCalc() {
+      const sales = Number(range.value) || 15000;
+      const astozNet = Math.max(0, sales - 300);
+      const otherFee = Math.round(sales * 0.15);
+      const otherNet = sales - otherFee;
+      const saving = astozNet - otherNet;
+      document.getElementById('salesOut').textContent = fmt(sales);
+      document.getElementById('astozNet').textContent = fmt(astozNet);
+      document.getElementById('otherNet').textContent = fmt(otherNet);
+      document.getElementById('otherFee').textContent = `−${fmt(otherFee)} en comisiones`;
+      document.getElementById('saveOut').textContent = (saving >= 0 ? '+' : '−') + fmt(Math.abs(saving)) + ' / mes';
+    }
+    range.addEventListener('input', updateCalc);
+    updateCalc();
+  </script>
 </body>
 </html>
