@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="apple-touch-icon" href="./logo-astoz.png">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1014">
+  <meta name="robots" content="noindex, follow">
+  <meta name="description" content="Felices fiestas de parte de ASTOZ México. Pausa operativa por cierre de fin de año; ningún proveedor de paquetería opera hasta el lunes 4 de enero.">
+  <title>ASTOZ | Felices Fiestas · Reanudamos el 4 de Enero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+/* ==========================================================================
+   ASTOZ · Edición Especial Navidad y Fin de Año 2027
+   Paleta Editorial Festiva: Noche de Invierno (#0B1014) · Pino Profundo (#101B18)
+   · Marfil (#F7F4EC) · Oro Champaña (#DFC27D)
+   Animaciones: Nieve suave + destellos de Año Nuevo + línea dinámica ida y vuelta
+   ========================================================================== */
+
+:root {
+  --bg: #0b1014;
+  --bg-panel: #11181e;
+  --bg-pine: #101b18;
+  --bg-soft: #162027;
+  --ivory: #f7f4ec;
+  --ink-soft: #c7c3b8;
+  --muted: #8f989f;
+  --gold: #dfc27d;
+  --gold-bright: #f2dc9f;
+  --gold-dim: rgba(223, 194, 125, 0.22);
+  --gold-soft: rgba(223, 194, 125, 0.1);
+  --pine-accent: #27473a;
+  --line: rgba(247, 244, 236, 0.11);
+  --line-strong: rgba(247, 244, 236, 0.22);
+  --r-sm: 3px;
+  --r: 6px;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html {
+  background: var(--bg);
+  overflow-x: clip;
+  height: 100%;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background-color: var(--bg);
+  color: var(--ivory);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+  position: relative;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* Lienzo festivo de nieve y destellos sutiles */
+#festiveCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.page-layer {
+  position: relative;
+  z-index: 1;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.wrap {
+  width: 90%;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+/* ==================== BARRA SUPERIOR ANIMADA EN ORO CHAMPAÑA ==================== */
+.top-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgba(247, 244, 236, 0.08);
+  z-index: 25;
+  overflow: hidden;
+}
+.top-track-runner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 24%;
+  height: 100%;
+  background: var(--gold);
+  animation: sweepBounce 3.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+/* ==================== HEADER FESTIVO SOBRIO ==================== */
+header {
+  border-bottom: 1px solid var(--line);
+  background: rgba(11, 16, 20, 0.92);
+}
+.hd-in {
+  height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.brand-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.brand-word {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--ivory);
+  line-height: 1;
+}
+.brand-year {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--gold);
+  padding: 3px 7px;
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--r-sm);
+  background: var(--gold-soft);
+}
+.hd-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+  padding: 5px 11px;
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--r-sm);
+  background: var(--bg-pine);
+  white-space: nowrap;
+}
+.live-pulse {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex-shrink: 0;
+}
+.live-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  opacity: 0;
+  animation: ripplePulse 2.2s ease-out infinite;
+}
+
+/* ==================== CONTENIDO CENTRAL ==================== */
+main {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  padding: 38px 0 46px;
+}
+.maint-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 32px;
+  align-items: center;
+}
+@media (min-width: 860px) {
+  .maint-grid {
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 54px;
+  }
+}
+
+.festive-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 14px;
+}
+.festive-eyebrow svg {
+  width: 14px;
+  height: 14px;
+  fill: var(--gold);
+  flex-shrink: 0;
+  animation: twinkle 2.8s ease-in-out infinite;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: 31px;
+  font-size: clamp(28px, 4.8vw, 44px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--ivory);
+  max-width: 16ch;
+}
+h1 span {
+  color: var(--gold);
+}
+.lead {
+  margin: 0 0 18px;
+  font-size: 15px;
+  color: var(--ink-soft);
+  max-width: 50ch;
+  line-height: 1.6;
+}
+
+/* Aviso operativo de paqueterías */
+.carrier-note {
+  margin: 0 0 24px;
+  padding: 14px 16px;
+  background: var(--bg-pine);
+  border: 1px solid rgba(223, 194, 125, 0.24);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--r);
+  font-size: 13.5px;
+  color: var(--ivory);
+  max-width: 510px;
+  line-height: 1.55;
+}
+.carrier-note strong {
+  color: var(--gold-bright);
+  font-weight: 700;
+}
+
+/* Línea dinámica principal + estados rotativos */
+.progress-module {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+  max-width: 510px;
+}
+.pm-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.pm-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ivory);
+  min-height: 19px;
+  transition: opacity .3s ease, transform .3s ease;
+}
+.pm-label.fade {
+  opacity: 0;
+  transform: translateY(3px);
+}
+.pm-code {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: var(--gold);
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dyn-rail {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  background: rgba(247, 244, 236, 0.12);
+  overflow: hidden;
+  border-radius: 1px;
+}
+.dyn-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30%;
+  height: 100%;
+  background: var(--gold);
+  animation: sweepBounce 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.pm-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.pm-step {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pm-step i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(247, 244, 236, 0.24);
+  flex-shrink: 0;
+  transition: background .25s ease;
+}
+.pm-step.active {
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+.pm-step.active i {
+  background: var(--gold);
+}
+
+/* Acciones */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.btn-primary, .btn-secondary {
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: var(--r);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
+}
+.btn-primary {
+  background: var(--gold);
+  color: #111111;
+  border: 1px solid var(--gold);
+}
+.btn-primary:hover { background: var(--gold-bright); border-color: var(--gold-bright); }
+.btn-secondary {
+  background: transparent;
+  color: var(--ivory);
+  border: 1px solid var(--line-strong);
+}
+.btn-secondary:hover { border-color: var(--gold); color: var(--gold-bright); background: var(--gold-soft); }
+.btn-secondary svg, .btn-primary svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  flex-shrink: 0;
+}
+.btn-secondary.checking svg {
+  animation: spinSmooth 0.8s linear infinite;
+}
+
+.order-note {
+  margin: 16px 0 0;
+  font-size: 12.5px;
+  color: var(--muted);
+  max-width: 510px;
+}
+
+/* ==================== TARJETA FESTIVA ANIMADA + CUENTA REGRESIVA ==================== */
+.visual-stage {
+  background-color: var(--bg-panel);
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--r);
+  padding: 28px 22px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  position: relative;
+  overflow: hidden;
+}
+@media (min-width: 860px) {
+  .visual-stage { min-height: 430px; padding: 34px 28px 28px; }
+}
+
+/* Guirnalda geométrica sutil superior (estrella y copos minimalistas) */
+.holiday-ornaments {
+  width: 100%;
+  max-width: 310px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.holiday-ornaments svg {
+  width: 16px;
+  height: 16px;
+  stroke: var(--gold);
+  fill: none;
+}
+
+.kinetic-frame {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.kf-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.kf-outer {
+  stroke: rgba(223, 194, 125, 0.24);
+  stroke-width: 1;
+  fill: none;
+}
+.kf-orbit {
+  stroke: var(--gold);
+  stroke-width: 1.8;
+  fill: none;
+  stroke-dasharray: 124 380;
+  stroke-linecap: butt;
+  transform-origin: 88px 88px;
+  animation: spinSmooth 6s linear infinite;
+}
+.kf-inner-rot {
+  stroke: rgba(247, 244, 236, 0.22);
+  stroke-width: 1;
+  fill: none;
+  stroke-dasharray: 3 7;
+  transform-origin: 88px 88px;
+  animation: spinReverse 16s linear infinite;
+}
+.kf-star {
+  fill: var(--gold);
+  transform-origin: 88px 10px;
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+.kf-center {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+.kf-tree {
+  width: 22px;
+  height: 22px;
+  margin: 0 auto 6px;
+  stroke: var(--gold);
+  fill: none;
+  display: block;
+}
+.kf-center strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ivory);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.kf-center span {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.kf-center small {
+  display: block;
+  margin-top: 2px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Cuenta regresiva al 4 de enero */
+.countdown {
+  width: 100%;
+  max-width: 310px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.cd-box {
+  background: var(--bg-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 10px 6px;
+  text-align: center;
+}
+.cd-box b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.cd-box small {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stage-meta {
+  width: 100%;
+  max-width: 310px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.sm-item small {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.sm-item b {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ivory);
+}
+
+/* ==================== FOOTER ==================== */
+footer {
+  border-top: 1px solid var(--line);
+  background: rgba(11, 16, 20, 0.92);
+  padding: 18px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ft-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+}
+.ft-links {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ft-links a { color: var(--ink-soft); font-weight: 500; }
+.ft-links a:hover { color: var(--gold); text-decoration: underline; }
+
+/* ==================== ANIMACIONES KEYFRAMES ==================== */
+@keyframes sweepBounce {
+  0%   { transform: translateX(0%); }
+  50%  { transform: translateX(235%); }
+  100% { transform: translateX(0%); }
+}
+@keyframes ripplePulse {
+  0%   { transform: scale(0.9); opacity: 0.7; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+@keyframes spinSmooth {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+@keyframes spinReverse {
+  from { transform: rotate(360deg); }
+  to   { transform: rotate(0deg); }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.86); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-track-runner, .dyn-bar, .live-pulse::after, .kf-orbit, .kf-inner-rot, .kf-star, .festive-eyebrow svg {
+    animation: none;
+  }
+  .dyn-bar { width: 55%; }
+  #festiveCanvas { display: none; }
+}
+  </style>
+</head>
+<body>
+  <canvas id="festiveCanvas" aria-hidden="true"></canvas>
+
+  <div class="top-track" aria-hidden="true">
+    <div class="top-track-runner"></div>
+  </div>
+
+  <div class="page-layer">
+    <header>
+      <div class="wrap hd-in">
+        <div class="brand-wrap">
+          <span class="brand-word">ASTOZ</span>
+          <span class="brand-year">2027</span>
+        </div>
+        <span class="hd-status">
+          <span class="live-pulse" aria-hidden="true"></span>
+          Felices Fiestas
+        </span>
+      </div>
+    </header>
+
+    <main>
+      <div class="wrap">
+        <div class="maint-grid">
+          <div>
+            <span class="festive-eyebrow">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z"/></svg>
+              Navidad y Fin de Año · Aviso operativo
+            </span>
+            <h1>Felices fiestas. Volvemos el <span>4 de enero</span>.</h1>
+            <p class="lead">Por motivos de cierre de fin de año, ASTOZ pausa temporalmente la recepción de pedidos y despachos para recibir el Año Nuevo y retomar envíos con normalidad.</p>
+
+            <div class="carrier-note">
+              <strong>Paqueterías sin operación:</strong> ningún proveedor de paquetería (DHL, FedEx y Estafeta vía Skydropx) está operando recolecciones ni entregas hasta el <strong>lunes 4 de enero</strong>.
+            </div>
+
+            <div class="progress-module" role="status" aria-live="polite">
+              <div class="pm-head">
+                <span class="pm-label" id="statusText">Sin operación por fiestas de fin de año</span>
+                <span class="pm-code">4 ENE · 09:00 h</span>
+              </div>
+              <div class="dyn-rail" aria-hidden="true">
+                <div class="dyn-bar"></div>
+              </div>
+              <div class="pm-steps" id="pmSteps">
+                <span class="pm-step active"><i></i>Felices fiestas</span>
+                <span class="pm-step"><i></i>Sin paqueterías</span>
+                <span class="pm-step"><i></i>Reapertura 4 Ene</span>
+              </div>
+            </div>
+
+            <div class="actions">
+              <a class="btn-primary" href="https://wa.me/529841343905?text=Hola%20ASTOZ%2C%20felices%20fiestas.%20Tengo%20una%20consulta%20durante%20la%20pausa%20de%20fin%20de%20a%C3%B1o" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+                Atención por WhatsApp
+              </a>
+              <button type="button" class="btn-secondary" id="retryBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 11-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                Verificar disponibilidad
+              </button>
+            </div>
+
+            <p class="order-note">Si ya tienes un pedido confirmado, tu compra está segura y su recolección se reanudará el lunes 4 de enero en cuanto las paqueterías abran servicio.</p>
+          </div>
+
+          <aside class="visual-stage" aria-label="Cuenta regresiva de reapertura de ASTOZ">
+            <div class="holiday-ornaments" aria-hidden="true">
+              <svg viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round"><path d="M12 2v20M4.93 6.93l14.14 10.14M19.07 6.93L4.93 17.07M12 6l-2-2m2 2l2-2m-2 14l-2 2m2-2l2 2"/></svg>
+              <span>Próspero Año Nuevo 2027</span>
+              <svg viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round"><path d="M12 2v20M4.93 6.93l14.14 10.14M19.07 6.93L4.93 17.07M12 6l-2-2m2 2l2-2m-2 14l-2 2m2-2l2 2"/></svg>
+            </div>
+
+            <div class="kinetic-frame" aria-hidden="true">
+              <svg class="kf-svg" viewBox="0 0 176 176">
+                <circle class="kf-outer" cx="88" cy="88" r="78"/>
+                <circle class="kf-orbit" cx="88" cy="88" r="78"/>
+                <circle class="kf-inner-rot" cx="88" cy="88" r="61"/>
+                <path class="kf-star" d="M88 3l1.7 5.3L95 10l-5.3 1.7L88 17l-1.7-5.3L81 10l5.3-1.7L88 3z"/>
+              </svg>
+              <div class="kf-center">
+                <svg class="kf-tree" viewBox="0 0 24 24" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l-5 7h3l-4 6h4l-3 4h10l-3-4h4l-4-6h3l-5-7z"/><path d="M12 20v2"/></svg>
+                <strong>04</strong>
+                <span>Enero</span>
+                <small>Reanudación</small>
+              </div>
+            </div>
+
+            <div class="countdown" id="countdown" aria-label="Tiempo restante para reanudar operaciones">
+              <div class="cd-box"><b id="cdDays">00</b><small>Días</small></div>
+              <div class="cd-box"><b id="cdHrs">00</b><small>Horas</small></div>
+              <div class="cd-box"><b id="cdMin">00</b><small>Min</small></div>
+              <div class="cd-box"><b id="cdSec">00</b><small>Seg</small></div>
+            </div>
+
+            <div class="stage-meta">
+              <div class="sm-item">
+                <small>Paqueterías</small>
+                <b>DHL · FedEx · Estafeta</b>
+              </div>
+              <div class="sm-item">
+                <small>Recolecciones</small>
+                <b>Reanudan el 4 Ene</b>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="wrap ft-in">
+        <span>© <span id="year"></span> ASTOZ México · Te deseamos una Feliz Navidad y un gran 2027.</span>
+        <div class="ft-links">
+          <a href="https://wa.me/529841343905?text=Hola%20ASTOZ%2C%20quiero%20consultar%20mi%20pedido" target="_blank" rel="noopener">Soporte</a>
+          <a href="/vendedor-panel.html">Vendedores</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    document.getElementById('year').textContent = Math.max(2026, new Date().getFullYear());
+
+    // Cuenta regresiva al lunes 4 de enero de 2027, 09:00 h (hora centro de México, UTC-6)
+    const targetMs = new Date('2027-01-04T09:00:00-06:00').getTime();
+    const pad = n => String(Math.max(0, Math.floor(n))).padStart(2, '0');
+
+    function updateCountdown() {
+      const diff = Math.max(0, targetMs - Date.now());
+      document.getElementById('cdDays').textContent = pad(diff / 86400000);
+      document.getElementById('cdHrs').textContent = pad((diff % 86400000) / 3600000);
+      document.getElementById('cdMin').textContent = pad((diff % 3600000) / 60000);
+      document.getElementById('cdSec').textContent = pad((diff % 60000) / 1000);
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    // Rotación de avisos festivos / operativos
+    const phrases = [
+      'Sin operación por fiestas de fin de año',
+      'Ningún proveedor de paquetería opera hasta el 4 de enero',
+      'Reanudamos pedidos y recolecciones el lunes 4 de enero'
+    ];
+    const statusEl = document.getElementById('statusText');
+    const stepEls = [...document.querySelectorAll('#pmSteps .pm-step')];
+    let idx = 0;
+
+    setInterval(() => {
+      idx = (idx + 1) % phrases.length;
+      statusEl.classList.add('fade');
+      setTimeout(() => {
+        statusEl.textContent = phrases[idx];
+        statusEl.classList.remove('fade');
+        stepEls.forEach((el, i) => el.classList.toggle('active', i === idx));
+      }, 280);
+    }, 3800);
+
+    // Botón de verificación con animación
+    const retryBtn = document.getElementById('retryBtn');
+    retryBtn.addEventListener('click', () => {
+      retryBtn.classList.add('checking');
+      retryBtn.disabled = true;
+      setTimeout(() => location.reload(), 650);
+    });
+
+    // Animación elegante de nieve invernal + destellos dorados de Año Nuevo en Canvas
+    (function () {
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const canvas = document.getElementById('festiveCanvas');
+      if (!canvas || reduced) return;
+      const ctx = canvas.getContext('2d');
+      let W = 0, H = 0, flakes = [], sparks = [], burstTimer = 0;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const count = Math.min(68, Math.max(30, Math.round(W / 20)));
+        flakes = Array.from({ length: count }, () => ({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: 0.9 + Math.random() * 2.1,
+          vy: 0.35 + Math.random() * 0.75,
+          vx: (Math.random() - 0.5) * 0.35,
+          gold: Math.random() < 0.24,
+          alpha: 0.22 + Math.random() * 0.52,
+          phase: Math.random() * Math.PI * 2
+        }));
+      }
+
+      function spawnSparkBurst() {
+        const cx = W * (0.15 + Math.random() * 0.7);
+        const cy = H * (0.12 + Math.random() * 0.42);
+        const rays = 14 + Math.floor(Math.random() * 8);
+        for (let i = 0; i < rays; i++) {
+          const ang = (Math.PI * 2 * i) / rays + (Math.random() - 0.5) * 0.15;
+          const spd = 0.7 + Math.random() * 1.45;
+          sparks.push({
+            x: cx, y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1,
+            decay: 0.012 + Math.random() * 0.01,
+            r: 1.1 + Math.random() * 1.1
+          });
+        }
+      }
+
+      resize();
+      window.addEventListener('resize', resize);
+
+      let frame = 0;
+      function tick() {
+        frame++;
+        ctx.clearRect(0, 0, W, H);
+
+        // Copos de nieve y partículas doradas cayendo suavemente
+        for (const f of flakes) {
+          f.y += f.vy;
+          f.x += f.vx + Math.sin(frame * 0.012 + f.phase) * 0.28;
+          if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+          if (f.x > W + 6) f.x = -6;
+          if (f.x < -6) f.x = W + 6;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = f.gold
+            ? `rgba(223, 194, 125, ${f.alpha.toFixed(2)})`
+            : `rgba(247, 244, 236, ${(f.alpha * 0.8).toFixed(2)})`;
+          ctx.fill();
+        }
+
+        // Destellos sutiles de fin de año cada ~3.5 segundos
+        burstTimer++;
+        if (burstTimer > 210) {
+          burstTimer = 0;
+          spawnSparkBurst();
+        }
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const s = sparks[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          s.vx *= 0.985;
+          s.vy = s.vy * 0.985 + 0.014;
+          s.life -= s.decay;
+          if (s.life <= 0) { sparks.splice(i, 1); continue; }
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r * s.life, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(242, 220, 159, ${(s.life * 0.72).toFixed(2)})`;
+          ctx.fill();
+        }
+
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
